@@ -1,11 +1,12 @@
 import { createClient } from '@supabase/supabase-js'
 import type { MetaDb } from './metaStore'
 import cards from '../../../public/cards.json'
+import { SUPABASE_URL } from '../../../src/config'
 
 export const cardColours = new Map((cards as { id: string; colour: string | null }[]).map(c => [c.id, c.colour]))
 
 export function serviceDb(): MetaDb {
-  const url = process.env.SUPABASE_URL ?? process.env.VITE_SUPABASE_URL
+  const url = process.env.SUPABASE_URL ?? process.env.VITE_SUPABASE_URL ?? SUPABASE_URL
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!url || !key) throw new Error('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set')
   const sb = createClient(url, key, { auth: { persistSession: false } })

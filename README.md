@@ -16,9 +16,8 @@ scripts/test-db.sh # database security tests (needs a local Postgres; set PGHOST
 1. Create a free project at supabase.com.
 2. In the SQL editor, run each file in `supabase/migrations/` in order (0001, then 0002).
 3. Authentication > URL configuration: set Site URL to your Netlify address.
-4. On Netlify (Site settings > Environment variables) add:
-   - `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (Supabase > Project settings > API)
-   - `SUPABASE_SERVICE_ROLE_KEY` (same page; keep it secret)
+4. Project URL and publishable key live in `src/config.ts`. On Netlify (Environment variables) add only:
+   - `SUPABASE_SERVICE_ROLE_KEY`: the Supabase secret key (keep it secret)
 5. Redeploy. Sign in and pick a username. Every account starts empty.
 
 ## Shipping updates
