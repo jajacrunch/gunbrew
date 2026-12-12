@@ -3,8 +3,7 @@ import type { DeckEntry } from '../lib/types'
 const parse = (s: string, zone: DeckEntry['zone']): DeckEntry[] =>
   s.trim().split(/\s+/).map(t => { const [q, id] = t.split('x'); return { cardId: id, qty: Number(q), zone } })
 
-// Jadrien's list as of 2026-12-04
-export const SEED_DECK_NAME = 'Nu Gundam (Blue-Green)'
+// Sample 50/10 deck used by tests only
 export const SEED_ENTRIES: DeckEntry[] = [
   ...parse(`4xGD01-008 4xGD05-027 4xST03-008 4xGD01-030 2xGD05-028 4xGD05-029 4xGD05-085 2xGD06-025
     3xGD05-019 4xGD05-017 2xGD05-020 4xST01-001 4xST01-010 2xST13-011 1xGD01-100 2xGD05-125`, 'main'),

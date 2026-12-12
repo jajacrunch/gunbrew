@@ -19,7 +19,7 @@ scripts/test-db.sh # database security tests (needs a local Postgres; set PGHOST
 4. On Netlify (Site settings > Environment variables) add:
    - `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (Supabase > Project settings > API)
    - `SUPABASE_SERVICE_ROLE_KEY` (same page; keep it secret)
-5. Redeploy. Sign in, pick a username, and paste your deck with **Import list**.
+5. Redeploy. Sign in and pick a username. Every account starts empty.
 
 ## Shipping updates
 

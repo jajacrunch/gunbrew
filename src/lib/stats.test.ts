@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { costCurve, colourSplit, typeBreakdown, drawHand, missingCards } from './stats'
-import { SEED_ENTRIES, SEED_COLLECTION } from '../data/seed'
+import { SEED_ENTRIES, SEED_COLLECTION } from './testDeck'
 import type { Card } from './types'
 
 const cards = new Map<string, Card>([

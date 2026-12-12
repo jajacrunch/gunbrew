@@ -2,7 +2,6 @@
 import type { Deck } from '../lib/types'
 import type { CollectionItem } from '../lib/extras'
 import { NeedsCloudError, type Battle, type Store } from './store'
-import { SEED_COLLECTION, SEED_DECK_NAME, SEED_ENTRIES } from './seed'
 
 const KEY = 'gcg:v1'
 const ME = { id: 'local', username: 'me' }
@@ -16,11 +15,7 @@ function load(): State {
     const raw = localStorage.getItem(KEY)
     if (raw) return JSON.parse(raw) as State
   } catch { /* corrupt or blocked storage → start fresh */ }
-  return {
-    decks: [{ id: rid(), ownerId: ME.id, name: SEED_DECK_NAME, visibility: 'friends', shareSlug: rid(), entries: SEED_ENTRIES, updatedAt: now() }],
-    collection: { ...SEED_COLLECTION },
-    battles: [],
-  }
+  return { decks: [], collection: {}, battles: [] }
 }
 
 export function createLocalStore(): Store {

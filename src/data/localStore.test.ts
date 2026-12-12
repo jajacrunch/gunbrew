@@ -1,17 +1,14 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { createLocalStore } from './localStore'
-import { SEED_DECK_NAME } from './seed'
 
 beforeEach(() => localStorage.clear())
 
 describe('localStore', () => {
-  it('seeds the starter deck and collection on first run only', async () => {
+  it('starts empty: no decks, cards or battles', async () => {
     const s = createLocalStore()
-    const decks = await s.listDecks()
-    expect(decks.map(d => d.name)).toEqual([SEED_DECK_NAME])
-    expect((await s.getCollection())['GD05-017']).toEqual({ owned: 1, ordered: 3 })
-    await s.deleteDeck(decks[0].id)
-    expect(await createLocalStore().listDecks()).toEqual([])
+    expect(await s.listDecks()).toEqual([])
+    expect(await s.getCollection()).toEqual({})
+    expect(await s.listBattles()).toEqual([])
   })
   it('saves, updates and finds decks by slug', async () => {
     const s = createLocalStore()
@@ -20,7 +17,7 @@ describe('localStore', () => {
     const u = await s.saveDeck({ ...d, name: 'CB Green-Red' })
     expect(u.id).toBe(d.id)
     expect((await s.getDeckBySlug(d.shareSlug))?.name).toBe('CB Green-Red')
-    expect(await s.listDecks()).toHaveLength(2)
+    expect(await s.listDecks()).toHaveLength(1)
   })
   it('collection and battles persist across instances', async () => {
     await createLocalStore().setCollection('ST03-008', { owned: 4, ordered: 0 })
@@ -36,6 +33,6 @@ describe('localStore', () => {
   })
   it('survives corrupt storage', async () => {
     localStorage.setItem('gcg:v1', '{not json')
-    expect(await createLocalStore().listDecks()).toHaveLength(1)
+    expect(await createLocalStore().listDecks()).toEqual([])
   })
 })
