@@ -9,7 +9,7 @@ import { ErrorNote, PageTitle } from '../components/Layout'
 import { deckColours, validateDeck, zoneCount } from '../lib/rules'
 import { coverCard } from '../lib/deckEdit'
 import { parseDeckInput } from '../lib/exportFormats'
-import { markDeckOwned } from '../lib/ownDeck'
+import { ownDeckCopies } from '../lib/ownDeck'
 import type { Deck } from '../lib/types'
 
 export const VIS_LABEL = { public: 'Public', friends: 'Friends', private: 'Only me' } as const
@@ -88,7 +88,7 @@ function ImportBox({ list }: { list: List }) {
   const submit = async () => {
     try {
       const d = await store.saveDeck({ name: name.trim() || parsed.name || 'Imported deck', visibility: 'friends', entries, status: list })
-      if (own || list === 'built') await markDeckOwned(entries)
+      if (own || list === 'built') await ownDeckCopies(d.id, entries)
       nav(`/decks/${d.id}`)
     } catch (e) { setError((e as Error).message) }
   }

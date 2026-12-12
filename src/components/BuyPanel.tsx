@@ -10,25 +10,31 @@ import { CardImage } from './CardImage'
 import { useFx } from '../hooks/useFx'
 import { CURRENCIES, formatConverted, type Currency } from '../lib/currency'
 import { ErrorNote } from './Layout'
+import { fromView, spareView } from '../lib/ownership'
 
-interface Props { deckName: string; entries: DeckEntry[]; cards: Map<string, Card>; onCardTap?: (id: string) => void; onCollectionChange?: () => void }
+interface Props { deckName: string; entries: DeckEntry[]; cards: Map<string, Card>; onCardTap?: (id: string) => void; onCollectionChange?: () => void; taken?: Map<string, number> }
 
-export function BuyPanel({ deckName, entries, cards, onCardTap, onCollectionChange }: Props) {
+const NONE = new Map<string, number>()
+
+export function BuyPanel({ deckName, entries, cards, onCardTap, onCollectionChange, taken = NONE }: Props) {
   const col = useLoad(() => store.getCollection())
   const [error, setError] = useState<string | null>(null)
   const [msg, setMsg] = useState<string | null>(null)
-  const list = useMemo(() => buyList(entries, col.data ?? {}), [entries, col.data])
+  // copies sitting in your other built decks aren't free for this one
+  const view = useMemo(() => spareView(col.data ?? {}, taken), [col.data, taken])
+  const list = useMemo(() => buyList(entries, view), [entries, view])
   const fx = useFx()
   const conv = (yenAmount: number) => (fx.currency !== 'none' && fx.rates ? formatConverted(yenAmount, fx.currency, fx.rates) : null)
   const text = buyListText(deckName, list, cards)
 
-  const save = async (updates: Record<string, CollectionItem>) => {
+  const save = async (changes: Record<string, CollectionItem>) => {
+    const updates = fromView(changes, view, col.data ?? {})
     col.setData(c => ({ ...c, ...updates }))
     try { for (const [id, item] of Object.entries(updates)) await store.setCollection(id, item); onCollectionChange?.() }
     catch (e) { setError((e as Error).message); col.reload() }
   }
   const setPrice = (cardId: string, raw: string) => {
-    const cur = col.data?.[cardId] ?? { owned: 0, ordered: 0 }
+    const cur = view[cardId] ?? { owned: 0, ordered: 0 }
     const n = raw.trim() === '' ? null : Math.max(0, Math.round(Number(raw.replace(/[^\d]/g, ''))))
     if ((cur.priceYen ?? null) !== n) save({ [cardId]: { ...cur, priceYen: n } })
   }
@@ -74,7 +80,7 @@ export function BuyPanel({ deckName, entries, cards, onCardTap, onCollectionChan
               </button>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium"><span className="font-display text-fin">{r.toBuy}×</span> {c?.name ?? r.cardId}</p>
-                <p className="text-xs text-muted">{r.cardId}{r.owned ? `, own ${r.owned}` : ''}{r.ordered ? `, ${r.ordered} ordered` : ''}</p>
+                <p className="text-xs text-muted">{r.cardId}{r.owned ? `, ${r.owned} spare` : ''}{r.ordered ? `, ${r.ordered} ordered` : ''}</p>
                 <a className="text-xs text-c-blue underline-offset-2 hover:underline" href={yuyuteiSearchUrl(r.cardId)} target="_blank" rel="noreferrer">Check YUYU-TEI</a>
                 {r.priceYen != null && conv(r.priceYen) && <span className="ml-2 text-xs text-muted">≈ {conv(r.priceYen)} each</span>}
               </div>
@@ -90,8 +96,8 @@ export function BuyPanel({ deckName, entries, cards, onCardTap, onCollectionChan
       </ul>
 
       <div className="flex flex-wrap gap-2">
-        <button className="btn-primary" onClick={() => { save(ownAll(entries, col.data ?? {})); setMsg('Marked as owned. This deck is complete.') }}>I already own these</button>
-        <button className="btn-ghost" onClick={() => { save(orderAll(list, col.data ?? {})); setMsg('Marked as ordered. Collection updates when they arrive.') }}>Mark all as ordered</button>
+        <button className="btn-primary" onClick={() => { save(ownAll(entries, view)); setMsg('Marked as owned. This deck is complete.') }}>I already own these</button>
+        <button className="btn-ghost" onClick={() => { save(orderAll(list, view)); setMsg('Marked as ordered. Collection updates when they arrive.') }}>Mark all as ordered</button>
         <button className="btn-ghost" onClick={copy}>Copy list</button>
         <a className="btn-ghost" href={whatsappUrl(text)} target="_blank" rel="noreferrer">WhatsApp</a>
         <a className="btn-ghost" href={telegramUrl(text)} target="_blank" rel="noreferrer">Telegram</a>

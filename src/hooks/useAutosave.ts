@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { store } from '../data'
-import { markDeckOwned } from '../lib/ownDeck'
 import type { Deck, DeckEntry, DeckStatus, DeckVersionData, Visibility } from '../lib/types'
 
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'error'
@@ -11,7 +10,7 @@ export const getLastDeck = () => { try { return localStorage.getItem(LAST) } cat
 export const setLastDeck = (id: string | null) => { try { if (id) localStorage.setItem(LAST, id); else localStorage.removeItem(LAST) } catch { /* ignore */ } }
 
 // Saves the deck shortly after each change, and right away when you leave the page.
-export function useAutosave(initialId: string | undefined, onCreated: (d: Deck) => void, onOwned?: () => void) {
+export function useAutosave(initialId: string | undefined, onCreated: (d: Deck) => void) {
   const [status, setStatus] = useState<SaveStatus>('idle')
   const [error, setError] = useState<string | null>(null)
   const id = useRef(initialId)
@@ -32,8 +31,6 @@ export function useAutosave(initialId: string | undefined, onCreated: (d: Deck) 
       try {
         const deck = await store.saveDeck({ id: id.current, name: d.name.trim() || 'Untitled deck', visibility: d.visibility, entries: d.entries, status: d.status, notes: d.notes, versions: d.versions })
         if (!id.current) { id.current = deck.id; onCreated(deck) }
-        // My decks are decks you have, so their cards count as owned
-        if (deck.status === 'built' && (await markDeckOwned(d.entries).catch(() => 0)) > 0) onOwned?.()
         setLastDeck(deck.id)
         savedRev.current = target
         setError(null)

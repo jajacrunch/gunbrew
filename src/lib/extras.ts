@@ -7,13 +7,14 @@ export interface CollectionItem { owned: number; ordered: number; priceYen?: num
 export interface ToBuyRow { cardId: string; need: number; owned: number; ordered: number; toBuy: number }
 
 // need = most copies any single deck uses; a card shared by two decks is only bought once
-export function toBuyList(decks: DeckEntry[][], col: Record<string, CollectionItem>, opts: { includeOrdered?: boolean } = {}): ToBuyRow[] {
+// My decks each need their own copies; of your Want to build decks, the one needing the most counts
+export function toBuyList(built: DeckEntry[][], wish: DeckEntry[][], col: Record<string, CollectionItem>, opts: { includeOrdered?: boolean } = {}): ToBuyRow[] {
+  const per = (d: DeckEntry[]) => { const m = new Map<string, number>(); for (const e of d) if (e.zone === 'main') m.set(e.cardId, (m.get(e.cardId) ?? 0) + e.qty); return m }
   const need = new Map<string, number>()
-  for (const d of decks) {
-    const per = new Map<string, number>()
-    for (const e of d) if (e.zone === 'main') per.set(e.cardId, (per.get(e.cardId) ?? 0) + e.qty)
-    for (const [id, n] of per) need.set(id, Math.max(need.get(id) ?? 0, n))
-  }
+  for (const d of built) for (const [id, n] of per(d)) need.set(id, (need.get(id) ?? 0) + n)
+  const most = new Map<string, number>()
+  for (const d of wish) for (const [id, n] of per(d)) most.set(id, Math.max(most.get(id) ?? 0, n))
+  for (const [id, n] of most) need.set(id, (need.get(id) ?? 0) + n)
   const rows: ToBuyRow[] = []
   for (const [cardId, n] of need) {
     const { owned = 0, ordered = 0 } = col[cardId] ?? {}

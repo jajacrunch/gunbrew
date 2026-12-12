@@ -13,7 +13,7 @@ export const STEPS: Step[] = [
     'Build decks, track your cards, see what is winning and log your matches.',
     'This quick tour shows every feature. You can open it again from your Profile.'] },
   { title: 'Decks', icon: 'M4 6h12v14H4zM8 3h12v14', lines: [
-    'My decks are decks you have. Their cards count as owned. Want to build holds decks you are working towards.',
+    'My decks are decks you have. Cards you add to them count as owned. Want to build holds decks you are working towards.',
     'Tap New deck, or Import to paste a list from ExBurst, Limitless, Egman or DeckPlanet.',
     'Tap a deck to open it. Use ‹ Decks at the top to go back.'] },
   { title: 'Adding cards', icon: 'M12 5v14M5 12h14', lines: [
@@ -34,6 +34,8 @@ export const STEPS: Step[] = [
     'Export to ExBurst, Limitless, a spreadsheet or a backup, or send it on WhatsApp or Telegram.'] },
   { title: 'Buying cards', icon: 'M5 7h14l-1.5 9h-11zM9 20a1 1 0 1 0 0 .1M16 20a1 1 0 1 0 0 .1', lines: [
     'Want to build decks have a Buy tab listing the cards you are missing, with a YUYU-TEI link for each.',
+    'Each deck in My decks keeps its own cards, so a second copy of a deck shows everything it needs.',
+    'Tap a card in any deck for I have it or I\'m missing one. Lost a card? The deck gets a Buy tab for it.',
     'Enter yen prices once to see the total, also in your own currency.',
     'Ordered some? Mark all as ordered. Got some already? I already own these. Finished the deck? I built this deck moves it to My decks.'] },
   { title: 'Collection', icon: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', lines: [

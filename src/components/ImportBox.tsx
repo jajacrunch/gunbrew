@@ -2,10 +2,9 @@ import { useState } from 'react'
 import type { DeckEntry } from '../lib/types'
 import { parseDeckInput } from '../lib/exportFormats'
 import { mergeEntries } from '../lib/deckEdit'
-import { markDeckOwned } from '../lib/ownDeck'
 
 // paste a list from ExBurst, Limitless, Egman, DeckPlanet or a Gunbrew backup into the open deck
-export function ImportBox({ entries, onApply, onCollectionChange, askOwned = true }: { entries: DeckEntry[]; onApply: (next: DeckEntry[], msg: string) => void; onCollectionChange?: () => void; askOwned?: boolean }) {
+export function ImportBox({ entries, onApply, onOwn, askOwned = true }: { entries: DeckEntry[]; onApply: (next: DeckEntry[], msg: string) => void; onOwn?: (cards: DeckEntry[]) => void; askOwned?: boolean }) {
   const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
   const [own, setOwn] = useState(false)
@@ -13,7 +12,7 @@ export function ImportBox({ entries, onApply, onCollectionChange, askOwned = tru
   const count = parsed.reduce((n, e) => n + e.qty, 0)
   const apply = async (replace: boolean) => {
     onApply(replace ? parsed : mergeEntries(entries, parsed), replace ? `Deck replaced with ${count} imported cards` : `Added ${count} cards`)
-    if (own) { await markDeckOwned(parsed).catch(() => {}); onCollectionChange?.() }
+    if (own) onOwn?.(parsed)
     setText(''); setOpen(false)
   }
   if (!open) return <button className="btn-ghost self-start" onClick={() => setOpen(true)}>Import a list</button>

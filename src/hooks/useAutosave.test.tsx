@@ -46,18 +46,3 @@ describe('useAutosave', () => {
     expect(saved).toHaveLength(0)
   })
 })
-
-describe('My decks count as owned', () => {
-  it('saving a My decks deck raises owned counts; Want to build does not', async () => {
-    const onOwned = vi.fn()
-    const a = renderHook(() => useAutosave('d1', () => {}, onOwned))
-    act(() => a.result.current.change({ name: 'Mine', visibility: 'friends', status: 'built', entries: [{ cardId: 'A', qty: 4, zone: 'main' }, { cardId: 'Z', qty: 2, zone: 'consider' }] }))
-    await act(async () => { await vi.advanceTimersByTimeAsync(600) })
-    expect(col).toEqual({ A: { owned: 4, ordered: 0 } })
-    expect(onOwned).toHaveBeenCalled()
-    const b = renderHook(() => useAutosave('d2', () => {}))
-    act(() => b.result.current.change({ name: 'Want', visibility: 'friends', status: 'wishlist', entries: [{ cardId: 'B', qty: 4, zone: 'main' }] }))
-    await act(async () => { await vi.advanceTimersByTimeAsync(600) })
-    expect(col.B).toBeUndefined()
-  })
-})
