@@ -18,10 +18,13 @@ export interface Card {
   trait?: string
   series?: string
   rarity?: string
+  // alternate art versions (LR+, R+ and so on); same card for deck rules
+  arts?: CardArt[]
 }
+export interface CardArt { id: string; rarity: string; imageUrl: string }
 
 export type Zone = 'main' | 'resource' | 'consider'
-export interface DeckEntry { cardId: string; qty: number; zone: Zone }
+export interface DeckEntry { cardId: string; qty: number; zone: Zone; art?: string }
 
 export type Visibility = 'public' | 'friends' | 'private'
 export type DeckStatus = 'built' | 'wishlist'

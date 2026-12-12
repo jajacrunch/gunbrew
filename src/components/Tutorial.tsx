@@ -19,6 +19,7 @@ export const STEPS: Step[] = [
   { title: 'Adding cards', icon: 'M12 5v14M5 12h14', lines: [
     'In a deck, open Add. Use − and + under a card, or tap 1 2 3 4 to set the copies in one go.',
     'Tap a card picture to read its text, level, AP and HP.',
+    'Cards with alt art (LR+, LR++, R+ and more) show every version. Pick one and tap Use this art in the deck. Search them with the Rarity filter.',
     'Everything saves by itself. Look for “Saved” at the top.'] },
   { title: 'Find any card', icon: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4', lines: [
     'Search by name, card number, trait (CB, Zeon, Tekkadan) or series.',

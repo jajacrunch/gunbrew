@@ -37,6 +37,16 @@ function matchesText(c: Card, t: string): boolean {
   return t.length >= 3 && (c.series ?? '').toLowerCase().includes(t)
 }
 
+export const ALT_RARITIES = ['C+', 'U+', 'R+', 'LR+', 'LR++']
+// 'AA' means any alternate art
+export const hasRarity = (c: Card, r: string) => r === 'AA' ? !!c.arts?.length : c.rarity === r || !!c.arts?.some(a => a.rarity === r)
+// picture to show: a chosen art, else the first art of a searched alt rarity, else the normal one
+export function artUrl(c: Card | undefined, art?: string, rarity?: string): string | undefined {
+  if (!c) return undefined
+  const a = art ? c.arts?.find(x => x.id === art) : rarity && rarity !== c.rarity ? c.arts?.find(x => rarity === 'AA' || x.rarity === rarity) : undefined
+  return a?.imageUrl ?? c.imageUrl
+}
+
 export function filterCards(all: Card[], f: CardFilter): Card[] {
   const t = f.text.trim().toLowerCase()
   return all.filter(c =>
@@ -45,7 +55,7 @@ export function filterCards(all: Card[], f: CardFilter): Card[] {
     (f.colours.length === 0 || (c.colour && f.colours.includes(c.colour))) &&
     (!f.type || c.type === f.type) &&
     (!f.sets?.length || f.sets.includes(c.set)) &&
-    (!f.rarity || c.rarity === f.rarity) &&
+    (!f.rarity || hasRarity(c, f.rarity)) &&
     (!f.level || (f.level === '8' ? (c.level ?? 0) >= 8 : c.level === Number(f.level))) &&
     (!f.trait || traitsOf(c).includes(f.trait)) &&
     (!f.cost || (f.cost === '7' ? (c.cost ?? 0) >= 7 : c.cost === Number(f.cost))))

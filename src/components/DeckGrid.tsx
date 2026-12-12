@@ -1,3 +1,4 @@
+import { artUrl } from '../lib/deckEdit'
 import { useState } from 'react'
 import type { Card, DeckEntry, Zone } from '../lib/types'
 import { groupEntries, type GroupBy, type SortBy } from '../lib/grouping'
@@ -37,7 +38,7 @@ function Cards({ list, view, cards, missing, onChange, onCardTap, extra }: {
       {list.map(e => (
         <li key={e.cardId + e.zone}>
           <button className="block w-full" onClick={() => onCardTap?.(e.cardId)} aria-label={`Details for ${cards.get(e.cardId)?.name ?? e.cardId}`}>
-            <CardImage cardId={e.cardId} card={cards.get(e.cardId)} qty={e.qty} />
+            <CardImage cardId={e.cardId} card={cards.get(e.cardId)} src={artUrl(cards.get(e.cardId), e.art)} qty={e.qty} />
           </button>
           {missing?.[e.cardId] ? <p className="mt-0.5 text-center text-[11px] text-bad">need {missing[e.cardId]}</p> : null}
           {onChange && <div className="mt-1 flex justify-center"><Steps e={e} onChange={onChange} /></div>}

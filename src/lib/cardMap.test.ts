@@ -15,6 +15,7 @@ describe('mapDeckodexCard', () => {
       id: 'GD05-020', name: 'Nu Gundam', colour: 'green', type: 'unit', cost: 4, level: 5, set: 'GD05',
       imageUrl: 'https://img.deckodex.com/GD05-020.webp',
       effect: '【Deploy】Draw 1.', ap: 4, hp: 4, trait: '(Earth Federation)', series: 'Mobile Suit Gundam Char\'s Counterattack', rarity: 'R',
+      arts: [{ id: 'GD05-020_p1', rarity: '', imageUrl: 'https://img.deckodex.com/GD05-020_p1.webp' }],
     })
   })
   it.each([['RESOURCE', 'resource'], ['UNIT TOKEN', 'token'], ['UNIT・TOKEN', 'token'], ['EX BASE', 'ex'], ['EX RESOURCE', 'ex'], ['COMMAND', 'command']])(

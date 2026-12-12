@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Card } from '../lib/types'
 import { yuyuteiSearchUrl } from '../lib/extras'
 import { CardImage, ColourPip } from './CardImage'
@@ -8,10 +8,15 @@ export function effectParts(text: string): { kw: boolean; t: string }[] {
   return text.split(/(【[^】]+】|<[^>]+>)/).filter(Boolean).map(t => ({ kw: /^(【|<)/.test(t), t }))
 }
 
-interface Props { cardId: string | null; card?: Card; qtyInDeck?: number; onClose: () => void; onAdd?: () => void; onRemove?: () => void; actions?: React.ReactNode }
+interface Props { cardId: string | null; card?: Card; qtyInDeck?: number; onClose: () => void; onAdd?: () => void; onRemove?: () => void; actions?: React.ReactNode; art?: string; onPickArt?: (art: string | undefined) => void }
 
-export function CardSheet({ cardId, card, qtyInDeck, onClose, onAdd, onRemove, actions }: Props) {
+export function CardSheet({ cardId, card, qtyInDeck, onClose, onAdd, onRemove, actions, art, onPickArt }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
+  // which version is shown big: '' is the normal art
+  const [shown, setShown] = useState(art ?? '')
+  useEffect(() => { setShown(art ?? '') }, [cardId, art])
+  const versions = card?.arts?.length ? [{ id: '', rarity: card.rarity ?? '', imageUrl: card.imageUrl }, ...card.arts] : []
+  const shownArt = versions.find(v => v.id === shown)
   useEffect(() => {
     const d = ref.current
     if (!d) return
@@ -30,7 +35,7 @@ export function CardSheet({ cardId, card, qtyInDeck, onClose, onAdd, onRemove, a
         <div className="max-h-[88vh] overflow-y-auto rounded-t-2xl border-t border-line bg-panel p-4 pb-[calc(1rem+env(safe-area-inset-bottom)+var(--overlay-bottom,0px))] text-ink sm:rounded-2xl sm:border">
           <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-line sm:hidden" />
           <div className="flex gap-4">
-            <div className="w-36 shrink-0 sm:w-44"><CardImage cardId={cardId} card={card} /></div>
+            <div className="w-36 shrink-0 sm:w-44"><CardImage key={shown} cardId={cardId} card={card} src={shownArt?.imageUrl} /></div>
             <div className="min-w-0 flex-1">
               <p className="text-xs text-muted">{cardId}</p>
               <h2 className="text-xl font-bold leading-tight">{card?.name ?? 'Unknown card'}</h2>
@@ -44,6 +49,24 @@ export function CardSheet({ cardId, card, qtyInDeck, onClose, onAdd, onRemove, a
               </dl>
             </div>
           </div>
+          {versions.length > 0 && (
+            <div className="mt-4">
+              <p className="mb-1.5 text-xs text-muted">{versions.length} versions</p>
+              <ul className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" aria-label="Card versions">
+                {versions.map(v => (
+                  <li key={v.id || 'base'} className="w-16 shrink-0">
+                    <button className={`block w-full rounded-md ring-2 ${shown === v.id ? 'ring-fin' : 'ring-transparent'}`} onClick={() => setShown(v.id)} aria-label={`Show ${v.rarity || 'normal'} version`} aria-pressed={shown === v.id}>
+                      <CardImage cardId={v.id || cardId} card={card} src={v.imageUrl} />
+                    </button>
+                    <p className="mt-0.5 text-center text-[11px] text-muted">{v.rarity}{art === v.id || (!art && !v.id && onPickArt) ? ' ✓' : ''}</p>
+                  </li>
+                ))}
+              </ul>
+              {onPickArt && shown !== (art ?? '') && (
+                <button className="btn-ghost mt-2" onClick={() => onPickArt(shown || undefined)}>Use this art in the deck</button>
+              )}
+            </div>
+          )}
           {card?.effect ? (
             <p className="mt-4 whitespace-pre-line text-sm leading-relaxed">
               {effectParts(card.effect).map((p, i) => p.kw ? <b key={i} className="font-semibold text-fin">{p.t}</b> : <span key={i}>{p.t}</span>)}

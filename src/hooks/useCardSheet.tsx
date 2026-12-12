@@ -12,6 +12,7 @@ export function useCardSheet(cards: Map<string, Card> | null, edit?: { entries: 
   const inZone = (z: DeckEntry['zone']) => (id && edit ? edit.entries.find(e => e.cardId === id && e.zone === z)?.qty ?? 0 : 0)
   const qty = id && edit ? inZone(zone) : undefined
   const considering = inZone('consider')
+  const entry = id && edit ? edit.entries.find(e => e.cardId === id && e.qty > 0) : undefined
   const move = id && edit && zone === 'main' ? (
     considering
       ? <button className="btn-ghost" onClick={() => edit.set(moveZone(edit.entries, id, 'consider', 'main'))}>Move {considering} into deck</button>
@@ -22,7 +23,8 @@ export function useCardSheet(cards: Map<string, Card> | null, edit?: { entries: 
   const more = id && extra ? extra(id, qty ?? 0) : null
   const actions = move || more ? <>{more}{move}</> : undefined
   const sheet = (
-    <CardSheet cardId={id} card={card} qtyInDeck={qty} onClose={() => setId(null)} actions={actions}
+    <CardSheet cardId={id} card={card} qtyInDeck={qty} onClose={() => setId(null)} actions={actions} art={entry?.art}
+      onPickArt={entry && edit ? a => edit.set(edit.entries.map(e => (e.cardId === entry.cardId ? { ...e, art: a } : e))) : undefined}
       onAdd={edit && id ? () => edit.set(changeQty(edit.entries, id, zone, 1)) : undefined}
       onRemove={edit && id ? () => edit.set(changeQty(edit.entries, id, zone, -1)) : undefined} />
   )
