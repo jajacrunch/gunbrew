@@ -37,6 +37,7 @@ export const STEPS: Step[] = [
     'Want to build decks have a Buy tab listing the cards you are missing, with a YUYU-TEI link for each.',
     'Each deck in My decks keeps its own cards, so a second copy of a deck shows everything it needs.',
     'Tap a card in any deck for I have it or I\'m missing one. Lost a card? The deck gets a Buy tab for it.',
+    'Want a single card? Tap it anywhere and choose Add to buy list. It shows in Collection until you own it.',
     'Enter yen prices once to see the total, also in your own currency.',
     'Ordered some? Mark all as ordered. Got some already? I already own these. Finished the deck? I built this deck moves it to My decks.'] },
   { title: 'Collection', icon: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', lines: [

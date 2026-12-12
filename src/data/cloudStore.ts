@@ -113,13 +113,13 @@ export function createCloudStore(url: string, anonKey: string): Store {
     async deleteDeck(id) { maybe(await sb.from('decks').delete().eq('id', id)) },
 
     async getCollection() {
-      const rows = check(await sb.from('collection').select('card_id, owned, ordered, price_yen')) as { card_id: string; owned: number; ordered: number; price_yen: number | null }[]
-      return Object.fromEntries(rows.map(r => [r.card_id, { owned: r.owned, ordered: r.ordered, priceYen: r.price_yen }]))
+      const rows = check(await sb.from('collection').select('card_id, owned, ordered, price_yen, wanted')) as { card_id: string; owned: number; ordered: number; price_yen: number | null; wanted: number }[]
+      return Object.fromEntries(rows.map(r => [r.card_id, { owned: r.owned, ordered: r.ordered, priceYen: r.price_yen, wanted: r.wanted }]))
     },
     async setCollection(cardId, item) {
       const user_id = await requireUid()
-      if (item.owned === 0 && item.ordered === 0 && item.priceYen == null) maybe(await sb.from('collection').delete().eq('card_id', cardId).eq('user_id', user_id))
-      else maybe(await sb.from('collection').upsert({ user_id, card_id: cardId, owned: item.owned, ordered: item.ordered, price_yen: item.priceYen ?? null }))
+      if (item.owned === 0 && item.ordered === 0 && item.priceYen == null && !item.wanted) maybe(await sb.from('collection').delete().eq('card_id', cardId).eq('user_id', user_id))
+      else maybe(await sb.from('collection').upsert({ user_id, card_id: cardId, owned: item.owned, ordered: item.ordered, price_yen: item.priceYen ?? null, wanted: item.wanted ?? 0 }))
     },
 
     async listBattles() { return check(await sb.from('battles').select('*').order('played_on', { ascending: false }).order('created_at', { ascending: false })).map(toBattle) },

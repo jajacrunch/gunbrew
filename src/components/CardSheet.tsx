@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import type { Card } from '../lib/types'
 import { yuyuteiSearchUrl } from '../lib/extras'
 import { CardImage, ColourPip } from './CardImage'
+import { store } from '../data'
+import type { CollectionItem } from '../lib/extras'
 
 // splits 【Deploy】 / <Repair> keywords out of effect text so they can be styled
 export function effectParts(text: string): { kw: boolean; t: string }[] {
@@ -73,6 +75,7 @@ export function CardSheet({ cardId, card, qtyInDeck, onClose, onAdd, onRemove, a
             </p>
           ) : <p className="mt-4 text-sm text-muted">No card text.</p>}
           {actions && <div className="mt-4 flex flex-wrap gap-2">{actions}</div>}
+          <BuyListControl cardId={cardId} />
           <div className="mt-4 flex flex-wrap items-center gap-2">
             {onRemove && <button className="btn-ghost w-11" onClick={onRemove} aria-label="Remove one">−</button>}
             {qtyInDeck != null && <span className="w-10 text-center font-display text-lg font-bold tabular-nums">{qtyInDeck}</span>}
@@ -83,5 +86,35 @@ export function CardSheet({ cardId, card, qtyInDeck, onClose, onAdd, onRemove, a
         </div>
       )}
     </dialog>
+  )
+}
+
+// add single copies to the buy list from any card; they drop off as you mark them owned
+function BuyListControl({ cardId }: { cardId: string }) {
+  const [item, setItem] = useState<CollectionItem | null>(null)
+  const [error, setError] = useState(false)
+  useEffect(() => {
+    let live = true
+    setItem(null)
+    store.getCollection().then(c => { if (live) setItem(c[cardId] ?? { owned: 0, ordered: 0 }) }).catch(() => live && setError(true))
+    return () => { live = false }
+  }, [cardId])
+  if (!item) return error ? null : <div className="mt-4 h-11" />
+  const have = item.owned + item.ordered
+  const extra = Math.max(0, (item.wanted ?? 0) - have)
+  const set = (n: number) => {
+    const next = { ...item, wanted: n > 0 ? have + n : 0 }
+    setItem(next)
+    store.setCollection(cardId, next).catch(() => setError(true))
+  }
+  return (
+    <div className="mt-4 flex items-center gap-2 rounded-xl bg-raised/60 px-3 py-2">
+      <p className="flex-1 text-sm">{extra ? <>On your buy list: <b className="text-fin">{extra}</b></> : <span className="text-muted">Want more copies?</span>}
+        {error && <span className="block text-xs text-bad">Couldn't save. Try again.</span>}</p>
+      {extra > 0 ? <>
+        <button className="btn-ghost w-10 px-0" onClick={() => set(extra - 1)} aria-label="One fewer to buy">−</button>
+        <button className="btn-ghost w-10 px-0" onClick={() => set(Math.min(extra + 1, 99 - have))} aria-label="One more to buy">+</button>
+      </> : <button className="btn-ghost" onClick={() => set(1)}>Add to buy list</button>}
+    </div>
   )
 }

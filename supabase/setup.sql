@@ -136,3 +136,5 @@ alter table public.decks add column if not exists status text not null default '
 alter table public.decks add column if not exists notes text not null default '' check (length(notes) <= 5000);
 alter table public.decks add column if not exists versions jsonb not null default '[]';
 alter table public.battles add column if not exists deck_version text;
+-- copies of a card you want to own, for single cards added to the buy list
+alter table public.collection add column if not exists wanted int not null default 0 check (wanted >= 0 and wanted <= 99);
