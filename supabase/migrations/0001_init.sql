@@ -108,3 +108,5 @@ grant usage on schema public to anon, authenticated;
 grant select on all tables in schema public to anon, authenticated;
 grant insert, update, delete on public.profiles, public.follows, public.decks, public.collection, public.battles to authenticated;
 grant execute on function public.are_friends(uuid, uuid) to anon, authenticated;
+-- server functions (nightly meta sync, import) use the service role
+grant all on all tables in schema public to service_role;
