@@ -19,7 +19,7 @@ import { DeckBanner } from '../components/DeckBanner'
 import { useCardSheet } from '../hooks/useCardSheet'
 import { ErrorNote } from '../components/Layout'
 import { validateDeck, zoneCount } from '../lib/rules'
-import { changeQty, coverCard, filterCards, setQty, traitsOf, zoneFor, type CardFilter } from '../lib/deckEdit'
+import { ALT_RARITIES, artUrl, changeQty, coverCard, filterCards, setQty, traitsOf, zoneFor, type CardFilter } from '../lib/deckEdit'
 import { CARD_TYPES, COLOURS, type Card, type Deck, type DeckEntry, type DeckStatus, type DeckVersionData, type Visibility } from '../lib/types'
 import { VIS_LABEL } from './Decks'
 
@@ -127,6 +127,8 @@ export function Builder() {
   const back = () => (window.history.length > 1 ? nav(-1) : nav('/decks'))
   if (!cards) return <p className="p-4 text-muted">Loading cards…</p>
   const cover = coverCard(entries, cards)
+  const coverCardData = cover ? cards.get(cover) : undefined
+  const coverArt = coverCardData && { ...coverCardData, imageUrl: artUrl(coverCardData, entries.find(e => e.cardId === cover)?.art) ?? coverCardData.imageUrl }
   const statusText = auto.status === 'saving' ? 'Saving…' : auto.status === 'saved' ? 'Saved' : auto.status === 'error' ? 'Not saved' : isNew ? 'Saves as you go' : 'Saved'
 
   return (
@@ -139,7 +141,7 @@ export function Builder() {
       <span className="ml-auto pr-2 text-sm text-muted" role="status">{statusText}</span>
     </header>
     <div className="flex flex-col gap-4 px-4 pt-4" style={{ paddingBottom: 'calc(2.5rem + max(env(safe-area-inset-bottom), var(--overlay-bottom, 0px)))' }}>
-      <DeckBanner card={cover ? cards.get(cover) : undefined} className="h-32 sm:h-40">
+      <DeckBanner card={coverArt} className="h-32 sm:h-40">
         <label className="group flex items-center gap-2 rounded-lg border border-dashed border-ink/35 bg-base/40 px-2.5 py-1.5 focus-within:border-solid focus-within:border-fin">
           <input value={name} onChange={e => update({ name: e.target.value })} onFocus={e => { if (name === 'New deck') e.currentTarget.select() }}
             aria-label="Deck name" className="min-w-0 flex-1 border-0 bg-transparent px-0 py-0 font-display text-2xl font-bold focus:ring-0" />
@@ -272,6 +274,7 @@ function CardSearch({ cards, entries, onAdd, onSet, onInfo }: { cards: Map<strin
           <div className="grid w-full grid-cols-3 gap-1.5">
             <select value={f.rarity ?? ''} onChange={e => setF({ ...f, rarity: e.target.value })} aria-label="Rarity" className="py-1 text-sm">
               <option value="">Any rarity</option>{['C', 'U', 'R', 'LR', 'P'].map(r => <option key={r} value={r}>{r}</option>)}
+              <optgroup label="Alt art"><option value="AA">Any alt art</option>{ALT_RARITIES.map(r => <option key={r} value={r}>{r}</option>)}</optgroup>
             </select>
             <select value={f.level ?? ''} onChange={e => setF({ ...f, level: e.target.value })} aria-label="Level" className="py-1 text-sm">
               <option value="">Any level</option>{['1', '2', '3', '4', '5', '6', '7', '8'].map(l => <option key={l} value={l}>Lv {l === '8' ? '8+' : l}</option>)}
@@ -286,21 +289,21 @@ function CardSearch({ cards, entries, onAdd, onSet, onInfo }: { cards: Map<strin
       </div>
       <p className="text-xs text-muted">{results.length} cards. Pick how many copies under each card. Tap a card to read it.</p>
       <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-7">
-        {results.slice(0, limit).map(c => <SearchTile key={c.id} card={c} n={counts.get(c.id) ?? 0} onInfo={onInfo} onAdd={onAdd} onSet={onSet} />)}
+        {results.slice(0, limit).map(c => <SearchTile key={c.id} card={c} rarity={f.rarity} n={counts.get(c.id) ?? 0} onInfo={onInfo} onAdd={onAdd} onSet={onSet} />)}
       </ul>
       {results.length > limit && <button className="btn-ghost self-center" onClick={() => setLimit(l => l + 48)}>Show more</button>}
     </div>
   )
 }
 
-interface TileProps { card: Card; n: number; onInfo: (id: string) => void; onAdd: (cardId: string, zone: DeckEntry['zone'], delta: number) => void; onSet: (cardId: string, zone: DeckEntry['zone'], n: number) => void }
+interface TileProps { card: Card; rarity?: string; n: number; onInfo: (id: string) => void; onAdd: (cardId: string, zone: DeckEntry['zone'], delta: number) => void; onSet: (cardId: string, zone: DeckEntry['zone'], n: number) => void }
 
-const SearchTile = memo(function SearchTile({ card: c, n, onInfo, onAdd, onSet }: TileProps) {
+const SearchTile = memo(function SearchTile({ card: c, rarity, n, onInfo, onAdd, onSet }: TileProps) {
   const zone = zoneFor(c, c.id)
   return (
     <li>
       <button className="block w-full text-left" onClick={() => onInfo(c.id)} aria-label={`Details for ${c.name}`}>
-        <CardImage cardId={c.id} card={c} qty={n || undefined} />
+        <CardImage cardId={c.id} card={c} src={artUrl(c, undefined, rarity)} qty={n || undefined} />
       </button>
       <p className="mt-1 truncate text-[11px] text-muted">{c.id}</p>
       <div className="mt-1 flex items-center justify-between rounded-md bg-panel">

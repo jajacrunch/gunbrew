@@ -19,6 +19,7 @@ export const STEPS: Step[] = [
   { title: 'Adding cards', icon: 'M12 5v14M5 12h14', lines: [
     'In a deck, open Add. Use − and + under a card, or tap 1 2 3 4 to set the copies in one go.',
     'Tap a card picture to read its text, level, AP and HP.',
+    'Cards with alt art (LR+, LR++, R+ and more) show every version. Pick one and tap Use this art in the deck. Search them with the Rarity filter.',
     'Everything saves by itself. Look for “Saved” at the top.'] },
   { title: 'Find any card', icon: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4', lines: [
     'Search by name, card number, trait (CB, Zeon, Tekkadan) or series.',
@@ -36,6 +37,7 @@ export const STEPS: Step[] = [
     'Want to build decks have a Buy tab listing the cards you are missing, with a YUYU-TEI link for each.',
     'Each deck in My decks keeps its own cards, so a second copy of a deck shows everything it needs.',
     'Tap a card in any deck for I have it or I\'m missing one. Lost a card? The deck gets a Buy tab for it.',
+    'Want a single card? Tap it anywhere and choose Add to buy list. It shows in Collection until you own it.',
     'Enter yen prices once to see the total, also in your own currency.',
     'Ordered some? Mark all as ordered. Got some already? I already own these. Finished the deck? I built this deck moves it to My decks.'] },
   { title: 'Collection', icon: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', lines: [
@@ -44,7 +46,7 @@ export const STEPS: Step[] = [
     'When an order arrives, tap Mark arrived.'] },
   { title: 'Meta', icon: 'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z', lines: [
     'Top decks right now ranks what is winning, by tier and share of top 8s.',
-    'Japan tournament results show full top 8 lists from BANDAI TCG+.',
+    'Full top 8 lists from Japan tournaments on BANDAI TCG+ show up below the rankings when there are new ones.',
     'Save any list to Want to build and see which cards you are missing.'] },
   { title: 'Battle log', icon: 'M5 4h14v16H5zM9 9h6M9 13h6M9 17h3', lines: [
     'Log each round with Win, Loss or Draw, and pick the event: Shop Battle, NTC, BCF and more.',

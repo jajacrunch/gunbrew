@@ -3,7 +3,8 @@ import type { DeckEntry, Zone } from './types'
 export const yuyuteiSearchUrl = (cardId: string) =>
   `https://yuyu-tei.jp/sell/gcg/s/search?search_word=${encodeURIComponent(cardId)}`
 
-export interface CollectionItem { owned: number; ordered: number; priceYen?: number | null }
+// wanted: copies you want to own because you added the card to the buy list yourself
+export interface CollectionItem { owned: number; ordered: number; priceYen?: number | null; wanted?: number }
 export interface ToBuyRow { cardId: string; need: number; owned: number; ordered: number; toBuy: number }
 
 // need = most copies any single deck uses; a card shared by two decks is only bought once
@@ -15,6 +16,7 @@ export function toBuyList(built: DeckEntry[][], wish: DeckEntry[][], col: Record
   const most = new Map<string, number>()
   for (const d of wish) for (const [id, n] of per(d)) most.set(id, Math.max(most.get(id) ?? 0, n))
   for (const [id, n] of most) need.set(id, (need.get(id) ?? 0) + n)
+  for (const [id, item] of Object.entries(col)) if (item.wanted) need.set(id, Math.max(need.get(id) ?? 0, item.wanted))
   const rows: ToBuyRow[] = []
   for (const [cardId, n] of need) {
     const { owned = 0, ordered = 0 } = col[cardId] ?? {}

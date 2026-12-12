@@ -69,13 +69,14 @@ export function Collection() {
 
       <section className="mb-6">
         <h2 className="mb-1 text-lg font-semibold">To buy <span className="font-display text-fin">{totalToBuy}</span></h2>
-        <p className="mb-3 text-sm text-muted">Cards your decks still need: Want to build decks, and cards marked missing in My decks.</p>
-        {toBuy.length === 0 ? <p className="py-6 text-sm text-muted">Nothing to buy. Want to build decks and missing cards show up here.</p> : (
+        <p className="mb-3 text-sm text-muted">Cards your decks still need, cards marked missing, and single cards you added to the buy list.</p>
+        {toBuy.length === 0 ? <p className="py-6 text-sm text-muted">Nothing to buy. Tap any card and choose Add to buy list, or plan a deck in Want to build.</p> : (
           <ul className="grid divide-y divide-line border-y border-line sm:grid-cols-2 sm:gap-x-6 sm:divide-y-0">
             {toBuy.map(r => (
-              <Row key={r.cardId} cardId={r.cardId} card={cards.get(r.cardId)} item={{ owned: r.owned, ordered: r.ordered }} need={r.need}
+              <Row key={r.cardId} cardId={r.cardId} card={cards.get(r.cardId)} item={c[r.cardId] ?? { owned: r.owned, ordered: r.ordered }} need={r.need}
                 onSet={i => set(r.cardId, i)}
                 extra={<div className="flex items-center justify-between"><span className="text-sm">Buy <b className="text-fin">{r.toBuy}</b></span>
+                  {(c[r.cardId]?.wanted ?? 0) > 0 && <button className="btn-ghost py-1 text-xs" onClick={() => set(r.cardId, { ...c[r.cardId], wanted: 0 })}>Remove</button>}
                   <a className="btn-ghost py-1 text-xs" href={yuyuteiSearchUrl(r.cardId)} target="_blank" rel="noreferrer">YUYU-TEI price</a></div>} />
             ))}
           </ul>
@@ -88,7 +89,7 @@ export function Collection() {
           <ul className="grid divide-y divide-line border-y border-line sm:grid-cols-2 sm:gap-x-6 sm:divide-y-0">
             {onTheWay.map(([id, v]) => (
               <Row key={id} cardId={id} card={cards.get(id)} item={v} onSet={i => set(id, i)}
-                extra={<button className="btn-primary self-start py-1 text-xs" onClick={() => set(id, { owned: v.owned + v.ordered, ordered: 0 })}>Mark {v.ordered} arrived</button>} />
+                extra={<button className="btn-primary self-start py-1 text-xs" onClick={() => set(id, { ...v, owned: v.owned + v.ordered, ordered: 0 })}>Mark {v.ordered} arrived</button>} />
             ))}
           </ul>
         </section>

@@ -1,6 +1,6 @@
 import type { Card, CardType, Colour } from './types'
 
-interface RawPrint { setCode?: string; isAltArt?: boolean; imageUrl?: string; rarity?: string }
+interface RawPrint { cardId?: string; setCode?: string; isAltArt?: boolean; imageUrl?: string; rarity?: string }
 export interface RawCard { cardNumber: string; name: string; type: string; color: string; cost?: number | null; lv?: number | null; ap?: number | null; hp?: number | null; effect?: string; trait?: string; sourceTitle?: string; prints?: RawPrint[] }
 
 function mapType(t: string): CardType {
@@ -16,6 +16,9 @@ function mapType(t: string): CardType {
 
 export function mapDeckodexCard(r: RawCard): Card {
   const print = r.prints?.find(p => !p.isAltArt) ?? r.prints?.[0]
+  const seen = new Set<string>()
+  const arts = (r.prints ?? []).filter(p => p.isAltArt && p.cardId && p.imageUrl && !seen.has(p.cardId) && seen.add(p.cardId))
+    .map(p => ({ id: p.cardId!, rarity: p.rarity ?? '', imageUrl: p.imageUrl! }))
   const colour = r.color && r.color !== '-' ? (r.color.toLowerCase() as Colour) : null
   return {
     id: r.cardNumber, name: r.name, colour, type: mapType(r.type),
@@ -27,6 +30,7 @@ export function mapDeckodexCard(r: RawCard): Card {
     trait: r.trait && r.trait !== '-' ? r.trait : '',
     series: r.sourceTitle && r.sourceTitle !== '-' ? r.sourceTitle : '',
     rarity: print?.rarity ?? '',
+    ...(arts.length ? { arts } : {}),
   }
 }
 

@@ -5,6 +5,10 @@
     <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="preload" as="image" href="/splash/mug.webp" />
+    <link rel="preload" as="image" href="/splash/mug-front.webp" />
+    <link rel="preload" as="image" href="/splash/saber.webp" />
+    <link rel="preload" as="image" href="/splash/vfin.webp" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -22,20 +26,24 @@
       html, body { background: #141a2e; margin: 0; }
       #splash { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; background: #141a2e; transition: opacity .35s ease; font-family: "Chakra Petch", system-ui, sans-serif; }
       #splash.out { opacity: 0; pointer-events: none; }
-      .sp-stage { position: relative; width: 220px; height: 330px; }
-      .sp-mug { position: absolute; left: 10px; bottom: 0; width: 200px; z-index: 2; }
-      .sp-saber { position: absolute; z-index: 1; left: 96px; bottom: 130px; width: 17px; transform-origin: 50% 100%; animation: stir 1.6s ease-in-out infinite; }
-      .sp-vfin { position: absolute; z-index: 3; left: 35px; top: 0; width: 150px; animation: float 2.6s ease-in-out infinite; filter: drop-shadow(0 0 10px rgba(242,194,48,.55)); }
-      .sp-steam { position: absolute; z-index: 2; left: 40px; top: 86px; width: 140px; height: 110px; overflow: visible; filter: blur(1.2px); }
+      .sp-stage { position: relative; width: 220px; height: 298px; }
+      .sp-mug, .sp-front { position: absolute; left: 29px; bottom: 0; width: 200px; z-index: 1; }
+      .sp-front { z-index: 3; }
+      .sp-saber { position: absolute; z-index: 2; left: 104px; bottom: 120px; width: 14px; transform-origin: 50% 100%; animation: stir 1.6s ease-in-out infinite; -webkit-mask-image: linear-gradient(to top, transparent 0, #000 16px); mask-image: linear-gradient(to top, transparent 0, #000 16px); }
+      .sp-vfin { position: absolute; z-index: 3; left: 35px; top: 0; width: 150px; animation: float 3s cubic-bezier(.45,0,.55,1) infinite; will-change: transform; filter: drop-shadow(0 0 10px rgba(242,194,48,.6)); }
+      .sp-steam { position: absolute; z-index: 4; left: 40px; top: 54px; width: 140px; height: 110px; overflow: visible; filter: blur(1.2px); }
       .sp-steam path { fill: none; stroke: #fff6e8; stroke-width: 8; stroke-linecap: round; opacity: 0; animation: rise 2.4s ease-in-out infinite; }
       .sp-steam path:nth-child(2) { animation-delay: .8s; }
       .sp-steam path:nth-child(3) { animation-delay: 1.6s; }
       .sp-text { margin: 0; color: #8d97b5; font-size: 17px; letter-spacing: .04em; }
       .sp-text span { animation: dot 1.4s infinite; opacity: 0; }
+      .sp-bar { width: 200px; height: 6px; margin-top: -14px; border-radius: 99px; background: #26304d; overflow: hidden; }
+      .sp-bar i { display: block; width: 0; height: 100%; border-radius: inherit; background: #f2c230; transition: width .2s ease-out; }
+      .sp-pct { margin: -18px 0 0; color: #8d97b5; font-size: 13px; font-variant-numeric: tabular-nums; }
       .sp-text span:nth-child(2) { animation-delay: .2s; }
       .sp-text span:nth-child(3) { animation-delay: .4s; }
       @keyframes stir { 0% { transform: translateX(-16px) rotate(10deg); } 50% { transform: translateX(12px) rotate(32deg); } 100% { transform: translateX(-16px) rotate(10deg); } }
-      @keyframes float { 0%, 100% { transform: translateY(0); filter: drop-shadow(0 0 6px rgba(242,194,48,.4)); } 50% { transform: translateY(-6px); filter: drop-shadow(0 0 16px rgba(242,194,48,.8)); } }
+      @keyframes float { 0%, 100% { transform: translate3d(0, 4px, 0); } 50% { transform: translate3d(0, -14px, 0); } }
       @keyframes rise { 0% { opacity: 0; transform: translateY(30px) scaleX(.85); } 35% { opacity: .85; } 100% { opacity: 0; transform: translateY(-24px) scaleX(1.15); } }
       @keyframes dot { 0%, 20% { opacity: 0; } 40%, 100% { opacity: 1; } }
       @media (prefers-reduced-motion: reduce) { #splash * { animation: none !important; } .sp-steam path { opacity: .4; } .sp-text span { opacity: 1; } }
@@ -54,6 +62,7 @@
         </svg>
         <img class="sp-saber" src="/splash/saber.webp" alt="" />
         <img class="sp-mug" src="/splash/mug.webp" alt="" />
+        <img class="sp-front" src="/splash/mug-front.webp" alt="" />
       </div>
       <p class="sp-text">Loading your decks<span>.</span><span>.</span><span>.</span></p>
     </div>

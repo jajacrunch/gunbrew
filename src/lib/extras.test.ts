@@ -8,6 +8,12 @@ describe('yuyuteiSearchUrl', () => {
 })
 
 describe('toBuyList', () => {
+  it('single cards added to the buy list count until you own them', () => {
+    expect(toBuyList([], [], { S: { owned: 1, ordered: 0, wanted: 3 } })).toEqual([{ cardId: 'S', need: 3, owned: 1, ordered: 0, toBuy: 2 }])
+    expect(toBuyList([], [], { S: { owned: 3, ordered: 0, wanted: 3 } })).toEqual([])
+    // a deck that already needs more covers it
+    expect(toBuyList([], [[{ cardId: 'S', qty: 4, zone: 'main' }]], { S: { owned: 0, ordered: 0, wanted: 2 } })[0].toBuy).toBe(4)
+  })
   it('two built decks need two sets; a Want to build deck on top needs a third', () => {
     const d = [{ cardId: 'N', qty: 4, zone: 'main' as const }]
     expect(toBuyList([d, d], [d], { N: { owned: 9, ordered: 0 } })).toEqual([{ cardId: 'N', need: 12, owned: 9, ordered: 0, toBuy: 3 }])
