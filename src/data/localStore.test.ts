@@ -24,7 +24,7 @@ describe('localStore', () => {
   })
   it('collection and battles persist across instances', async () => {
     await createLocalStore().setCollection('ST03-008', { owned: 4, ordered: 0 })
-    const b = await createLocalStore().addBattle({ deckId: null, deckName: 'Nu', opponentColours: ['red'], opponentNote: '', result: 'W', playedOn: '2026-12-12' })
+    const b = await createLocalStore().addBattle({ deckId: null, deckName: 'Nu', eventType: 'Shop Battle', opponentColours: ['red'], opponentNote: '', result: 'W', playedOn: '2026-12-12' })
     const s = createLocalStore()
     expect((await s.getCollection())['ST03-008'].owned).toBe(4)
     expect((await s.listBattles()).map(x => x.id)).toEqual([b.id])

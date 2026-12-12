@@ -1,0 +1,58 @@
+import { NavLink, Outlet, Link } from 'react-router-dom'
+import { store } from '../data'
+
+const TABS = [
+  { to: '/decks', label: 'Decks', d: 'M4 6h12v14H4zM8 3h12v14' },
+  { to: '/builder', label: 'Builder', d: 'M12 5v14M5 12h14' },
+  { to: '/collection', label: 'Collection', d: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z' },
+  { to: '/meta', label: 'Meta', d: 'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4' },
+  { to: '/log', label: 'Log', d: 'M5 4h14v16H5zM9 9h6M9 13h6M9 17h3' },
+]
+
+function Icon({ d }: { d: string }) {
+  return <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round"><path d={d} /></svg>
+}
+
+export function Layout() {
+  return (
+    <div className="mx-auto flex min-h-full max-w-5xl flex-col">
+      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-line bg-base/95 px-4 py-3 backdrop-blur">
+        <Link to="/decks" className="flex items-center gap-2 font-display text-lg font-bold tracking-wider">
+          <img src="/favicon.svg" alt="" className="h-7 w-7" /> Hangar
+        </Link>
+        <nav className="flex items-center gap-1 text-sm">
+          {store.mode === 'local' && <span className="chip" title="Saved in this browser only">Offline mode</span>}
+          <NavLink to="/friends" className={({ isActive }) => `btn ${isActive ? 'text-fin' : 'text-muted'}`}>Friends</NavLink>
+        </nav>
+      </header>
+      <main className="flex-1 px-4 pb-28 pt-4">
+        <Outlet />
+        <p className="mt-10 text-center text-xs text-muted">Card data from <a className="underline" href="https://deckodex.com/gundam" target="_blank" rel="noreferrer">Deckodex</a>. Gundam Card Game is a trademark of Bandai.</p>
+      </main>
+      <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-panel/95 pb-[env(safe-area-inset-bottom)] backdrop-blur" aria-label="Main">
+        <ul className="mx-auto grid max-w-5xl grid-cols-5">
+          {TABS.map(t => (
+            <li key={t.to}>
+              <NavLink to={t.to} className={({ isActive }) => `flex flex-col items-center gap-0.5 py-2.5 text-[11px] font-medium ${isActive ? 'text-fin' : 'text-muted hover:text-ink'}`}>
+                <Icon d={t.d} />{t.label}
+              </NavLink>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </div>
+  )
+}
+
+export function PageTitle({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
+  return (
+    <div className="mb-4 flex items-center justify-between gap-3">
+      <h1 className="text-2xl font-bold">{children}</h1>
+      {action}
+    </div>
+  )
+}
+
+export function ErrorNote({ error }: { error: string | null }) {
+  return error ? <p role="alert" className="mb-3 rounded-lg border border-bad/40 bg-bad/10 px-3 py-2 text-sm text-bad">{error}</p> : null
+}

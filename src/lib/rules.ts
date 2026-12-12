@@ -25,10 +25,10 @@ export function validateDeck(entries: DeckEntry[], cards: Map<string, Card>): Ru
   const copies = new Map<string, number>()
   for (const e of entries) if (e.zone === 'main') copies.set(e.cardId, (copies.get(e.cardId) ?? 0) + e.qty)
   for (const [cardId, n] of copies)
-    if (n > COPY_LIMIT) issues.push({ code: 'COPY_LIMIT', cardId, message: `${n}x ${cardId} — max ${COPY_LIMIT}` })
+    if (n > COPY_LIMIT) issues.push({ code: 'COPY_LIMIT', cardId, message: `${n}x ${cardId} (max ${COPY_LIMIT} copies)` })
 
   const colours = deckColours(entries, cards)
   if (colours.length > MAX_COLOURS)
-    issues.push({ code: 'COLOUR_LIMIT', message: `${colours.length} colours (${colours.join(', ')}) — max ${MAX_COLOURS}` })
+    issues.push({ code: 'COLOUR_LIMIT', message: `${colours.length} colours (${colours.join(', ')}). Decks can use ${MAX_COLOURS}.` })
   return issues
 }

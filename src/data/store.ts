@@ -3,7 +3,7 @@ import type { CollectionItem } from '../lib/extras'
 
 export interface Profile { id: string; username: string }
 export type Result = 'W' | 'L' | 'D'
-export interface Battle { id: string; deckId: string | null; deckName: string; opponentColours: Colour[]; opponentNote: string; result: Result; playedOn: string }
+export interface Battle { id: string; deckId: string | null; deckName: string; eventType: string; opponentColours: Colour[]; opponentNote: string; result: Result; playedOn: string }
 export interface MetaDeck { id: string; rank: number; player: string; colours: Colour[]; entries: DeckEntry[] }
 export interface MetaEvent { id: string; sourceUrl: string; name: string; store: string | null; eventDate: string | null; decks: MetaDeck[] }
 export interface DeckDraft { id?: string; name: string; visibility: Visibility; entries: DeckEntry[] }
@@ -41,5 +41,5 @@ export interface Store {
 }
 
 export class NeedsCloudError extends Error {
-  constructor() { super('This needs the online version (sign in) — it works once Supabase is connected.') }
+  constructor() { super('Sign in to use this. It needs the online version.') }
 }

@@ -1,122 +1,55 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect, useState } from 'react'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { store, type Profile } from './data'
+import { Layout } from './components/Layout'
+import { Login, ChooseUsername } from './pages/Login'
+import { Decks } from './pages/Decks'
+import { Builder } from './pages/Builder'
+import { Collection } from './pages/Collection'
+import { Meta, MetaDeckPage } from './pages/Meta'
+import { Log } from './pages/Log'
+import { Friends, ProfilePage } from './pages/Friends'
+import { SharedDeck } from './pages/SharedDeck'
 
-function App() {
-  const [count, setCount] = useState(0)
+export default function App() {
+  const [me, setMe] = useState<Profile | null | undefined>(undefined)
+  const [needsName, setNeedsName] = useState(false)
+
+  useEffect(() => {
+    const refresh = async () => {
+      const p = await store.me().catch(() => null)
+      setNeedsName(p ? await store.needsUsername().catch(() => false) : false)
+      setMe(p)
+    }
+    refresh()
+    return store.onAuthChange(refresh)
+  }, [])
+
+  if (me === undefined) return <div className="grid h-full place-items-center text-muted">Loading…</div>
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+    <BrowserRouter>
+      <Routes>
+        <Route path="/d/:slug" element={<SharedDeck />} />
+        {!me ? (
+          <Route path="*" element={<Login />} />
+        ) : needsName ? (
+          <Route path="*" element={<ChooseUsername onDone={() => setNeedsName(false)} />} />
+        ) : (
+          <Route element={<Layout />}>
+            <Route path="/decks" element={<Decks />} />
+            <Route path="/builder" element={<Builder />} />
+            <Route path="/builder/:id" element={<Builder />} />
+            <Route path="/collection" element={<Collection />} />
+            <Route path="/meta" element={<Meta />} />
+            <Route path="/meta/:eventId/:rank" element={<MetaDeckPage />} />
+            <Route path="/log" element={<Log />} />
+            <Route path="/friends" element={<Friends me={me} />} />
+            <Route path="/u/:username" element={<ProfilePage />} />
+            <Route path="*" element={<Navigate to="/decks" replace />} />
+          </Route>
+        )}
+      </Routes>
+    </BrowserRouter>
   )
 }
-
-export default App

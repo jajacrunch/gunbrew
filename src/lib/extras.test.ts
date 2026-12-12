@@ -62,3 +62,20 @@ Resource
     expect(parseDeckText(deckToText(e))).toEqual(e)
   })
 })
+
+describe('event types', () => {
+  it('eventTypeFromName tags Bandai event names', async () => {
+    const { eventTypeFromName } = await import('./extras')
+    expect(eventTypeFromName('ニュータイプチャレンジ 2026 MISSION5（11月開催）')).toBe('NTC')
+    expect(eventTypeFromName('ショップバトル 12月')).toBe('Shop Battle')
+    expect(eventTypeFromName('Something else')).toBe('Other')
+  })
+  it('winRates can be limited to one event type', async () => {
+    const { winRates } = await import('./extras')
+    const r = winRates([
+      { deckName: 'Nu', eventType: 'Shop Battle', opponentColours: ['red'], result: 'W' },
+      { deckName: 'Nu', eventType: 'NTC', opponentColours: ['red'], result: 'L' },
+    ], 'NTC')
+    expect(r.byDeck.Nu).toEqual({ w: 0, l: 1, d: 0, pct: 0 })
+  })
+})

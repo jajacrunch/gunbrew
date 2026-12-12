@@ -1,4 +1,4 @@
-// Single-user store in browser storage — used when Supabase isn't configured.
+// Single-user store in browser storage, used when Supabase isn't configured.
 import type { Deck } from '../lib/types'
 import type { CollectionItem } from '../lib/extras'
 import { NeedsCloudError, type Battle, type Store } from './store'

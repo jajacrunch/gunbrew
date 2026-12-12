@@ -1,0 +1,32 @@
+import { describe, it, expect } from 'vitest'
+import { changeQty, filterCards, zoneFor, coverCard } from './deckEdit'
+import type { Card } from './types'
+
+const c = (id: string, o: Partial<Card> = {}): Card => ({ id, name: id, colour: 'green', type: 'unit', cost: 1, level: 1, set: 'GD01', imageUrl: '', ...o })
+
+describe('deckEdit', () => {
+  it('changeQty adds, increments, removes at zero', () => {
+    let e = changeQty([], 'A', 'main', 1)
+    e = changeQty(e, 'A', 'main', 1)
+    expect(e).toEqual([{ cardId: 'A', zone: 'main', qty: 2 }])
+    expect(changeQty(e, 'A', 'main', -2)).toEqual([])
+    expect(changeQty([], 'A', 'main', -1)).toEqual([])
+  })
+  it('zoneFor sends resources to resource deck', () => {
+    expect(zoneFor(c('R-001', { type: 'resource' }), 'R-001')).toBe('resource')
+    expect(zoneFor(undefined, 'RP-083')).toBe('resource')
+    expect(zoneFor(c('GD01-001'), 'GD01-001')).toBe('main')
+  })
+  it('filterCards by text (id or name), colour, type, cost 7+, hides tokens', () => {
+    const all = [c('GD01-001', { name: 'Gundam', cost: 3 }), c('GD01-002', { colour: 'red', cost: 8 }), c('T-001', { type: 'token' }), c('GD01-003', { type: 'pilot' })]
+    expect(filterCards(all, { text: 'gund', colours: [], type: '', cost: '' }).map(x => x.id)).toEqual(['GD01-001'])
+    expect(filterCards(all, { text: '', colours: ['red'], type: '', cost: '' }).map(x => x.id)).toEqual(['GD01-002'])
+    expect(filterCards(all, { text: '', colours: [], type: 'pilot', cost: '' }).map(x => x.id)).toEqual(['GD01-003'])
+    expect(filterCards(all, { text: '', colours: [], type: '', cost: '7' }).map(x => x.id)).toEqual(['GD01-002'])
+    expect(filterCards(all, { text: 't-001', colours: [], type: '', cost: '' })).toEqual([])
+  })
+  it('coverCard picks highest level unit', () => {
+    const cards = new Map([['A', c('A', { level: 2 })], ['B', c('B', { level: 7 })], ['P', c('P', { type: 'pilot', level: 9 })]])
+    expect(coverCard([{ cardId: 'A', qty: 4, zone: 'main' }, { cardId: 'B', qty: 1, zone: 'main' }, { cardId: 'P', qty: 1, zone: 'main' }], cards)).toBe('B')
+  })
+})

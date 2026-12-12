@@ -38,6 +38,7 @@ create table public.battles (
   user_id uuid not null default auth.uid() references public.profiles on delete cascade,
   deck_id uuid references public.decks on delete set null,
   deck_name text not null,
+  event_type text not null default 'Shop Battle' check (length(event_type) between 1 and 40),
   opponent_colours text[] not null default '{}',
   opponent_note text,
   result text not null check (result in ('W','L','D')),

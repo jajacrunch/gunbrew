@@ -1,0 +1,42 @@
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { store } from '../data'
+import { useCards } from '../hooks/useCards'
+import { useLoad } from '../hooks/useLoad'
+import { DeckGrid } from '../components/DeckGrid'
+import { ColourPips } from '../components/CardImage'
+import { deckColours } from '../lib/rules'
+
+export function SharedDeck() {
+  const { slug = '' } = useParams()
+  const nav = useNavigate()
+  const cards = useCards()
+  const { data, error } = useLoad(async () => ({ deck: await store.getDeckBySlug(slug), me: await store.me().catch(() => null) }), [slug])
+
+  const copy = async () => {
+    if (!data?.deck) return
+    const d = await store.saveDeck({ name: `${data.deck.name} copy`, visibility: 'private', entries: data.deck.entries })
+    nav(`/builder/${d.id}`)
+  }
+
+  return (
+    <div className="mx-auto max-w-5xl px-4 py-5">
+      <Link to="/decks" className="mb-4 inline-flex items-center gap-2 font-display font-bold"><img src="/favicon.svg" alt="" className="h-6 w-6" /> Hangar</Link>
+      {error && <p className="text-bad">{error}</p>}
+      {!data || !cards ? <p className="text-muted">Loading…</p> : !data.deck ? (
+        <p className="panel p-6 text-center text-muted">This deck is private, or the link is wrong.</p>
+      ) : (
+        <>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 className="text-2xl font-bold">{data.deck.name}</h1>
+              <ColourPips colours={deckColours(data.deck.entries, cards)} />
+            </div>
+            {data.me && data.deck.ownerId !== data.me.id && <button className="btn-primary" onClick={copy}>Copy to my decks</button>}
+            {data.me && data.deck.ownerId === data.me.id && <Link className="btn-ghost" to={`/builder/${data.deck.id}`}>Edit deck</Link>}
+          </div>
+          <DeckGrid entries={data.deck.entries} cards={cards} />
+        </>
+      )}
+    </div>
+  )
+}

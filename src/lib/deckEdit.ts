@@ -1,0 +1,38 @@
+import type { Card, DeckEntry, Zone } from './types'
+
+export const zoneFor = (card: Card | undefined, cardId: string): Zone =>
+  card?.type === 'resource' || /^(R|RP)-/.test(cardId) ? 'resource' : 'main'
+
+export function changeQty(entries: DeckEntry[], cardId: string, zone: Zone, delta: number): DeckEntry[] {
+  const i = entries.findIndex(e => e.cardId === cardId && e.zone === zone)
+  if (i === -1) return delta > 0 ? [...entries, { cardId, zone, qty: delta }] : entries
+  const qty = entries[i].qty + delta
+  return qty <= 0 ? entries.filter((_, j) => j !== i) : entries.map((e, j) => (j === i ? { ...e, qty } : e))
+}
+
+const TYPE_ORDER = ['unit', 'pilot', 'command', 'base', 'resource', 'token', 'ex']
+export function sortEntries(entries: DeckEntry[], cards: Map<string, Card>): DeckEntry[] {
+  return [...entries].sort((a, b) => {
+    const ca = cards.get(a.cardId), cb = cards.get(b.cardId)
+    return TYPE_ORDER.indexOf(ca?.type ?? 'ex') - TYPE_ORDER.indexOf(cb?.type ?? 'ex')
+      || (ca?.cost ?? 99) - (cb?.cost ?? 99) || a.cardId.localeCompare(b.cardId)
+  })
+}
+
+// highest-level unit makes the best deck cover
+export function coverCard(entries: DeckEntry[], cards: Map<string, Card>): string | null {
+  const units = entries.filter(e => e.zone === 'main' && cards.get(e.cardId)?.type === 'unit')
+  units.sort((a, b) => (cards.get(b.cardId)?.level ?? 0) - (cards.get(a.cardId)?.level ?? 0))
+  return units[0]?.cardId ?? entries[0]?.cardId ?? null
+}
+
+export interface CardFilter { text: string; colours: string[]; type: string; cost: string }
+export function filterCards(all: Card[], f: CardFilter): Card[] {
+  const t = f.text.trim().toLowerCase()
+  return all.filter(c =>
+    c.type !== 'token' && c.type !== 'ex' &&
+    (!t || c.id.toLowerCase().includes(t) || c.name.toLowerCase().includes(t)) &&
+    (f.colours.length === 0 || (c.colour && f.colours.includes(c.colour))) &&
+    (!f.type || c.type === f.type) &&
+    (!f.cost || (f.cost === '7' ? (c.cost ?? 0) >= 7 : c.cost === Number(f.cost))))
+}

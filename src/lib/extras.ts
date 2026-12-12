@@ -26,7 +26,18 @@ export function toBuyList(decks: DeckEntry[][], col: Record<string, CollectionIt
 export interface Record3 { w: number; l: number; d: number; pct: number }
 export const matchupKey = (colours: string[]) => (colours.length ? [...colours].sort().join('-') : 'unknown')
 
-export function winRates(battles: { deckName: string; opponentColours: string[]; result: 'W' | 'L' | 'D' }[]) {
+export const EVENT_TYPES = ['Shop Battle', 'NTC', 'BCF', 'Gunslinger', 'Casual'] as const
+
+export function eventTypeFromName(name: string): string {
+  if (/ニュータイプチャレンジ|newtype challenge|\bNTC\b/i.test(name)) return 'NTC'
+  if (/ショップバトル|shop battle/i.test(name)) return 'Shop Battle'
+  if (/\bBCF\b|カードフェス|card fest/i.test(name)) return 'BCF'
+  if (/gunslinger|ガンスリンガー/i.test(name)) return 'Gunslinger'
+  return 'Other'
+}
+
+export function winRates(all: { deckName: string; eventType?: string; opponentColours: string[]; result: 'W' | 'L' | 'D' }[], eventType?: string) {
+  const battles = eventType ? all.filter(b => b.eventType === eventType) : all
   const byDeck: Record<string, Record3> = {}
   const byMatchup: Record<string, Record3> = {}
   const add = (m: Record<string, Record3>, k: string, r: 'W' | 'L' | 'D') => {
