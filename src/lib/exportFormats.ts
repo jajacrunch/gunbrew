@@ -25,7 +25,7 @@ export function exportDeck(formatId: string, deck: { name: string; entries: Deck
     case 'limitless': return main.map(e => `${e.qty} ${name(e.cardId)} ${e.cardId}`.replace(/\s+/g, ' ')).join('\n')
     case 'egman': return main.map(e => `${e.qty} ${e.cardId} ${name(e.cardId)}`.trim()).join('\n')
     case 'deckplanet': return main.map(e => `${e.qty} ${name(e.cardId)} [${e.cardId}]`.replace(/\s+/g, ' ')).join('\n')
-    case 'csv': return ['quantity,card_number,name,deck', ...sortEntries(deck.entries, cards).map(e => [e.qty, e.cardId, csvCell(name(e.cardId)), e.zone].join(','))].join('\n')
+    case 'csv': return ['quantity,card_number,name,deck', ...sortEntries(deck.entries.filter(e => e.zone !== 'consider'), cards).map(e => [e.qty, e.cardId, csvCell(name(e.cardId)), e.zone].join(','))].join('\n')
     case 'json': return JSON.stringify({ app: 'gunbrew', version: 1, name: deck.name, entries: deck.entries }, null, 2)
     default: return deckToText(sortEntries(deck.entries, cards))
   }

@@ -1,12 +1,12 @@
 // Supabase-backed store: accounts, friends, shared meta.
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import type { Colour, Deck, DeckEntry, Visibility } from '../lib/types'
+import type { Colour, Deck, DeckEntry, DeckStatus, DeckVersionData, Visibility } from '../lib/types'
 import type { Battle, MetaEvent, Profile, Store } from './store'
 
-interface DeckRow { id: string; owner_id: string; name: string; visibility: Visibility; share_slug: string; entries: DeckEntry[]; updated_at: string }
-const toDeck = (r: DeckRow): Deck => ({ id: r.id, ownerId: r.owner_id, name: r.name, visibility: r.visibility, shareSlug: r.share_slug, entries: r.entries, updatedAt: r.updated_at })
-interface BattleRow { id: string; deck_id: string | null; deck_name: string; event_type: string; opponent_colours: Colour[]; opponent_note: string | null; result: Battle['result']; played_on: string }
-const toBattle = (r: BattleRow): Battle => ({ id: r.id, deckId: r.deck_id, deckName: r.deck_name, eventType: r.event_type, opponentColours: r.opponent_colours, opponentNote: r.opponent_note ?? '', result: r.result, playedOn: r.played_on })
+interface DeckRow { id: string; owner_id: string; name: string; status?: DeckStatus; notes?: string; versions?: DeckVersionData[]; visibility: Visibility; share_slug: string; entries: DeckEntry[]; updated_at: string }
+const toDeck = (r: DeckRow): Deck => ({ id: r.id, ownerId: r.owner_id, name: r.name, status: r.status ?? 'built', notes: r.notes ?? '', versions: r.versions ?? [], visibility: r.visibility, shareSlug: r.share_slug, entries: r.entries, updatedAt: r.updated_at })
+interface BattleRow { id: string; deck_id: string | null; deck_name: string; deck_version?: string | null; event_type: string; opponent_colours: Colour[]; opponent_note: string | null; result: Battle['result']; played_on: string }
+const toBattle = (r: BattleRow): Battle => ({ id: r.id, deckId: r.deck_id, deckName: r.deck_name, deckVersion: r.deck_version ?? null, eventType: r.event_type, opponentColours: r.opponent_colours, opponentNote: r.opponent_note ?? '', result: r.result, playedOn: r.played_on })
 
 type Res<T> = { data: T | null; error: { message: string } | null }
 function maybe<T>(res: Res<T>): T | null {
@@ -106,7 +106,7 @@ export function createCloudStore(url: string, anonKey: string): Store {
     async getDeck(id) { const r = maybe(await sb.from('decks').select('*').eq('id', id).maybeSingle()); return r ? toDeck(r) : null },
     async getDeckBySlug(slug) { const r = maybe(await sb.from('decks').select('*').eq('share_slug', slug).maybeSingle()); return r ? toDeck(r) : null },
     async saveDeck(d) {
-      const row = { name: d.name, visibility: d.visibility, entries: d.entries, updated_at: new Date().toISOString() }
+      const row = { name: d.name, visibility: d.visibility, entries: d.entries, updated_at: new Date().toISOString(), ...(d.status ? { status: d.status } : {}), ...(d.notes !== undefined ? { notes: d.notes } : {}), ...(d.versions ? { versions: d.versions } : {}) }
       const q = d.id ? sb.from('decks').update(row).eq('id', d.id) : sb.from('decks').insert(row)
       return toDeck(check(await q.select('*').single()))
     },
@@ -125,7 +125,7 @@ export function createCloudStore(url: string, anonKey: string): Store {
     async listBattles() { return check(await sb.from('battles').select('*').order('played_on', { ascending: false }).order('created_at', { ascending: false })).map(toBattle) },
     async addBattle(b) {
       return toBattle(check(await sb.from('battles').insert({
-        deck_id: b.deckId, deck_name: b.deckName, event_type: b.eventType, opponent_colours: b.opponentColours, opponent_note: b.opponentNote || null, result: b.result, played_on: b.playedOn,
+        deck_id: b.deckId, deck_name: b.deckName, deck_version: b.deckVersion ?? null, event_type: b.eventType, opponent_colours: b.opponentColours, opponent_note: b.opponentNote || null, result: b.result, played_on: b.playedOn,
       }).select('*').single()))
     },
     async deleteBattle(id) { maybe(await sb.from('battles').delete().eq('id', id)) },

@@ -8,9 +8,9 @@ export function effectParts(text: string): { kw: boolean; t: string }[] {
   return text.split(/(【[^】]+】|<[^>]+>)/).filter(Boolean).map(t => ({ kw: /^(【|<)/.test(t), t }))
 }
 
-interface Props { cardId: string | null; card?: Card; qtyInDeck?: number; onClose: () => void; onAdd?: () => void; onRemove?: () => void }
+interface Props { cardId: string | null; card?: Card; qtyInDeck?: number; onClose: () => void; onAdd?: () => void; onRemove?: () => void; actions?: React.ReactNode }
 
-export function CardSheet({ cardId, card, qtyInDeck, onClose, onAdd, onRemove }: Props) {
+export function CardSheet({ cardId, card, qtyInDeck, onClose, onAdd, onRemove, actions }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const d = ref.current
@@ -36,6 +36,7 @@ export function CardSheet({ cardId, card, qtyInDeck, onClose, onAdd, onRemove }:
               <h2 className="text-xl font-bold leading-tight">{card?.name ?? 'Unknown card'}</h2>
               <p className="mt-1 flex items-center gap-1.5 text-sm capitalize text-muted"><ColourPip colour={card?.colour ?? null} />{[card?.colour, card?.type].filter(Boolean).join(' ')}</p>
               {card?.trait && <p className="mt-0.5 text-xs text-muted">{card.trait}</p>}
+              {card?.series && <p className="mt-0.5 text-xs text-muted">{card.series}</p>}
               <dl className="mt-3 grid grid-cols-4 gap-1 text-center">
                 {stats.filter(([, v]) => v != null).map(([k, v]) => (
                   <div key={k}><dt className="text-[10px] text-muted">{k}</dt><dd className="font-display text-lg font-bold">{v}</dd></div>
@@ -48,6 +49,7 @@ export function CardSheet({ cardId, card, qtyInDeck, onClose, onAdd, onRemove }:
               {effectParts(card.effect).map((p, i) => p.kw ? <b key={i} className="font-semibold text-fin">{p.t}</b> : <span key={i}>{p.t}</span>)}
             </p>
           ) : <p className="mt-4 text-sm text-muted">No card text.</p>}
+          {actions && <div className="mt-4 flex flex-wrap gap-2">{actions}</div>}
           <div className="mt-4 flex flex-wrap items-center gap-2">
             {onRemove && <button className="btn-ghost w-11" onClick={onRemove} aria-label="Remove one">−</button>}
             {qtyInDeck != null && <span className="w-10 text-center font-display text-lg font-bold tabular-nums">{qtyInDeck}</span>}

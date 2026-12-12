@@ -25,6 +25,12 @@ select pg_temp.check((select price_yen from collection where card_id='GD05-027')
 insert into battles(deck_name, event_type, opponent_colours, result) values ('pub', 'NTC', '{blue,white}', 'W');
 select pg_temp.check((select count(*) from decks) = 3, 'owner sees all own decks');
 select pg_temp.check((select owner_id from decks where name='pub') = auth.uid(), 'owner_id defaults to caller');
+select pg_temp.check((select status from decks where name='pub') = 'built', 'new decks default to built');
+update decks set status = 'wishlist' where name = 'priv';
+select pg_temp.check((select status from decks where name='priv') = 'wishlist', 'owner can mark want to build');
+update decks set notes = 'mull for 2-drops', versions = '[{"id":"1","label":"v1","at":"2026-12-12","entries":[]}]' where name = 'pub';
+select pg_temp.check((select jsonb_array_length(versions) from decks where name='pub') = 1 and (select notes from decks where name='pub') = 'mull for 2-drops', 'notes and versions saved');
+select pg_temp.check((select deck_version from battles limit 1) is null, 'battles have a deck version column');
 
 select pg_temp.as_user('b');
 insert into follows(follower_id, followee_id) values (auth.uid(), '00000000-0000-0000-0000-00000000000a');

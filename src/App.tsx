@@ -1,20 +1,25 @@
 import { useEffect, useState } from 'react'
-import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, useParams, useSearchParams } from 'react-router-dom'
 import { store, type Profile } from './data'
 import { Layout } from './components/Layout'
 import { Login, ChooseUsername, SetNewPassword } from './pages/Login'
 import { Decks } from './pages/Decks'
-import { Builder, BuilderEntry } from './pages/Builder'
+import { Builder } from './pages/Builder'
 import { Collection } from './pages/Collection'
 import { Meta, MetaDeckPage } from './pages/Meta'
 import { Log } from './pages/Log'
 import { Friends, ProfilePage } from './pages/Friends'
 import { SharedDeck } from './pages/SharedDeck'
 
-// a fresh builder per deck so nothing leaks between decks
+// a fresh deck page per deck so nothing leaks between decks
 function KeyedBuilder() {
   const { id } = useParams()
-  return <Builder key={id} />
+  const [params] = useSearchParams()
+  return <Builder key={`${id}-${params.get('list') ?? ''}`} />
+}
+function OldBuilderLink() {
+  const { id } = useParams()
+  return <Navigate to={id === 'new' ? '/decks/new' : `/decks/${id}`} replace />
 }
 
 export default function App() {
@@ -47,10 +52,12 @@ export default function App() {
         ) : needsName ? (
           <Route path="*" element={<ChooseUsername onDone={() => setNeedsName(false)} />} />
         ) : (
+          <>
+          <Route path="/decks/:id" element={<KeyedBuilder />} />
           <Route element={<Layout />}>
             <Route path="/decks" element={<Decks />} />
-            <Route path="/builder" element={<BuilderEntry />} />
-            <Route path="/builder/:id" element={<KeyedBuilder />} />
+            <Route path="/builder" element={<Navigate to="/decks" replace />} />
+            <Route path="/builder/:id" element={<OldBuilderLink />} />
             <Route path="/collection" element={<Collection />} />
             <Route path="/meta" element={<Meta />} />
             <Route path="/meta/:eventId/:rank" element={<MetaDeckPage />} />
@@ -59,6 +66,7 @@ export default function App() {
             <Route path="/u/:username" element={<ProfilePage />} />
             <Route path="*" element={<Navigate to="/decks" replace />} />
           </Route>
+          </>
         )}
       </Routes>
     </BrowserRouter>

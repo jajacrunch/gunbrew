@@ -43,3 +43,14 @@ describe('localStore prices', () => {
     expect((await createLocalStore().getCollection())['GD05-027']).toEqual({ owned: 0, ordered: 0, priceYen: 30 })
   })
 })
+
+describe('deck status', () => {
+  it('defaults to built, keeps wishlist, and survives updates', async () => {
+    const s = createLocalStore()
+    const a = await s.saveDeck({ name: 'Mine', visibility: 'friends', entries: [] })
+    const b = await s.saveDeck({ name: 'Want', visibility: 'friends', entries: [], status: 'wishlist' })
+    await s.saveDeck({ id: b.id, name: 'Want 2', visibility: 'friends', entries: [] })
+    expect(a.status).toBe('built')
+    expect((await s.getDeck(b.id))?.status).toBe('wishlist')
+  })
+})

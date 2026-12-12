@@ -1,5 +1,5 @@
 -- Gunbrew full database setup: paste this whole file into Supabase SQL Editor and Run once.
--- (Same as supabase/migrations/0001 + 0002 + 0003 combined.)
+-- (Same as supabase/migrations/0001 to 0004 combined.)
 
 -- Gundam deck manager schema. Deck entries are stored as jsonb [{cardId, qty, zone}].
 
@@ -130,3 +130,9 @@ end $$;
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created after insert on auth.users
   for each row execute function public.handle_new_user();
+
+-- "My decks" (built) vs "Want to build" (wishlist), deck notes, saved versions, and which version a match used
+alter table public.decks add column if not exists status text not null default 'built' check (status in ('built', 'wishlist'));
+alter table public.decks add column if not exists notes text not null default '' check (length(notes) <= 5000);
+alter table public.decks add column if not exists versions jsonb not null default '[]';
+alter table public.battles add column if not exists deck_version text;

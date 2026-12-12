@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { store } from '../data'
-import type { Deck, DeckEntry, Visibility } from '../lib/types'
+import type { Deck, DeckEntry, DeckStatus, DeckVersionData, Visibility } from '../lib/types'
 
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'error'
-interface Draft { name: string; visibility: Visibility; entries: DeckEntry[] }
+interface Draft { name: string; visibility: Visibility; entries: DeckEntry[]; status?: DeckStatus; notes?: string; versions?: DeckVersionData[] }
 
 const LAST = 'gcg:lastDeck'
 export const getLastDeck = () => { try { return localStorage.getItem(LAST) } catch { return null } }
@@ -29,7 +29,7 @@ export function useAutosave(initialId: string | undefined, onCreated: (d: Deck) 
     setStatus('saving')
     inflight.current = (async () => {
       try {
-        const deck = await store.saveDeck({ id: id.current, name: d.name.trim() || 'Untitled deck', visibility: d.visibility, entries: d.entries })
+        const deck = await store.saveDeck({ id: id.current, name: d.name.trim() || 'Untitled deck', visibility: d.visibility, entries: d.entries, status: d.status, notes: d.notes, versions: d.versions })
         if (!id.current) { id.current = deck.id; onCreated(deck) }
         setLastDeck(deck.id)
         savedRev.current = target

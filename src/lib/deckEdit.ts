@@ -26,15 +26,28 @@ export function coverCard(entries: DeckEntry[], cards: Map<string, Card>): strin
   return units[0]?.cardId ?? entries[0]?.cardId ?? null
 }
 
-export interface CardFilter { text: string; colours: string[]; type: string; cost: string; sets?: string[] }
+export interface CardFilter { text: string; colours: string[]; type: string; cost: string; sets?: string[]; rarity?: string; level?: string; trait?: string }
+// traits look like "(Earth Federation) (White Base Team)"
+export const traitsOf = (c: Card) => [...(c.trait ?? '').matchAll(/\(([^)]+)\)/g)].map(m => m[1])
+
+// name or number contains the text; a trait starts with it ("cb", "zeon"); or the series contains it
+function matchesText(c: Card, t: string): boolean {
+  if (c.id.toLowerCase().includes(t) || c.name.toLowerCase().includes(t)) return true
+  if (traitsOf(c).some(tr => tr.toLowerCase().startsWith(t))) return true
+  return t.length >= 3 && (c.series ?? '').toLowerCase().includes(t)
+}
+
 export function filterCards(all: Card[], f: CardFilter): Card[] {
   const t = f.text.trim().toLowerCase()
   return all.filter(c =>
     c.type !== 'token' && c.type !== 'ex' &&
-    (!t || c.id.toLowerCase().includes(t) || c.name.toLowerCase().includes(t)) &&
+    (!t || matchesText(c, t)) &&
     (f.colours.length === 0 || (c.colour && f.colours.includes(c.colour))) &&
     (!f.type || c.type === f.type) &&
     (!f.sets?.length || f.sets.includes(c.set)) &&
+    (!f.rarity || c.rarity === f.rarity) &&
+    (!f.level || (f.level === '8' ? (c.level ?? 0) >= 8 : c.level === Number(f.level))) &&
+    (!f.trait || traitsOf(c).includes(f.trait)) &&
     (!f.cost || (f.cost === '7' ? (c.cost ?? 0) >= 7 : c.cost === Number(f.cost))))
 }
 

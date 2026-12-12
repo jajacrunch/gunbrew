@@ -9,6 +9,7 @@ import { ErrorNote, PageTitle } from '../components/Layout'
 import { deckColours, validateDeck, zoneCount } from '../lib/rules'
 import { coverCard } from '../lib/deckEdit'
 import { parseDeckInput } from '../lib/exportFormats'
+import { markDeckOwned } from '../lib/ownDeck'
 import type { Deck } from '../lib/types'
 
 export const VIS_LABEL = { public: 'Public', friends: 'Friends', private: 'Only me' } as const
@@ -20,7 +21,7 @@ export function DeckCard({ deck, to }: { deck: Deck; to: string }) {
   const ok = validateDeck(deck.entries, cards).length === 0
   return (
     <li>
-      <Link to={to} className="group block rounded-xl outline-offset-2 transition-transform active:scale-[0.99]">
+      <Link to={to} className="group block rounded-xl outline-offset-2 active:opacity-80">
         <DeckBanner card={cover ? cards.get(cover) : undefined} className="h-32">
           <p className="truncate font-display text-xl font-bold group-hover:text-fin">{deck.name}</p>
           <p className="mt-1 flex items-center gap-3 text-xs text-muted">
@@ -35,38 +36,59 @@ export function DeckCard({ deck, to }: { deck: Deck; to: string }) {
   )
 }
 
+type List = 'built' | 'wishlist'
+const LISTS: [List, string][] = [['built', 'My decks'], ['wishlist', 'Want to build']]
+
 export function Decks() {
   const { data: decks, error } = useLoad(() => store.listDecks())
   const [importing, setImporting] = useState(false)
+  const [list, setList] = useState<List>(() => { try { return (sessionStorage.getItem('gcg:list') as List) || 'built' } catch { return 'built' } })
+  const pick = (l: List) => { setList(l); try { sessionStorage.setItem('gcg:list', l) } catch { /* ignore */ } }
+  const shown = (decks ?? []).filter(d => d.status === list)
+  const count = (l: List) => (decks ?? []).filter(d => d.status === l).length
+  const newLink = list === 'wishlist' ? '/decks/new?list=wishlist' : '/decks/new'
+
   return (
     <>
-      <PageTitle action={<div className="flex gap-2"><button className="btn-ghost" onClick={() => setImporting(v => !v)}>Import list</button><Link to="/builder/new" className="btn-primary">New deck</Link></div>}>
-        My decks
+      <PageTitle action={<div className="flex gap-2"><button className="btn-ghost" onClick={() => setImporting(v => !v)}>Import</button><Link to={newLink} className="btn-primary">New deck</Link></div>}>
+        Decks
       </PageTitle>
+      <div className="mb-4 grid grid-cols-2 gap-1 rounded-lg bg-panel p-1" role="tablist">
+        {LISTS.map(([l, label]) => (
+          <button key={l} role="tab" aria-selected={list === l} onClick={() => pick(l)}
+            className={`rounded-md py-2 text-sm font-semibold ${list === l ? 'bg-raised text-ink' : 'text-muted'}`}>
+            {label} <span className="font-display tabular-nums text-muted">{count(l)}</span>
+          </button>
+        ))}
+      </div>
       <ErrorNote error={error} />
-      {importing && <ImportBox />}
-      {decks && decks.length === 0 && (
+      {importing && <ImportBox list={list} />}
+      {decks && shown.length === 0 && (
         <div className="py-12 text-center">
-          <p className="mb-3 text-muted">No decks yet. Build one, paste a list, or copy a deck from Meta.</p>
-          <Link to="/builder/new" className="btn-primary">New deck</Link>
+          <p className="mb-3 text-muted">{list === 'built'
+            ? 'No decks yet. Build one or paste a list.'
+            : 'Decks you want to build go here. Save one from Meta, or start a new one.'}</p>
+          <Link to={newLink} className="btn-primary">New deck</Link>
         </div>
       )}
-      <ul className="grid gap-3 sm:grid-cols-2">{decks?.map(d => <DeckCard key={d.id} deck={d} to={`/builder/${d.id}`} />)}</ul>
+      <ul className="grid gap-3 sm:grid-cols-2">{shown.map(d => <DeckCard key={d.id} deck={d} to={`/decks/${d.id}`} />)}</ul>
     </>
   )
 }
 
-function ImportBox() {
+function ImportBox({ list }: { list: List }) {
   const nav = useNavigate()
   const [name, setName] = useState('')
   const [text, setText] = useState('')
+  const [own, setOwn] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const parsed = parseDeckInput(text)
   const entries = parsed.entries
   const submit = async () => {
     try {
-      const d = await store.saveDeck({ name: name.trim() || parsed.name || 'Imported deck', visibility: 'friends', entries })
-      nav(`/builder/${d.id}`)
+      const d = await store.saveDeck({ name: name.trim() || parsed.name || 'Imported deck', visibility: 'friends', entries, status: list })
+      if (own) await markDeckOwned(entries)
+      nav(`/decks/${d.id}`)
     } catch (e) { setError((e as Error).message) }
   }
   return (
@@ -75,6 +97,7 @@ function ImportBox() {
       <input placeholder="Deck name" value={name} onChange={e => setName(e.target.value)} aria-label="Deck name" />
       <textarea rows={6} value={text} onChange={e => setText(e.target.value)} aria-label="Deck list"
         placeholder={'Paste a list from ExBurst, Limitless, Egman, DeckPlanet or a Gunbrew backup.\n4 x GD05-017\n3 GD05-019'} className="font-mono text-sm" />
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={own} onChange={e => setOwn(e.target.checked)} className="h-5 w-5 accent-[var(--color-fin)]" /> I own these cards (add them to my collection)</label>
       <div className="flex items-center justify-between">
         <span className="text-sm text-muted">{entries.reduce((n, e) => n + e.qty, 0)} cards found</span>
         <button className="btn-primary" disabled={!entries.length} onClick={submit}>Create deck</button>

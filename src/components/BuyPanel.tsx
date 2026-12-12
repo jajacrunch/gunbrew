@@ -4,23 +4,27 @@ import { useLoad } from '../hooks/useLoad'
 import type { Card, DeckEntry } from '../lib/types'
 import type { CollectionItem } from '../lib/extras'
 import { yuyuteiSearchUrl } from '../lib/extras'
-import { buyList, buyListText, orderAll, yen } from '../lib/buyList'
+import { buyList, buyListText, orderAll, ownAll, yen } from '../lib/buyList'
 import { telegramUrl, whatsappUrl } from '../lib/exportFormats'
 import { CardImage } from './CardImage'
+import { useFx } from '../hooks/useFx'
+import { CURRENCIES, formatConverted, type Currency } from '../lib/currency'
 import { ErrorNote } from './Layout'
 
-interface Props { deckName: string; entries: DeckEntry[]; cards: Map<string, Card>; onCardTap?: (id: string) => void }
+interface Props { deckName: string; entries: DeckEntry[]; cards: Map<string, Card>; onCardTap?: (id: string) => void; onCollectionChange?: () => void }
 
-export function BuyPanel({ deckName, entries, cards, onCardTap }: Props) {
+export function BuyPanel({ deckName, entries, cards, onCardTap, onCollectionChange }: Props) {
   const col = useLoad(() => store.getCollection())
   const [error, setError] = useState<string | null>(null)
   const [msg, setMsg] = useState<string | null>(null)
   const list = useMemo(() => buyList(entries, col.data ?? {}), [entries, col.data])
+  const fx = useFx()
+  const conv = (yenAmount: number) => (fx.currency !== 'none' && fx.rates ? formatConverted(yenAmount, fx.currency, fx.rates) : null)
   const text = buyListText(deckName, list, cards)
 
   const save = async (updates: Record<string, CollectionItem>) => {
     col.setData(c => ({ ...c, ...updates }))
-    try { for (const [id, item] of Object.entries(updates)) await store.setCollection(id, item) }
+    try { for (const [id, item] of Object.entries(updates)) await store.setCollection(id, item); onCollectionChange?.() }
     catch (e) { setError((e as Error).message); col.reload() }
   }
   const setPrice = (cardId: string, raw: string) => {
@@ -50,8 +54,15 @@ export function BuyPanel({ deckName, entries, cards, onCardTap }: Props) {
         <div className="text-right">
           <p className="text-sm text-muted">{list.unpriced ? `${list.unpriced} without a price` : 'Total'}</p>
           <p className="font-display text-3xl font-bold tabular-nums text-fin">{yen(list.totalYen)}</p>
+          {conv(list.totalYen) && <p className="text-sm tabular-nums text-muted">≈ {conv(list.totalYen)}</p>}
         </div>
       </div>
+      <label className="-mt-2 flex items-center justify-end gap-2 text-xs text-muted">Show prices in
+        <select value={fx.currency} onChange={e => fx.setCurrency(e.target.value as Currency | 'none')} className="py-1 text-xs" aria-label="Currency">
+          <option value="none">Yen only</option>{CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}
+        </select>
+        {fx.rates && !fx.rates.live && fx.currency !== 'none' && <span title="Couldn't load today's rate">(approx.)</span>}
+      </label>
 
       <ul className="flex flex-col divide-y divide-line">
         {list.rows.map(r => {
@@ -65,6 +76,7 @@ export function BuyPanel({ deckName, entries, cards, onCardTap }: Props) {
                 <p className="truncate font-medium"><span className="font-display text-fin">{r.toBuy}×</span> {c?.name ?? r.cardId}</p>
                 <p className="text-xs text-muted">{r.cardId}{r.owned ? `, own ${r.owned}` : ''}{r.ordered ? `, ${r.ordered} ordered` : ''}</p>
                 <a className="text-xs text-c-blue underline-offset-2 hover:underline" href={yuyuteiSearchUrl(r.cardId)} target="_blank" rel="noreferrer">Check YUYU-TEI</a>
+                {r.priceYen != null && conv(r.priceYen) && <span className="ml-2 text-xs text-muted">≈ {conv(r.priceYen)} each</span>}
               </div>
               <label className="flex w-24 shrink-0 items-center gap-1 rounded-lg border border-line bg-panel px-2 focus-within:border-fin">
                 <span className="text-muted">¥</span>
@@ -78,7 +90,8 @@ export function BuyPanel({ deckName, entries, cards, onCardTap }: Props) {
       </ul>
 
       <div className="flex flex-wrap gap-2">
-        <button className="btn-primary" onClick={() => { save(orderAll(list, col.data ?? {})); setMsg('Marked as ordered. Collection updates when they arrive.') }}>Mark all as ordered</button>
+        <button className="btn-primary" onClick={() => { save(ownAll(entries, col.data ?? {})); setMsg('Marked as owned. This deck is complete.') }}>I already own these</button>
+        <button className="btn-ghost" onClick={() => { save(orderAll(list, col.data ?? {})); setMsg('Marked as ordered. Collection updates when they arrive.') }}>Mark all as ordered</button>
         <button className="btn-ghost" onClick={copy}>Copy list</button>
         <a className="btn-ghost" href={whatsappUrl(text)} target="_blank" rel="noreferrer">WhatsApp</a>
         <a className="btn-ghost" href={telegramUrl(text)} target="_blank" rel="noreferrer">Telegram</a>
