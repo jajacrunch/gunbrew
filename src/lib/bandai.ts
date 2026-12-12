@@ -1,4 +1,4 @@
-import * as cheerio from 'cheerio'
+import * as cheerio from 'cheerio/slim'
 import type { AnyNode } from 'domhandler'
 
 const CARD_ID = /([A-Z]{1,4}\d{0,2}-\d{3})/

@@ -1,0 +1,5 @@
+{
+  "compilerOptions": { "target": "es2022", "module": "esnext", "moduleResolution": "bundler", "strict": true, "noEmit": true, "skipLibCheck": true, "resolveJsonModule": true, "types": ["node"], "allowImportingTsExtensions": true, "verbatimModuleSyntax": true },
+  "include": ["netlify/functions/**/*.mts", "netlify/functions/**/*.ts", "src/lib/bandai.ts"],
+  "exclude": ["**/*.test.ts"]
+}
