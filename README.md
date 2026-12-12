@@ -14,7 +14,7 @@ scripts/test-db.sh # database security tests (needs a local Postgres; set PGHOST
 ## Go online (accounts, friends, top decks)
 
 1. Create a free project at supabase.com.
-2. In the SQL editor, run `supabase/migrations/0001_init.sql`.
+2. In the SQL editor, run each file in `supabase/migrations/` in order (0001, then 0002).
 3. Authentication > URL configuration: set Site URL to your Netlify address.
 4. On Netlify (Site settings > Environment variables) add:
    - `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (Supabase > Project settings > API)

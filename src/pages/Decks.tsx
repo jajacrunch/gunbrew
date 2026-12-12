@@ -3,7 +3,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import { store } from '../data'
 import { useCards } from '../hooks/useCards'
 import { useLoad } from '../hooks/useLoad'
-import { CardImage, ColourPips } from '../components/CardImage'
+import { ColourPips } from '../components/CardImage'
+import { DeckBanner } from '../components/DeckBanner'
 import { ErrorNote, PageTitle } from '../components/Layout'
 import { deckColours, validateDeck, zoneCount } from '../lib/rules'
 import { coverCard } from '../lib/deckEdit'
@@ -14,24 +15,21 @@ export const VIS_LABEL = { public: 'Public', friends: 'Friends', private: 'Only 
 
 export function DeckCard({ deck, to }: { deck: Deck; to: string }) {
   const cards = useCards()
-  if (!cards) return <li className="panel h-24 animate-pulse" />
+  if (!cards) return <li className="h-32 animate-pulse rounded-xl bg-panel" />
   const cover = coverCard(deck.entries, cards)
   const ok = validateDeck(deck.entries, cards).length === 0
   return (
     <li>
-      <Link to={to} className="panel flex items-center gap-3 p-2.5 hover:border-fin/60">
-        <div className="w-14 shrink-0">{cover && <CardImage cardId={cover} card={cards.get(cover)} />}</div>
-        <div className="min-w-0 flex-1">
-          <p className="truncate font-display text-lg font-semibold">{deck.name}</p>
-          <p className="mt-0.5 flex items-center gap-2 text-sm text-muted">
+      <Link to={to} className="group block rounded-xl outline-offset-2 transition-transform active:scale-[0.99]">
+        <DeckBanner card={cover ? cards.get(cover) : undefined} className="h-32">
+          <p className="truncate font-display text-xl font-bold group-hover:text-fin">{deck.name}</p>
+          <p className="mt-1 flex items-center gap-3 text-xs text-muted">
             <ColourPips colours={deckColours(deck.entries, cards)} />
-            <span className="tabular-nums">{zoneCount(deck.entries, 'main')}/50</span><span className="tabular-nums">{zoneCount(deck.entries, 'resource')}/10</span>
-          </p>
-          <p className="mt-1 flex gap-3 text-xs">
+            <span className="tabular-nums">{zoneCount(deck.entries, 'main')}/50, {zoneCount(deck.entries, 'resource')}/10</span>
             <span className={ok ? 'text-ok' : 'text-bad'}>{ok ? 'Legal' : 'Not legal yet'}</span>
-            <span className="text-muted">{VIS_LABEL[deck.visibility]}</span>
+            <span className="ml-auto">{VIS_LABEL[deck.visibility]}</span>
           </p>
-        </div>
+        </DeckBanner>
       </Link>
     </li>
   )
@@ -48,12 +46,12 @@ export function Decks() {
       <ErrorNote error={error} />
       {importing && <ImportBox />}
       {decks && decks.length === 0 && (
-        <div className="panel p-6 text-center">
+        <div className="py-12 text-center">
           <p className="mb-3 text-muted">No decks yet. Build one, paste a list, or copy a deck from Meta.</p>
           <Link to="/builder" className="btn-primary">New deck</Link>
         </div>
       )}
-      <ul className="grid gap-2.5 sm:grid-cols-2">{decks?.map(d => <DeckCard key={d.id} deck={d} to={`/builder/${d.id}`} />)}</ul>
+      <ul className="grid gap-3 sm:grid-cols-2">{decks?.map(d => <DeckCard key={d.id} deck={d} to={`/builder/${d.id}`} />)}</ul>
     </>
   )
 }

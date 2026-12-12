@@ -4,6 +4,7 @@ import { useCards } from '../hooks/useCards'
 import { useLoad } from '../hooks/useLoad'
 import { DeckGrid } from '../components/DeckGrid'
 import { ExportPanel } from '../components/ExportPanel'
+import { useCardSheet } from '../hooks/useCardSheet'
 import { ColourPips } from '../components/CardImage'
 import { deckColours } from '../lib/rules'
 
@@ -11,6 +12,7 @@ export function SharedDeck() {
   const { slug = '' } = useParams()
   const nav = useNavigate()
   const cards = useCards()
+  const sheet = useCardSheet(cards)
   const { data, error } = useLoad(async () => ({ deck: await store.getDeckBySlug(slug), me: await store.me().catch(() => null) }), [slug])
 
   const copy = async () => {
@@ -35,7 +37,8 @@ export function SharedDeck() {
             {data.me && data.deck.ownerId !== data.me.id && <button className="btn-primary" onClick={copy}>Copy to my decks</button>}
             {data.me && data.deck.ownerId === data.me.id && <Link className="btn-ghost" to={`/builder/${data.deck.id}`}>Edit deck</Link>}
           </div>
-          <DeckGrid entries={data.deck.entries} cards={cards} />
+          <DeckGrid entries={data.deck.entries} cards={cards} onCardTap={sheet.open} />
+          {sheet.sheet}
           <div className="mt-5"><ExportPanel name={data.deck.name} entries={data.deck.entries} cards={cards} shareLink={location.href} /></div>
         </>
       )}

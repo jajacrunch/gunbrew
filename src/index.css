@@ -20,12 +20,14 @@
   --font-sans: "IBM Plex Sans", system-ui, sans-serif;
 }
 
+@layer base {
 html, body, #root { height: 100%; }
 body { @apply bg-base text-ink font-sans antialiased; -webkit-tap-highlight-color: transparent; }
 h1, h2, h3 { @apply font-display tracking-wide; }
 :focus-visible { outline: 2px solid var(--color-fin); outline-offset: 2px; }
 input, select, textarea { @apply bg-panel border border-line rounded-lg px-3 py-2 text-ink placeholder:text-muted; }
 input:focus, select:focus, textarea:focus { @apply border-fin outline-none; }
+}
 
 @utility btn { @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors disabled:opacity-40 disabled:pointer-events-none; }
 @utility btn-primary { @apply btn bg-fin text-fin-ink hover:brightness-110; }

@@ -55,7 +55,8 @@ describe('Meta (online)', () => {
   it('deck page shows missing count, unknown cards, and copies to my decks', async () => {
     at('/meta/e1/1')
     expect(await screen.findByText(/missing/)).toHaveTextContent("You're missing 5 cards")
-    expect(screen.getByText('ZZ99-999')).toBeInTheDocument()
+    expect(screen.getAllByText('ZZ99-999').length).toBeGreaterThan(0)
+    expect(await screen.findByRole('region', { name: 'Buy list' })).toHaveTextContent('5 cards')
     fireEvent.click(screen.getByText('Copy to my decks'))
     await screen.findByText('builder page')
     expect(saveDeck).toHaveBeenCalledWith(expect.objectContaining({ visibility: 'private', entries: events[0].decks[0].entries }))

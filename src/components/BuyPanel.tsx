@@ -1,0 +1,89 @@
+import { useMemo, useState } from 'react'
+import { store } from '../data'
+import { useLoad } from '../hooks/useLoad'
+import type { Card, DeckEntry } from '../lib/types'
+import type { CollectionItem } from '../lib/extras'
+import { yuyuteiSearchUrl } from '../lib/extras'
+import { buyList, buyListText, orderAll, yen } from '../lib/buyList'
+import { telegramUrl, whatsappUrl } from '../lib/exportFormats'
+import { CardImage } from './CardImage'
+import { ErrorNote } from './Layout'
+
+interface Props { deckName: string; entries: DeckEntry[]; cards: Map<string, Card>; onCardTap?: (id: string) => void }
+
+export function BuyPanel({ deckName, entries, cards, onCardTap }: Props) {
+  const col = useLoad(() => store.getCollection())
+  const [error, setError] = useState<string | null>(null)
+  const [msg, setMsg] = useState<string | null>(null)
+  const list = useMemo(() => buyList(entries, col.data ?? {}), [entries, col.data])
+  const text = buyListText(deckName, list, cards)
+
+  const save = async (updates: Record<string, CollectionItem>) => {
+    col.setData(c => ({ ...c, ...updates }))
+    try { for (const [id, item] of Object.entries(updates)) await store.setCollection(id, item) }
+    catch (e) { setError((e as Error).message); col.reload() }
+  }
+  const setPrice = (cardId: string, raw: string) => {
+    const cur = col.data?.[cardId] ?? { owned: 0, ordered: 0 }
+    const n = raw.trim() === '' ? null : Math.max(0, Math.round(Number(raw.replace(/[^\d]/g, ''))))
+    if ((cur.priceYen ?? null) !== n) save({ [cardId]: { ...cur, priceYen: n } })
+  }
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(text); setMsg('Buy list copied') } catch { setMsg('Copy blocked by the browser') }
+  }
+
+  if (!col.data) return <p className="text-muted">Loading…</p>
+  if (list.rows.length === 0) return (
+    <p className="py-8 text-center text-muted">
+      You have every card for this deck{list.onOrder ? `, with ${list.onOrder} still on the way` : ''}.
+    </p>
+  )
+
+  return (
+    <section aria-label="Buy list" className="flex flex-col gap-4">
+      <ErrorNote error={error} />
+      <div className="flex items-end justify-between gap-3 border-b border-line pb-3">
+        <div>
+          <p className="text-sm text-muted">To buy{list.onOrder ? `, ${list.onOrder} already ordered` : ''}</p>
+          <p className="font-display text-3xl font-bold tabular-nums">{list.cardsToBuy} <span className="text-base font-semibold text-muted">cards</span></p>
+        </div>
+        <div className="text-right">
+          <p className="text-sm text-muted">{list.unpriced ? `${list.unpriced} without a price` : 'Total'}</p>
+          <p className="font-display text-3xl font-bold tabular-nums text-fin">{yen(list.totalYen)}</p>
+        </div>
+      </div>
+
+      <ul className="flex flex-col divide-y divide-line">
+        {list.rows.map(r => {
+          const c = cards.get(r.cardId)
+          return (
+            <li key={r.cardId} className="flex items-center gap-3 py-2.5">
+              <button className="w-11 shrink-0" onClick={() => onCardTap?.(r.cardId)} aria-label={`Details for ${c?.name ?? r.cardId}`}>
+                <CardImage cardId={r.cardId} card={c} />
+              </button>
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-medium"><span className="font-display text-fin">{r.toBuy}×</span> {c?.name ?? r.cardId}</p>
+                <p className="text-xs text-muted">{r.cardId}{r.owned ? `, own ${r.owned}` : ''}{r.ordered ? `, ${r.ordered} ordered` : ''}</p>
+                <a className="text-xs text-c-blue underline-offset-2 hover:underline" href={yuyuteiSearchUrl(r.cardId)} target="_blank" rel="noreferrer">Check YUYU-TEI</a>
+              </div>
+              <label className="flex w-24 shrink-0 items-center gap-1 rounded-lg border border-line bg-panel px-2 focus-within:border-fin">
+                <span className="text-muted">¥</span>
+                <input key={`${r.cardId}-${r.priceYen}`} inputMode="numeric" defaultValue={r.priceYen ?? ''} placeholder="each"
+                  aria-label={`Price for ${r.cardId}`} className="w-full border-0 bg-transparent px-0 py-1.5 text-right tabular-nums"
+                  onBlur={e => setPrice(r.cardId, e.target.value)} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }} />
+              </label>
+            </li>
+          )
+        })}
+      </ul>
+
+      <div className="flex flex-wrap gap-2">
+        <button className="btn-primary" onClick={() => { save(orderAll(list, col.data ?? {})); setMsg('Marked as ordered. Collection updates when they arrive.') }}>Mark all as ordered</button>
+        <button className="btn-ghost" onClick={copy}>Copy list</button>
+        <a className="btn-ghost" href={whatsappUrl(text)} target="_blank" rel="noreferrer">WhatsApp</a>
+        <a className="btn-ghost" href={telegramUrl(text)} target="_blank" rel="noreferrer">Telegram</a>
+      </div>
+      {msg && <p className="text-sm text-ok" role="status">{msg}</p>}
+    </section>
+  )
+}

@@ -20,7 +20,7 @@ function Stepper({ label, value, onChange }: { label: string; value: number; onC
 
 function Row({ cardId, card, item, need, onSet, extra }: { cardId: string; card?: Card; item: CollectionItem; need?: number; onSet: (i: CollectionItem) => void; extra?: React.ReactNode }) {
   return (
-    <li className="panel flex gap-3 p-2.5">
+    <li className="flex gap-3 py-3">
       <div className="w-16 shrink-0"><CardImage cardId={cardId} card={card} /></div>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <div className="flex items-baseline justify-between gap-2">
@@ -69,8 +69,8 @@ export function Collection() {
       <section className="mb-6">
         <h2 className="mb-1 text-lg font-semibold">To buy <span className="font-display text-fin">{totalToBuy}</span></h2>
         <p className="mb-3 text-sm text-muted">Cards your decks need that you don't own or haven't ordered yet.</p>
-        {toBuy.length === 0 ? <p className="panel p-4 text-sm text-muted">You have every card your decks need.</p> : (
-          <ul className="grid gap-2 sm:grid-cols-2">
+        {toBuy.length === 0 ? <p className="py-6 text-sm text-muted">You have every card your decks need.</p> : (
+          <ul className="grid divide-y divide-line border-y border-line sm:grid-cols-2 sm:gap-x-6 sm:divide-y-0">
             {toBuy.map(r => (
               <Row key={r.cardId} cardId={r.cardId} card={cards.get(r.cardId)} item={{ owned: r.owned, ordered: r.ordered }} need={r.need}
                 onSet={i => set(r.cardId, i)}
@@ -84,7 +84,7 @@ export function Collection() {
       {onTheWay.length > 0 && (
         <section className="mb-6">
           <h2 className="mb-3 text-lg font-semibold">On the way</h2>
-          <ul className="grid gap-2 sm:grid-cols-2">
+          <ul className="grid divide-y divide-line border-y border-line sm:grid-cols-2 sm:gap-x-6 sm:divide-y-0">
             {onTheWay.map(([id, v]) => (
               <Row key={id} cardId={id} card={cards.get(id)} item={v} onSet={i => set(id, i)}
                 extra={<button className="btn-primary self-start py-1 text-xs" onClick={() => set(id, { owned: v.owned + v.ordered, ordered: 0 })}>Mark {v.ordered} arrived</button>} />
@@ -96,7 +96,7 @@ export function Collection() {
       <section>
         <h2 className="mb-3 text-lg font-semibold">Add cards you own</h2>
         <input type="search" placeholder="Search name or number" value={find} onChange={e => setFind(e.target.value)} className="mb-3 w-full" aria-label="Find a card" />
-        <ul className="grid gap-2 sm:grid-cols-2">
+        <ul className="grid divide-y divide-line border-y border-line sm:grid-cols-2 sm:gap-x-6 sm:divide-y-0">
           {found.map(x => <Row key={x.id} cardId={x.id} card={x} item={c[x.id] ?? { owned: 0, ordered: 0 }} onSet={i => set(x.id, i)} />)}
         </ul>
       </section>

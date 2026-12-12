@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
-import { store, type Result } from '../data'
+import { store, type Battle, type Result } from '../data'
 import { useLoad } from '../hooks/useLoad'
 import { ColourPip, ColourPips } from '../components/CardImage'
 import { ErrorNote, PageTitle } from '../components/Layout'
 import { EVENT_TYPES, winRates, type Record3 } from '../lib/extras'
+import { groupEvents } from '../lib/events'
 import { COLOURS, type Colour } from '../lib/types'
 
 const today = () => new Date().toLocaleDateString('en-CA')
@@ -11,7 +12,7 @@ const today = () => new Date().toLocaleDateString('en-CA')
 function RateTable({ title, rows, colourKeys }: { title: string; rows: [string, Record3][]; colourKeys?: boolean }) {
   if (!rows.length) return null
   return (
-    <section className="panel p-3">
+    <section>
       <h2 className="mb-2 text-sm text-muted">{title}</h2>
       <table className="w-full text-sm">
         <thead><tr className="text-left text-xs text-muted"><th className="pb-1 font-medium">{colourKeys ? 'Opponent' : 'Deck'}</th><th className="pb-1 text-right font-medium">W-L-D</th><th className="pb-1 text-right font-medium">Win %</th></tr></thead>
@@ -38,7 +39,7 @@ export function Log() {
   const types = useMemo(() => [...new Set([...EVENT_TYPES, ...(battles.data ?? []).map(b => b.eventType)])], [battles.data])
   const usedTypes = useMemo(() => [...new Set((battles.data ?? []).map(b => b.eventType))], [battles.data])
   const rates = useMemo(() => winRates(battles.data ?? [], view || undefined), [battles.data, view])
-  const list = (battles.data ?? []).filter(b => !view || b.eventType === view)
+  const events = useMemo(() => groupEvents((battles.data ?? []).filter(b => !view || b.eventType === view)), [battles.data, view])
   const sortRows = (m: Record<string, Record3>) => Object.entries(m).sort((a, b) => (b[1].w + b[1].l + b[1].d) - (a[1].w + a[1].l + a[1].d))
 
   const remove = async (id: string) => {
@@ -49,7 +50,7 @@ export function Log() {
     <>
       <PageTitle>Battle log</PageTitle>
       <ErrorNote error={error ?? battles.error} />
-      <AddBattle decks={(decks.data ?? []).map(d => ({ id: d.id, name: d.name }))} types={types} onAdded={battles.reload} />
+      <AddBattle decks={(decks.data ?? []).map(d => ({ id: d.id, name: d.name }))} types={types} battles={battles.data ?? []} onAdded={battles.reload} />
 
       {usedTypes.length > 0 && (
         <div className="mb-3 mt-6 flex flex-wrap gap-1.5" role="tablist" aria-label="Event type">
@@ -63,18 +64,29 @@ export function Log() {
       </div>
 
       {battles.data && battles.data.length === 0 && <p className="mt-6 text-sm text-muted">No matches logged yet. Record your first one above after your next round.</p>}
-      {list.length > 0 && (
-        <section className="mt-6">
-          <h2 className="mb-2 text-lg font-semibold">Matches</h2>
-          <ul className="flex flex-col divide-y divide-line">
-            {list.map(b => (
-              <li key={b.id} className="flex items-center gap-3 py-2 text-sm">
-                <span className={`w-6 font-display text-lg font-bold ${b.result === 'W' ? 'text-ok' : b.result === 'L' ? 'text-bad' : 'text-muted'}`}>{b.result}</span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate">{b.deckName} <span className="text-muted">vs</span> <ColourPips colours={b.opponentColours} /> {b.opponentNote && <span className="text-muted">{b.opponentNote}</span>}</p>
-                  <p className="text-xs text-muted">{b.eventType}, {b.playedOn}</p>
+      {events.length > 0 && (
+        <section className="mt-8">
+          <h2 className="mb-1 text-lg font-semibold">Events</h2>
+          <ul className="flex flex-col">
+            {events.map(ev => (
+              <li key={ev.key} className="border-t border-line py-3">
+                <div className="flex items-baseline justify-between gap-3">
+                  <p className="min-w-0 truncate"><span className="font-semibold">{ev.eventType}</span> <span className="text-muted">with</span> {ev.deckName}</p>
+                  <span className="shrink-0 font-display text-xl font-bold tabular-nums">{ev.record}</span>
                 </div>
-                <button className="btn-danger px-2 py-1 text-xs" onClick={() => remove(b.id)} aria-label="Delete match">Delete</button>
+                <p className="text-xs text-muted">{new Date(ev.date + 'T00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</p>
+                <ol className="mt-2 flex flex-col gap-1">
+                  {ev.rounds.map((b, i) => (
+                    <li key={b.id} className="flex items-center gap-3 text-sm">
+                      <span className="w-6 text-xs text-muted">R{i + 1}</span>
+                      <span className={`w-4 font-display font-bold ${b.result === 'W' ? 'text-ok' : b.result === 'L' ? 'text-bad' : 'text-muted'}`}>{b.result}</span>
+                      <span className="min-w-0 flex-1 truncate">
+                        {b.opponentColours.length ? <ColourPips colours={b.opponentColours} /> : null} {b.opponentNote || (b.opponentColours.length ? '' : <span className="text-muted">Opponent not noted</span>)}
+                      </span>
+                      <button className="text-xs text-muted hover:text-bad" onClick={() => remove(b.id)} aria-label={`Delete round ${i + 1}`}>Delete</button>
+                    </li>
+                  ))}
+                </ol>
               </li>
             ))}
           </ul>
@@ -84,7 +96,7 @@ export function Log() {
   )
 }
 
-function AddBattle({ decks, types, onAdded }: { decks: { id: string; name: string }[]; types: string[]; onAdded: () => void }) {
+function AddBattle({ decks, types, battles, onAdded }: { decks: { id: string; name: string }[]; types: string[]; battles: Battle[]; onAdded: () => void }) {
   const [deckId, setDeckId] = useState('')
   const [eventType, setEventType] = useState<string>(() => { try { return localStorage.getItem('gcg:lastEvent') ?? 'Shop Battle' } catch { return 'Shop Battle' } })
   const [custom, setCustom] = useState('')
@@ -94,6 +106,8 @@ function AddBattle({ decks, types, onAdded }: { decks: { id: string; name: strin
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState<string | null>(null)
   const deck = decks.find(d => d.id === deckId) ?? decks[0]
+  const typeNow = eventType === '__custom' ? custom.trim() : eventType
+  const round = battles.filter(b => b.playedOn === date && b.eventType === typeNow && b.deckName === deck?.name).length + 1
 
   const add = async (result: Result) => {
     setError(null)
@@ -137,6 +151,7 @@ function AddBattle({ decks, types, onAdded }: { decks: { id: string; name: strin
         </div>
       </div>
       <input placeholder="Opponent deck (optional), e.g. Strike Freedom" value={note} onChange={e => setNote(e.target.value)} aria-label="Opponent deck" />
+      <p className="-mb-1 text-xs text-muted">Round {round} result</p>
       <div className="grid grid-cols-3 gap-2">
         <button className="btn bg-ok/15 py-3 text-ok hover:bg-ok/25" onClick={() => add('W')}>Win</button>
         <button className="btn bg-bad/15 py-3 text-bad hover:bg-bad/25" onClick={() => add('L')}>Loss</button>

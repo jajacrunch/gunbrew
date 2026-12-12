@@ -1,0 +1,34 @@
+import { describe, it, expect } from 'vitest'
+import { buyList, buyListText, orderAll } from './buyList'
+import type { Card, DeckEntry } from './types'
+
+const cards = new Map<string, Card>([
+  ['A', { id: 'A', name: 'Jegan', colour: 'green', type: 'unit', cost: 1, level: 2, set: 'GD05', imageUrl: '' }],
+  ['B', { id: 'B', name: 'Nu Gundam', colour: 'green', type: 'unit', cost: 5, level: 7, set: 'GD05', imageUrl: '' }],
+])
+const deck: DeckEntry[] = [
+  { cardId: 'A', qty: 4, zone: 'main' }, { cardId: 'B', qty: 4, zone: 'main' }, { cardId: 'C', qty: 2, zone: 'main' }, { cardId: 'R-001', qty: 10, zone: 'resource' },
+]
+
+describe('buyList', () => {
+  const col = { A: { owned: 2, ordered: 0, priceYen: 30 }, B: { owned: 1, ordered: 3, priceYen: 480 }, C: { owned: 0, ordered: 0 } }
+  const r = buyList(deck, col)
+  it('lists main deck cards still to buy, ordered ones excluded from toBuy', () => {
+    expect(r.rows.map(x => [x.cardId, x.toBuy])).toEqual([['A', 2], ['C', 2]])
+    expect(r.onOrder).toBe(3)
+  })
+  it('totals known prices and counts unpriced cards', () => {
+    expect(r.totalYen).toBe(60)
+    expect(r.cardsToBuy).toBe(4)
+    expect(r.unpriced).toBe(2)
+  })
+  it('empty collection → whole main deck', () => {
+    expect(buyList(deck, {}).cardsToBuy).toBe(10)
+  })
+  it('text list for sending to a shop', () => {
+    expect(buyListText('Nu', r, cards)).toBe('Buy list: Nu\n2x A Jegan ¥30 each\n2x C\n\n4 cards, ¥60 (2 cards without a price)')
+  })
+  it('orderAll moves every toBuy into ordered and keeps prices', () => {
+    expect(orderAll(r, col)).toEqual({ A: { owned: 2, ordered: 2, priceYen: 30 }, C: { owned: 0, ordered: 2 } })
+  })
+})

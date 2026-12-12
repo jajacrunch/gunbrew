@@ -37,16 +37,16 @@ function Split({ data, pip }: { data: Record<string, number>; pip?: boolean }) {
 export function StatsPanel({ entries, cards }: { entries: DeckEntry[]; cards: Map<string, Card> }) {
   const [hand, setHand] = useState<string[]>([])
   return (
-    <div className="grid gap-3 md:grid-cols-2">
-      <section className="panel p-3">
+    <div className="grid gap-x-6 gap-y-5 md:grid-cols-2">
+      <section className="border-t border-line pt-3">
         <h2 className="mb-2 text-sm text-muted">Cost curve</h2>
         <Bars data={costCurve(entries, cards)} labels={['0', '1', '2', '3', '4', '5', '6', '7']} />
       </section>
-      <section className="panel flex flex-col gap-4 p-3">
+      <section className="flex flex-col gap-4 border-t border-line pt-3">
         <div><h2 className="mb-2 text-sm text-muted">Colours</h2><Split data={colourSplit(entries, cards) as Record<string, number>} pip /></div>
         <div><h2 className="mb-2 text-sm text-muted">Card types</h2><Split data={typeBreakdown(entries, cards) as Record<string, number>} /></div>
       </section>
-      <section className="panel p-3 md:col-span-2">
+      <section className="border-t border-line pt-3 md:col-span-2">
         <div className="mb-2 flex items-center justify-between">
           <h2 className="text-sm text-muted">Test hand</h2>
           <button className="btn-primary" onClick={() => setHand(drawHand(entries, 5))}>{hand.length ? 'Draw again' : 'Draw 5'}</button>

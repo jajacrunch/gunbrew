@@ -36,3 +36,10 @@ describe('localStore', () => {
     expect(await createLocalStore().listDecks()).toEqual([])
   })
 })
+
+describe('localStore prices', () => {
+  it('keeps a price even when nothing is owned or ordered', async () => {
+    await createLocalStore().setCollection('GD05-027', { owned: 0, ordered: 0, priceYen: 30 })
+    expect((await createLocalStore().getCollection())['GD05-027']).toEqual({ owned: 0, ordered: 0, priceYen: 30 })
+  })
+})

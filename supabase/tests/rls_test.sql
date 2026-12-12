@@ -20,7 +20,8 @@ select pg_temp.as_user('d'); insert into profiles(id, username) values (auth.uid
 select pg_temp.as_user('a');
 insert into follows(follower_id, followee_id) values (auth.uid(), '00000000-0000-0000-0000-00000000000b');
 insert into decks(name, visibility, share_slug) values ('pub','public','slugpub'),('fr','friends','slugfr'),('priv','private','slugpriv');
-insert into collection(card_id, owned, ordered) values ('GD05-027', 2, 0);
+insert into collection(card_id, owned, ordered, price_yen) values ('GD05-027', 2, 0, 30);
+select pg_temp.check((select price_yen from collection where card_id='GD05-027') = 30, 'price saved');
 insert into battles(deck_name, event_type, opponent_colours, result) values ('pub', 'NTC', '{blue,white}', 'W');
 select pg_temp.check((select count(*) from decks) = 3, 'owner sees all own decks');
 select pg_temp.check((select owner_id from decks where name='pub') = auth.uid(), 'owner_id defaults to caller');

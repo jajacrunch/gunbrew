@@ -7,14 +7,17 @@ import { DeckGrid } from '../components/DeckGrid'
 import { Gauge } from '../components/Gauge'
 import { StatsPanel } from '../components/StatsPanel'
 import { ExportPanel } from '../components/ExportPanel'
+import { BuyPanel } from '../components/BuyPanel'
+import { DeckBanner } from '../components/DeckBanner'
+import { useCardSheet } from '../hooks/useCardSheet'
 import { ErrorNote } from '../components/Layout'
 import { validateDeck, zoneCount } from '../lib/rules'
-import { changeQty, filterCards, zoneFor, type CardFilter } from '../lib/deckEdit'
+import { changeQty, coverCard, filterCards, zoneFor, type CardFilter } from '../lib/deckEdit'
 import { missingCards } from '../lib/stats'
 import { CARD_TYPES, COLOURS, type Card, type DeckEntry, type Visibility } from '../lib/types'
 import { VIS_LABEL } from './Decks'
 
-type Tab = 'deck' | 'add' | 'stats' | 'export'
+type Tab = 'deck' | 'add' | 'stats' | 'buy' | 'export'
 
 export function Builder() {
   const { id } = useParams()
@@ -43,6 +46,7 @@ export function Builder() {
   const issues = useMemo(() => (cards ? validateDeck(entries, cards) : []), [entries, cards])
   const missing = useMemo(() => Object.fromEntries(missingCards(entries.filter(e => e.zone === 'main'), owned).map(e => [e.cardId, e.qty])), [entries, owned])
   const missingTotal = Object.values(missing).reduce((a, b) => a + b, 0)
+  const sheet = useCardSheet(cards, { entries, set: edit })
 
   const save = async () => {
     setError(null)
@@ -61,61 +65,66 @@ export function Builder() {
   }
 
   if (!cards) return <p className="text-muted">Loading cards…</p>
+  const cover = coverCard(entries, cards)
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <input value={name} onChange={e => { setName(e.target.value); setDirty(true) }} aria-label="Deck name" className="min-w-0 flex-1 font-display text-xl font-semibold" />
-        <div className="flex gap-2">
+      <DeckBanner card={cover ? cards.get(cover) : undefined} className="h-32 sm:h-40">
+        <input value={name} onChange={e => { setName(e.target.value); setDirty(true) }} aria-label="Deck name"
+          className="w-full border-0 bg-transparent px-0 py-0 font-display text-2xl font-bold focus:ring-0" />
+      </DeckBanner>
+      <div className="flex gap-2">
         <select className="flex-1" value={visibility} onChange={e => { setVisibility(e.target.value as Visibility); setDirty(true) }} aria-label="Who can see this deck">
-          {(Object.keys(VIS_LABEL) as Visibility[]).map(v => <option key={v} value={v}>{VIS_LABEL[v]}</option>)}
+          {(Object.keys(VIS_LABEL) as Visibility[]).map(v => <option key={v} value={v}>Visible to: {VIS_LABEL[v]}</option>)}
         </select>
         <button className={dirty || !id ? 'btn-primary' : 'btn-ghost text-muted'} onClick={save} disabled={!dirty && !!id}>{dirty || !id ? 'Save deck' : 'Saved'}</button>
-        </div>
       </div>
       <ErrorNote error={error} />
 
-      <div className="panel flex gap-4 p-3">
+      <div className="flex gap-5 py-1">
         <Gauge label="Main deck" value={zoneCount(entries, 'main')} max={50} />
         <Gauge label="Resources" value={zoneCount(entries, 'resource')} max={10} />
       </div>
       {issues.length > 0 && entries.length > 0 && (
-        <ul className="flex flex-col gap-1 text-sm text-bad">{issues.map((i, k) => <li key={k}>• {i.message}</li>)}</ul>
+        <ul className="flex flex-col gap-1 text-sm text-bad">{issues.map((i, k) => <li key={k}>{i.message}</li>)}</ul>
       )}
       {msg && <p className="text-sm text-ok" role="status">{msg}</p>}
 
-      <div className="flex gap-1 rounded-lg bg-panel p-1" role="tablist">
-        {(['deck', 'add', 'stats', 'export'] as Tab[]).map(t => (
-          <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
-            className={`flex-1 rounded-md py-2 text-sm font-semibold ${tab === t ? 'bg-raised text-ink' : 'text-muted'}`}>
-            {t === 'deck' ? 'Deck' : t === 'add' ? 'Add cards' : t === 'stats' ? 'Stats' : 'Export'}
-          </button>
-        ))}
+      <div className="sticky top-[57px] z-10 -mx-4 bg-base/95 px-4 py-2 backdrop-blur">
+        <div className="flex gap-1 rounded-lg bg-panel p-1" role="tablist">
+          {TABS.map(([t, label]) => (
+            <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
+              className={`flex-1 rounded-md py-2 text-sm font-semibold ${tab === t ? 'bg-raised text-ink' : 'text-muted'}`}>
+              {label}{t === 'buy' && missingTotal > 0 ? <span className="ml-1 text-fin">{missingTotal}</span> : null}
+            </button>
+          ))}
+        </div>
       </div>
 
       {tab === 'deck' && (
-        entries.length ? (
-          <>
-            {missingTotal > 0 && <p className="text-sm text-muted">You're missing <b className="text-ink">{missingTotal}</b> cards for this deck. Check Collection for what's ordered.</p>}
-            <DeckGrid entries={entries} cards={cards} missing={missing} onChange={(e, d) => edit(changeQty(entries, e.cardId, e.zone, d))} />
-          </>
-        ) : <p className="panel p-6 text-center text-muted">Empty deck. Open <b>Add cards</b> to search by name, number, colour or type.</p>
+        entries.length
+          ? <DeckGrid entries={entries} cards={cards} missing={missing} onCardTap={sheet.open} onChange={(e, d) => edit(changeQty(entries, e.cardId, e.zone, d))} />
+          : <p className="py-10 text-center text-muted">Empty deck. Open <b className="text-ink">Add</b> to search by name, number, colour or type.</p>
       )}
-      {tab === 'add' && <CardSearch cards={cards} entries={entries} onAdd={(cid, z, d) => edit(changeQty(entries, cid, z, d))} />}
+      {tab === 'add' && <CardSearch cards={cards} entries={entries} onInfo={sheet.open} onAdd={(cid, z, d) => edit(changeQty(entries, cid, z, d))} />}
       {tab === 'stats' && <StatsPanel entries={entries} cards={cards} />}
+      {tab === 'buy' && (entries.length ? <BuyPanel deckName={name} entries={entries} cards={cards} onCardTap={sheet.open} /> : <p className="py-10 text-center text-muted">Add cards to see what you need to buy.</p>)}
       {tab === 'export' && (entries.length
         ? <ExportPanel name={name} entries={entries} cards={cards} shareLink={slug && visibility === 'public' ? `${location.origin}/d/${slug}` : null} />
-        : <p className="panel p-6 text-center text-muted">Add cards before exporting.</p>)}
+        : <p className="py-10 text-center text-muted">Add cards before exporting.</p>)}
 
       <div className="flex flex-wrap gap-2 border-t border-line pt-4">
         {slug && visibility === 'public' && <button className="btn-ghost" onClick={() => copy(`${location.origin}/d/${slug}`, 'Share link')}>Copy share link</button>}
         {id && <button className="btn-danger ml-auto" onClick={remove}>Delete deck</button>}
       </div>
+      {sheet.sheet}
     </div>
   )
 }
 
-function CardSearch({ cards, entries, onAdd }: { cards: Map<string, Card>; entries: DeckEntry[]; onAdd: (cardId: string, zone: DeckEntry['zone'], delta: number) => void }) {
+const TABS: [Tab, string][] = [['deck', 'Deck'], ['add', 'Add'], ['stats', 'Stats'], ['buy', 'Buy'], ['export', 'Export']]
+
+function CardSearch({ cards, entries, onAdd, onInfo }: { cards: Map<string, Card>; entries: DeckEntry[]; onInfo: (id: string) => void; onAdd: (cardId: string, zone: DeckEntry['zone'], delta: number) => void }) {
   const [f, setF] = useState<CardFilter>({ text: '', colours: [], type: '', cost: '' })
   const [limit, setLimit] = useState(48)
   const all = useMemo(() => [...cards.values()], [cards])
@@ -139,7 +148,7 @@ function CardSearch({ cards, entries, onAdd }: { cards: Map<string, Card>; entri
           {['0', '1', '2', '3', '4', '5', '6', '7'].map(c => <option key={c} value={c}>Cost {c === '7' ? '7+' : c}</option>)}
         </select>
       </div>
-      <p className="text-xs text-muted">{results.length} cards. Tap a card to add it.</p>
+      <p className="text-xs text-muted">{results.length} cards. Tap a card to add it, or its number for details.</p>
       <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-7">
         {results.slice(0, limit).map(c => {
           const n = inDeck(c.id)
@@ -149,7 +158,7 @@ function CardSearch({ cards, entries, onAdd }: { cards: Map<string, Card>; entri
                 <CardImage cardId={c.id} card={c} qty={n || undefined} />
               </button>
               <div className="mt-1 flex items-center justify-between gap-1">
-                <span className="truncate text-[11px] text-muted">{c.id}</span>
+                <button className="truncate text-left text-[11px] text-muted underline decoration-dotted underline-offset-2 hover:text-ink" onClick={() => onInfo(c.id)} aria-label={`Details for ${c.name}`}>{c.id}</button>
                 {n > 0 && <button className="btn-ghost px-2 py-0.5 text-xs" onClick={() => onAdd(c.id, zoneFor(c, c.id), -1)} aria-label={`Remove one ${c.id}`}>−</button>}
               </div>
             </li>

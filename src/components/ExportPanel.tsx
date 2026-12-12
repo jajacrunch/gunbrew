@@ -29,7 +29,7 @@ export function ExportPanel({ name, entries, cards, shareLink }: Props) {
   }
 
   return (
-    <section className="panel flex flex-col gap-3 p-3" aria-label="Export deck">
+    <section className="flex flex-col gap-3" aria-label="Export deck">
       <div>
         <p className="mb-1.5 text-xs text-muted">Format</p>
         <div className="flex flex-wrap gap-1.5">

@@ -3,7 +3,7 @@ import type { DeckEntry, Zone } from './types'
 export const yuyuteiSearchUrl = (cardId: string) =>
   `https://yuyu-tei.jp/sell/gcg/s/search?search_word=${encodeURIComponent(cardId)}`
 
-export interface CollectionItem { owned: number; ordered: number }
+export interface CollectionItem { owned: number; ordered: number; priceYen?: number | null }
 export interface ToBuyRow { cardId: string; need: number; owned: number; ordered: number; toBuy: number }
 
 // need = most copies any single deck uses; a card shared by two decks is only bought once

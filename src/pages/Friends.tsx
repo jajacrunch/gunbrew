@@ -25,7 +25,7 @@ export function Friends({ me }: { me: Profile }) {
   if (store.mode === 'local') return (
     <>
       <PageTitle>Friends</PageTitle>
-      <p className="panel p-4 text-sm text-muted">Friends need the online version with accounts. In offline mode your decks are saved in this browser only.</p>
+      <p className="py-8 text-sm text-muted">Friends need the online version with accounts. In offline mode your decks are saved in this browser only.</p>
     </>
   )
 
@@ -55,18 +55,18 @@ export function Friends({ me }: { me: Profile }) {
       {msg && <p className="mb-2 text-sm text-ok" role="status">{msg}</p>}
       {s && (
         <div className="mt-4 grid gap-4 md:grid-cols-2">
-          <section className="panel px-3 py-2">
+          <section className="border-t border-line pt-2">
             <h2 className="pt-1 text-sm text-muted">Friends ({s.friends.length})</h2>
             <ul className="divide-y divide-line">{s.friends.map(p => <PersonRow key={p.id} p={p} />)}</ul>
             {!s.friends.length && <p className="py-2 text-sm text-muted">No friends yet.</p>}
           </section>
-          <section className="panel px-3 py-2">
+          <section className="border-t border-line pt-2">
             <h2 className="pt-1 text-sm text-muted">Following ({s.following.length})</h2>
             <ul className="divide-y divide-line">
               {s.following.map(p => <PersonRow key={p.id} p={p} label={friendIds.has(p.id) ? 'Friend' : 'Waiting'} action={<button className="btn-danger px-2 py-1 text-xs" onClick={() => unfollow(p)}>Unfollow</button>} />)}
             </ul>
           </section>
-          <section className="panel px-3 py-2 md:col-span-2">
+          <section className="border-t border-line pt-2 md:col-span-2">
             <h2 className="pt-1 text-sm text-muted">Followers ({s.followers.length})</h2>
             <ul className="divide-y divide-line">
               {s.followers.map(p => <PersonRow key={p.id} p={p} action={friendIds.has(p.id) ? undefined : <button className="btn-ghost px-2 py-1 text-xs" onClick={() => followBack(p)}>Follow back</button>} />)}
@@ -92,7 +92,7 @@ export function ProfilePage() {
       <Link to="/friends" className="text-sm text-muted hover:text-ink">← Friends</Link>
       <PageTitle>{data.p.username}</PageTitle>
       {data.decks.length === 0
-        ? <p className="panel p-4 text-sm text-muted">No decks you can see. Players choose who sees each deck.</p>
+        ? <p className="py-8 text-sm text-muted">No decks you can see. Players choose who sees each deck.</p>
         : <ul className="grid gap-2.5 sm:grid-cols-2">{data.decks.map(d => <DeckCard key={d.id} deck={d} to={`/d/${d.shareSlug}`} />)}</ul>}
     </>
   )

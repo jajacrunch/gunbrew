@@ -6,6 +6,8 @@ import { useLoad } from '../hooks/useLoad'
 import { ColourPip, ColourPips } from '../components/CardImage'
 import { DeckGrid } from '../components/DeckGrid'
 import { ExportPanel } from '../components/ExportPanel'
+import { BuyPanel } from '../components/BuyPanel'
+import { useCardSheet } from '../hooks/useCardSheet'
 import { ErrorNote, PageTitle } from '../components/Layout'
 import { missingCards } from '../lib/stats'
 import { eventTypeFromName } from '../lib/extras'
@@ -27,7 +29,7 @@ export function Meta() {
       <PageTitle>Top decks</PageTitle>
       <ErrorNote error={error} />
       {store.mode === 'local' ? (
-        <p className="panel p-4 text-sm text-muted">Tournament results come from BANDAI TCG+ once the app is online with accounts. In offline mode there's nothing to show here yet.</p>
+        <p className="py-8 text-sm text-muted">Tournament results come from BANDAI TCG+ once the app is online with accounts. In offline mode there's nothing to show here yet.</p>
       ) : (
         <>
           <ImportEvent onDone={reload} />
@@ -43,10 +45,10 @@ export function Meta() {
                 onClick={() => setColours(p => (p.includes(c) ? p.filter(x => x !== c) : [...p, c]))}><ColourPip colour={c} />{c}</button>
             ))}
           </div>
-          {events && shown.length === 0 && <p className="panel p-4 text-sm text-muted">{events.length ? 'No decks match those colours.' : 'No results yet. New BANDAI TCG+ results are checked every night, or paste a results link above.'}</p>}
+          {events && shown.length === 0 && <p className="py-8 text-sm text-muted">{events.length ? 'No decks match those colours.' : 'No results yet. New BANDAI TCG+ results are checked every night, or paste a results link above.'}</p>}
           <div className="flex flex-col gap-4">
             {shown.map(ev => (
-              <section key={ev.id} className="panel p-3">
+              <section key={ev.id} className="border-t border-line pt-3">
                 <div className="flex items-start justify-between gap-2"><h2 className="font-display text-lg font-semibold leading-snug">{ev.name}</h2><span className="chip shrink-0">{eventTypeFromName(ev.name)}</span></div>
                 <p className="mb-2 text-xs text-muted">{[ev.eventDate, ev.store].filter(Boolean).join(', ')} <a href={ev.sourceUrl} target="_blank" rel="noreferrer" className="underline">BANDAI TCG+</a></p>
                 <ul className="divide-y divide-line">
@@ -104,6 +106,7 @@ export function MetaDeckPage() {
     return Object.fromEntries(missingCards(deck.entries, m).map(e => [e.cardId, e.qty]))
   }, [deck, owned.data])
   const missingTotal = Object.values(missing).reduce((a, b) => a + b, 0)
+  const sheet = useCardSheet(cards)
 
   const copyDeck = async () => {
     if (!deck || !ev) return
@@ -121,11 +124,14 @@ export function MetaDeckPage() {
         <h1 className="mt-1 text-2xl font-bold">{deck.player}</h1>
         <p className="text-sm text-muted">{RANK(deck.rank)} place, {ev.name}</p>
       </div>
-      <div className="panel flex flex-wrap items-center justify-between gap-3 p-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm">{missingTotal ? <>You're missing <b className="text-fin">{missingTotal}</b> cards</> : 'You own every card in this deck'}</p>
         <button className="btn-primary" onClick={copyDeck}>Copy to my decks</button>
       </div>
-      <DeckGrid entries={deck.entries} cards={cards} missing={missing} />
+      <DeckGrid entries={deck.entries} cards={cards} missing={missing} onCardTap={sheet.open} />
+      {missingTotal > 0 && <div className="border-t border-line pt-4"><h2 className="mb-3 text-lg font-semibold">Buy list</h2><BuyPanel deckName={`${deck.player} ${RANK(deck.rank)}`} entries={deck.entries} cards={cards} onCardTap={sheet.open} /></div>}
+      <h2 className="border-t border-line pt-4 text-lg font-semibold">Export</h2>
+      {sheet.sheet}
       <ExportPanel name={`${deck.player} ${RANK(deck.rank)}, ${ev.name}`} entries={deck.entries} cards={cards} />
     </div>
   )

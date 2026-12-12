@@ -12,6 +12,10 @@ export interface Card {
   level: number | null
   set: string
   imageUrl: string
+  effect?: string
+  ap?: number | null
+  hp?: number | null
+  trait?: string
 }
 
 export type Zone = 'main' | 'resource'
