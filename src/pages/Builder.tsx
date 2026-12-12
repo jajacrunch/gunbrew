@@ -10,6 +10,7 @@ import { StatsPanel } from '../components/StatsPanel'
 import { ExportPanel } from '../components/ExportPanel'
 import { VersionsPanel } from '../components/VersionsPanel'
 import { moveZone } from '../lib/versions'
+import { markDeckOwned } from '../lib/ownDeck'
 import { BuyPanel } from '../components/BuyPanel'
 import { ImportBox } from '../components/ImportBox'
 import { SetPicker, useSetSelection } from '../components/SetPicker'
@@ -45,7 +46,7 @@ export function Builder() {
     setSlug(d.shareSlug)
     // swap the address without reloading the page
     window.history.replaceState(window.history.state, '', `/decks/${d.id}`)
-  })
+  }, () => loadOwned())
 
   const loadOwned = () => store.getCollection().then(c => setOwned(new Map(Object.entries(c).map(([k, v]) => [k, v.owned])))).catch(() => {})
   useEffect(() => {
@@ -54,6 +55,8 @@ export function Builder() {
     store.getDeck(routeId!).then(d => {
       if (!d) { setError('Deck not found'); return }
       setName(d.name); setVisibility(d.visibility); setEntries(d.entries); setSlug(d.shareSlug); setStatus(d.status); setNotes(d.notes); setVersions(d.versions)
+      // decks made before this rule: count their cards as owned once
+      if (d.status === 'built') markDeckOwned(d.entries).then(n => { if (n) loadOwned() }).catch(() => {})
     }).catch(e => setError((e as Error).message))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -77,7 +80,8 @@ export function Builder() {
   const onSet = useCallback((cid: string, z: DeckEntry['zone'], n: number) => latest.current.edit(setQty(latest.current.entries, cid, z, n)), [])
   const issues = useMemo(() => (cards ? validateDeck(entries, cards) : []), [entries, cards])
   const missing = useMemo(() => Object.fromEntries(missingCards(entries.filter(e => e.zone === 'main'), owned).map(e => [e.cardId, e.qty])), [entries, owned])
-  const missingTotal = Object.values(missing).reduce((a, b) => a + b, 0)
+  const missingTotal = status === 'wishlist' ? Object.values(missing).reduce((a, b) => a + b, 0) : 0
+  const tabs = TABS.filter(([t]) => t !== 'buy' || status === 'wishlist')
   const sheet = useCardSheet(cards, { entries, set: edit })
 
   const remove = async () => {
@@ -114,8 +118,14 @@ export function Builder() {
           </svg>
         </label>
       </DeckBanner>
+      {status === 'wishlist' && entries.some(e => e.zone === 'main') && (
+        <div className="flex items-center justify-between gap-3 rounded-xl bg-panel px-3 py-2.5">
+          <p className="text-sm text-muted">{missingTotal ? <>Missing <b className="text-ink">{missingTotal}</b> cards. Finished it?</> : 'You have every card. Finished it?'}</p>
+          <button className="btn-primary shrink-0" onClick={() => { update({ status: 'built' }); if (tab === 'buy') setTab('deck'); setMsg('Moved to My decks. Its cards now count as owned.') }}>I built this deck</button>
+        </div>
+      )}
       <div className="grid grid-cols-2 gap-2">
-        <select value={status} onChange={e => update({ status: e.target.value as DeckStatus })} aria-label="Which list this deck is in">
+        <select value={status} onChange={e => { const v = e.target.value as DeckStatus; update({ status: v }); if (v === 'built' && tab === 'buy') setTab('deck') }} aria-label="Which list this deck is in">
           <option value="built">My decks</option>
           <option value="wishlist">Want to build</option>
         </select>
@@ -137,7 +147,7 @@ export function Builder() {
 
       <div className="sticky z-10 -mx-4 bg-base px-4 py-2" style={{ top: 'calc(53px + env(safe-area-inset-top))' }}>
         <div className="flex gap-1 rounded-lg bg-panel p-1" role="tablist">
-          {TABS.map(([t, label]) => (
+          {tabs.map(([t, label]) => (
             <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
               className={`flex-1 rounded-md py-2 text-sm font-semibold ${tab === t ? 'bg-raised text-ink' : 'text-muted'}`}>
               {label}{t === 'buy' && missingTotal > 0 ? <span className="ml-1 text-fin">{missingTotal}</span> : null}
@@ -148,13 +158,13 @@ export function Builder() {
 
       {tab === 'deck' && (
         entries.length
-          ? <DeckGrid entries={entries} cards={cards} missing={missing} onCardTap={sheet.open} onChange={(e, d) => edit(changeQty(entries, e.cardId, e.zone, d))} onMove={(cid, from, to) => edit(moveZone(entries, cid, from, to))} />
+          ? <DeckGrid entries={entries} cards={cards} missing={status === 'wishlist' ? missing : undefined} onCardTap={sheet.open} onChange={(e, d) => edit(changeQty(entries, e.cardId, e.zone, d))} onMove={(cid, from, to) => edit(moveZone(entries, cid, from, to))} />
           : <p className="py-10 text-center text-muted">Empty deck. Open <b className="text-ink">Add</b> to search by name, number, colour or type.</p>
       )}
-      {tab === 'add' && <ImportBox entries={entries} onApply={(next, m) => { edit(next); setMsg(m) }} onCollectionChange={loadOwned} />}
+      {tab === 'add' && <ImportBox entries={entries} askOwned={status === 'wishlist'} onApply={(next, m) => { edit(next); setMsg(m) }} onCollectionChange={loadOwned} />}
       {tab === 'add' && <CardSearch cards={cards} entries={entries} onInfo={sheet.open} onAdd={onAdd} onSet={onSet} />}
       {tab === 'stats' && <StatsPanel entries={entries} cards={cards} />}
-      {tab === 'buy' && (entries.length ? <BuyPanel deckName={name} entries={entries} cards={cards} onCardTap={sheet.open} onCollectionChange={loadOwned} /> : <p className="py-10 text-center text-muted">Add cards to see what you need to buy.</p>)}
+      {tab === 'buy' && status === 'wishlist' && (entries.length ? <BuyPanel deckName={name} entries={entries} cards={cards} onCardTap={sheet.open} onCollectionChange={loadOwned} /> : <p className="py-10 text-center text-muted">Add cards to see what you need to buy.</p>)}
       {tab === 'more' && (
         <div className="flex flex-col gap-8">
           <section aria-label="Notes">

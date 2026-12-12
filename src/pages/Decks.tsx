@@ -65,9 +65,10 @@ export function Decks() {
       {importing && <ImportBox list={list} />}
       {decks && shown.length === 0 && (
         <div className="py-12 text-center">
-          <p className="mb-3 text-muted">{list === 'built'
-            ? 'No decks yet. Build one or paste a list.'
-            : 'Decks you want to build go here. Save one from Meta, or start a new one.'}</p>
+          <p className="mb-1 font-semibold">{list === 'built' ? 'Decks you already have' : 'Decks you want to build'}</p>
+          <p className="mx-auto mb-4 max-w-xs text-sm text-muted">{list === 'built'
+            ? 'Add a deck you own and its cards count towards your collection. Paste a list with Import, or start a new one.'
+            : 'Plan a deck here and its Buy tab shows what you still need. Save a winning list from Meta, or start a new one.'}</p>
           <Link to={newLink} className="btn-primary">New deck</Link>
         </div>
       )}
@@ -87,7 +88,7 @@ function ImportBox({ list }: { list: List }) {
   const submit = async () => {
     try {
       const d = await store.saveDeck({ name: name.trim() || parsed.name || 'Imported deck', visibility: 'friends', entries, status: list })
-      if (own) await markDeckOwned(entries)
+      if (own || list === 'built') await markDeckOwned(entries)
       nav(`/decks/${d.id}`)
     } catch (e) { setError((e as Error).message) }
   }
@@ -97,7 +98,9 @@ function ImportBox({ list }: { list: List }) {
       <input placeholder="Deck name" value={name} onChange={e => setName(e.target.value)} aria-label="Deck name" />
       <textarea rows={6} value={text} onChange={e => setText(e.target.value)} aria-label="Deck list"
         placeholder={'Paste a list from ExBurst, Limitless, Egman, DeckPlanet or a Gunbrew backup.\n4 x GD05-017\n3 GD05-019'} className="font-mono text-sm" />
-      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={own} onChange={e => setOwn(e.target.checked)} className="h-5 w-5 accent-[var(--color-fin)]" /> I own these cards (add them to my collection)</label>
+      {list === 'built'
+        ? <p className="text-xs text-muted">Decks in My decks count as cards you own.</p>
+        : <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={own} onChange={e => setOwn(e.target.checked)} className="h-5 w-5 accent-[var(--color-fin)]" /> I own these cards (add them to my collection)</label>}
       <div className="flex items-center justify-between">
         <span className="text-sm text-muted">{entries.reduce((n, e) => n + e.qty, 0)} cards found</span>
         <button className="btn-primary" disabled={!entries.length} onClick={submit}>Create deck</button>
