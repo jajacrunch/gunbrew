@@ -1,0 +1,65 @@
+\set ON_ERROR_STOP 1
+-- users: a=Jadrien, b=friend (mutual), c=one-way follower of a, d=stranger
+insert into auth.users values
+ ('00000000-0000-0000-0000-00000000000a','a@x'),('00000000-0000-0000-0000-00000000000b','b@x'),
+ ('00000000-0000-0000-0000-00000000000c','c@x'),('00000000-0000-0000-0000-00000000000d','d@x');
+
+create function pg_temp.as_user(u text) returns void language plpgsql as $$
+begin
+  if u is null then perform set_config('role','anon',false); perform set_config('request.jwt.claim.sub','',false);
+  else perform set_config('role','authenticated',false); perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000'||u,false); end if;
+end $$;
+create function pg_temp.check(ok boolean, what text) returns void language plpgsql as $$
+begin if not ok then raise exception 'FAIL: %', what; end if; raise notice 'ok: %', what; end $$;
+
+select pg_temp.as_user('a'); insert into profiles(id, username) values (auth.uid(), 'jadrien');
+select pg_temp.as_user('b'); insert into profiles(id, username) values (auth.uid(), 'friendo');
+select pg_temp.as_user('c'); insert into profiles(id, username) values (auth.uid(), 'follower');
+select pg_temp.as_user('d'); insert into profiles(id, username) values (auth.uid(), 'stranger');
+
+select pg_temp.as_user('a');
+insert into follows(follower_id, followee_id) values (auth.uid(), '00000000-0000-0000-0000-00000000000b');
+insert into decks(name, visibility, share_slug) values ('pub','public','slugpub'),('fr','friends','slugfr'),('priv','private','slugpriv');
+insert into collection(card_id, owned, ordered) values ('GD05-027', 2, 0);
+insert into battles(deck_name, opponent_colours, result) values ('pub', '{blue,white}', 'W');
+select pg_temp.check((select count(*) from decks) = 3, 'owner sees all own decks');
+select pg_temp.check((select owner_id from decks where name='pub') = auth.uid(), 'owner_id defaults to caller');
+
+select pg_temp.as_user('b');
+insert into follows(follower_id, followee_id) values (auth.uid(), '00000000-0000-0000-0000-00000000000a');
+select pg_temp.check(are_friends('00000000-0000-0000-0000-00000000000a', auth.uid()), 'mutual follow = friends');
+select pg_temp.check((select array_agg(name order by name) from decks) = '{fr,pub}', 'friend sees public + friends, not private');
+update decks set name = 'hacked' where name = 'pub';
+select pg_temp.check((select count(*) from decks where name='hacked') = 0, 'friend cannot edit deck');
+delete from decks where name = 'pub';
+select pg_temp.as_user('a');
+select pg_temp.check((select count(*) from decks) = 3, 'friend cannot delete deck');
+
+select pg_temp.as_user('c');
+insert into follows(follower_id, followee_id) values (auth.uid(), '00000000-0000-0000-0000-00000000000a');
+select pg_temp.check((select array_agg(name) from decks) = '{pub}', 'one-way follower sees only public');
+select pg_temp.check((select count(*) from collection) = 0, 'others cannot read collection');
+select pg_temp.check((select count(*) from battles) = 0, 'others cannot read battles');
+do $$ begin
+  insert into follows(follower_id, followee_id) values ('00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000d');
+  raise exception 'FAIL: could follow on behalf of someone else';
+exception when insufficient_privilege then raise notice 'ok: cannot follow on behalf of others'; end $$;
+do $$ begin
+  insert into decks(owner_id, name) values ('00000000-0000-0000-0000-00000000000a', 'planted');
+  raise exception 'FAIL: could create deck for someone else';
+exception when insufficient_privilege then raise notice 'ok: cannot create deck for others'; end $$;
+
+select pg_temp.as_user(null);
+select pg_temp.check((select array_agg(share_slug) from decks) = '{slugpub}', 'anon sees only public decks');
+select pg_temp.check((select count(*) from profiles) = 4, 'anon can read profiles');
+do $$ begin
+  insert into meta_events(source_url, name) values ('x', 'y');
+  raise exception 'FAIL: anon wrote meta';
+exception when insufficient_privilege then raise notice 'ok: anon cannot write meta'; end $$;
+select pg_temp.as_user('a');
+do $$ begin
+  insert into meta_events(source_url, name) values ('x', 'y');
+  raise exception 'FAIL: user wrote meta';
+exception when insufficient_privilege then raise notice 'ok: users cannot write meta'; end $$;
+select pg_temp.check((select count(*) from meta_events) = 0, 'meta readable (empty)');
+select 'ALL RLS TESTS PASSED';

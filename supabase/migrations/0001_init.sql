@@ -1,0 +1,109 @@
+-- Gundam deck manager schema. Deck entries are stored as jsonb [{cardId, qty, zone}].
+
+create table public.profiles (
+  id uuid primary key references auth.users on delete cascade,
+  username text not null unique check (username ~ '^[a-z0-9_]{3,20}$'),
+  created_at timestamptz not null default now()
+);
+
+create table public.follows (
+  follower_id uuid not null references public.profiles on delete cascade,
+  followee_id uuid not null references public.profiles on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (follower_id, followee_id),
+  check (follower_id <> followee_id)
+);
+
+create table public.decks (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null default auth.uid() references public.profiles on delete cascade,
+  name text not null check (length(name) between 1 and 60),
+  visibility text not null default 'friends' check (visibility in ('public','friends','private')),
+  share_slug text not null unique default substr(md5(gen_random_uuid()::text), 1, 10),
+  entries jsonb not null default '[]',
+  updated_at timestamptz not null default now()
+);
+create index on public.decks (owner_id);
+
+create table public.collection (
+  user_id uuid not null default auth.uid() references public.profiles on delete cascade,
+  card_id text not null,
+  owned int not null default 0 check (owned >= 0),
+  ordered int not null default 0 check (ordered >= 0),
+  primary key (user_id, card_id)
+);
+
+create table public.battles (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references public.profiles on delete cascade,
+  deck_id uuid references public.decks on delete set null,
+  deck_name text not null,
+  opponent_colours text[] not null default '{}',
+  opponent_note text,
+  result text not null check (result in ('W','L','D')),
+  played_on date not null default current_date,
+  created_at timestamptz not null default now()
+);
+create index on public.battles (user_id);
+
+create table public.meta_events (
+  id uuid primary key default gen_random_uuid(),
+  source_url text not null unique,
+  name text not null,
+  store text,
+  event_date date,
+  created_at timestamptz not null default now()
+);
+
+create table public.meta_decks (
+  id uuid primary key default gen_random_uuid(),
+  event_id uuid not null references public.meta_events on delete cascade,
+  rank int not null,
+  player text not null,
+  colours text[] not null default '{}',
+  entries jsonb not null default '[]',
+  unique (event_id, rank)
+);
+
+-- friends = mutual follow
+create function public.are_friends(a uuid, b uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from follows where follower_id = a and followee_id = b)
+     and exists (select 1 from follows where follower_id = b and followee_id = a)
+$$;
+
+alter table public.profiles enable row level security;
+alter table public.follows enable row level security;
+alter table public.decks enable row level security;
+alter table public.collection enable row level security;
+alter table public.battles enable row level security;
+alter table public.meta_events enable row level security;
+alter table public.meta_decks enable row level security;
+
+create policy "profiles readable" on public.profiles for select using (true);
+create policy "own profile insert" on public.profiles for insert to authenticated with check (id = auth.uid());
+create policy "own profile update" on public.profiles for update to authenticated using (id = auth.uid());
+
+create policy "follows readable" on public.follows for select using (true);
+create policy "follow as self" on public.follows for insert to authenticated with check (follower_id = auth.uid());
+create policy "unfollow as self" on public.follows for delete to authenticated using (follower_id = auth.uid());
+
+create policy "decks visible" on public.decks for select using (
+  visibility = 'public'
+  or owner_id = auth.uid()
+  or (visibility = 'friends' and public.are_friends(owner_id, auth.uid()))
+);
+create policy "decks insert own" on public.decks for insert to authenticated with check (owner_id = auth.uid());
+create policy "decks update own" on public.decks for update to authenticated using (owner_id = auth.uid()) with check (owner_id = auth.uid());
+create policy "decks delete own" on public.decks for delete to authenticated using (owner_id = auth.uid());
+
+create policy "collection own" on public.collection for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy "battles own" on public.battles for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+create policy "meta events readable" on public.meta_events for select using (true);
+create policy "meta decks readable" on public.meta_decks for select using (true);
+
+grant usage on schema public to anon, authenticated;
+grant select on all tables in schema public to anon, authenticated;
+grant insert, update, delete on public.profiles, public.follows, public.decks, public.collection, public.battles to authenticated;
+grant execute on function public.are_friends(uuid, uuid) to anon, authenticated;
