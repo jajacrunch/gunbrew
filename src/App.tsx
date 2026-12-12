@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useParams, useSearchParams } from 'react-router-dom'
 import { store, type Profile } from './data'
 import { Layout } from './components/Layout'
@@ -6,14 +6,24 @@ import { hideSplash } from './lib/splash'
 import { loadCards } from './hooks/useCards'
 import { Login, ChooseUsername, SetNewPassword } from './pages/Login'
 import { Decks } from './pages/Decks'
-import { Builder } from './pages/Builder'
-import { Collection } from './pages/Collection'
-import { Meta, MetaDeckPage } from './pages/Meta'
-import { Log } from './pages/Log'
-import { Friends, ProfilePage } from './pages/Friends'
-import { SharedDeck } from './pages/SharedDeck'
-import { ProfilePageSelf } from './pages/Profile'
-import { Tutorial } from './components/Tutorial'
+
+// other pages load in the background after the first screen is up
+const pages = {
+  builder: () => import('./pages/Builder'), collection: () => import('./pages/Collection'), meta: () => import('./pages/Meta'),
+  log: () => import('./pages/Log'), friends: () => import('./pages/Friends'), shared: () => import('./pages/SharedDeck'),
+  profile: () => import('./pages/Profile'), tour: () => import('./components/Tutorial'),
+}
+const Builder = lazy(() => pages.builder().then(m => ({ default: m.Builder })))
+const Collection = lazy(() => pages.collection().then(m => ({ default: m.Collection })))
+const Meta = lazy(() => pages.meta().then(m => ({ default: m.Meta })))
+const MetaDeckPage = lazy(() => pages.meta().then(m => ({ default: m.MetaDeckPage })))
+const Log = lazy(() => pages.log().then(m => ({ default: m.Log })))
+const Friends = lazy(() => pages.friends().then(m => ({ default: m.Friends })))
+const ProfilePage = lazy(() => pages.friends().then(m => ({ default: m.ProfilePage })))
+const SharedDeck = lazy(() => pages.shared().then(m => ({ default: m.SharedDeck })))
+const ProfilePageSelf = lazy(() => pages.profile().then(m => ({ default: m.ProfilePageSelf })))
+const Tutorial = lazy(() => pages.tour().then(m => ({ default: m.Tutorial })))
+const preloadPages = () => { for (const load of Object.values(pages)) load().catch(() => {}) }
 
 // a fresh deck page per deck so nothing leaks between decks
 function KeyedBuilder() {
@@ -36,6 +46,7 @@ export default function App() {
     if (me === undefined) return
     if (!me) { hideSplash(); return }
     loadCards().then(hideSplash, hideSplash)
+    setTimeout(preloadPages, 300)
   }, [me])
 
   useEffect(() => {
@@ -56,7 +67,8 @@ export default function App() {
 
   return (
     <BrowserRouter>
-      <Tutorial auto={!!me && !needsName} />
+      <Suspense fallback={null}><Tutorial auto={!!me && !needsName} /></Suspense>
+      <Suspense fallback={null}>
       <Routes>
         <Route path="/d/:slug" element={<SharedDeck />} />
         {!me ? (
@@ -82,6 +94,7 @@ export default function App() {
           </>
         )}
       </Routes>
+      </Suspense>
     </BrowserRouter>
   )
 }

@@ -1,6 +1,6 @@
 // Fades out the loading screen from index.html once the app is ready.
 // Stays up at least a moment so the animation doesn't just flash.
-const MIN_MS = 1100
+const MIN_MS = 700
 
 export function hideSplash() {
   const el = document.getElementById('splash')
