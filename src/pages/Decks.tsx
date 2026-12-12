@@ -74,7 +74,7 @@ function ImportBox() {
       <ErrorNote error={error} />
       <input placeholder="Deck name" value={name} onChange={e => setName(e.target.value)} aria-label="Deck name" />
       <textarea rows={6} value={text} onChange={e => setText(e.target.value)} aria-label="Deck list"
-        placeholder={'Paste a list from ExBurst, Limitless, Egman, DeckPlanet or a Hangar backup.\n4 x GD05-017\n3 GD05-019'} className="font-mono text-sm" />
+        placeholder={'Paste a list from ExBurst, Limitless, Egman, DeckPlanet or a Gunbrew backup.\n4 x GD05-017\n3 GD05-019'} className="font-mono text-sm" />
       <div className="flex items-center justify-between">
         <span className="text-sm text-muted">{entries.reduce((n, e) => n + e.qty, 0)} cards found</span>
         <button className="btn-primary" disabled={!entries.length} onClick={submit}>Create deck</button>

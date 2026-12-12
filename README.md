@@ -1,4 +1,4 @@
-# Hangar
+# Gunbrew
 
 Deck manager for the Gundam Card Game: deck builder with rule checks, collection and to-buy list (YUYU-TEI links), top decks from BANDAI TCG+, deck stats, a battle log split by event type, and friends.
 

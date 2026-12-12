@@ -11,7 +11,7 @@ export const EXPORT_FORMATS: ExportFormat[] = [
   { id: 'deckplanet', label: 'DeckPlanet', hint: 'DeckPlanet style: quantity, name, [card number].', ext: 'txt', importable: true },
   { id: 'text', label: 'Full list', hint: 'Main and resource deck. Good for messages and backups.', ext: 'txt', importable: true },
   { id: 'csv', label: 'Spreadsheet (CSV)', hint: 'Opens in Excel or Google Sheets.', ext: 'csv', importable: true },
-  { id: 'json', label: 'Hangar backup', hint: 'Import it back into Hangar on any account.', ext: 'json', importable: false },
+  { id: 'json', label: 'Gunbrew backup', hint: 'Import it back into Gunbrew on any account.', ext: 'json', importable: false },
 ]
 
 const csvCell = (s: string) => (/[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s)
@@ -26,18 +26,18 @@ export function exportDeck(formatId: string, deck: { name: string; entries: Deck
     case 'egman': return main.map(e => `${e.qty} ${e.cardId} ${name(e.cardId)}`.trim()).join('\n')
     case 'deckplanet': return main.map(e => `${e.qty} ${name(e.cardId)} [${e.cardId}]`.replace(/\s+/g, ' ')).join('\n')
     case 'csv': return ['quantity,card_number,name,deck', ...sortEntries(deck.entries, cards).map(e => [e.qty, e.cardId, csvCell(name(e.cardId)), e.zone].join(','))].join('\n')
-    case 'json': return JSON.stringify({ app: 'hangar', version: 1, name: deck.name, entries: deck.entries }, null, 2)
+    case 'json': return JSON.stringify({ app: 'gunbrew', version: 1, name: deck.name, entries: deck.entries }, null, 2)
     default: return deckToText(sortEntries(deck.entries, cards))
   }
 }
 
-// accepts a Hangar backup or any text list
+// accepts a Gunbrew backup (or one from before the rename) or any text list
 export function parseDeckInput(input: string): { name?: string; entries: DeckEntry[] } {
   const t = input.trim()
   if (t.startsWith('{')) {
     try {
       const j = JSON.parse(t) as { app?: string; name?: string; entries?: DeckEntry[] }
-      if (j.app === 'hangar' && Array.isArray(j.entries))
+      if ((j.app === 'gunbrew' || j.app === 'hangar') && Array.isArray(j.entries))
         return { name: j.name, entries: j.entries.filter(e => typeof e.cardId === 'string' && e.qty > 0 && (e.zone === 'main' || e.zone === 'resource')) }
     } catch { /* fall through to text */ }
   }
