@@ -1,0 +1,45 @@
+import type { Colour, Deck, DeckEntry, Visibility } from '../lib/types'
+import type { CollectionItem } from '../lib/extras'
+
+export interface Profile { id: string; username: string }
+export type Result = 'W' | 'L' | 'D'
+export interface Battle { id: string; deckId: string | null; deckName: string; opponentColours: Colour[]; opponentNote: string; result: Result; playedOn: string }
+export interface MetaDeck { id: string; rank: number; player: string; colours: Colour[]; entries: DeckEntry[] }
+export interface MetaEvent { id: string; sourceUrl: string; name: string; store: string | null; eventDate: string | null; decks: MetaDeck[] }
+export interface DeckDraft { id?: string; name: string; visibility: Visibility; entries: DeckEntry[] }
+export interface Social { following: Profile[]; followers: Profile[]; friends: Profile[] }
+
+export interface Store {
+  mode: 'local' | 'cloud'
+  me(): Promise<Profile | null>
+  needsUsername(): Promise<boolean>
+  setUsername(name: string): Promise<void>
+  signIn(email: string): Promise<void>
+  signOut(): Promise<void>
+  onAuthChange(cb: () => void): () => void
+
+  listDecks(ownerId?: string): Promise<Deck[]>
+  getDeck(id: string): Promise<Deck | null>
+  getDeckBySlug(slug: string): Promise<Deck | null>
+  saveDeck(d: DeckDraft): Promise<Deck>
+  deleteDeck(id: string): Promise<void>
+
+  getCollection(): Promise<Record<string, CollectionItem>>
+  setCollection(cardId: string, item: CollectionItem): Promise<void>
+
+  listBattles(): Promise<Battle[]>
+  addBattle(b: Omit<Battle, 'id'>): Promise<Battle>
+  deleteBattle(id: string): Promise<void>
+
+  listMeta(): Promise<MetaEvent[]>
+  importEvent(url: string): Promise<string>
+
+  findProfile(username: string): Promise<Profile | null>
+  follow(id: string): Promise<void>
+  unfollow(id: string): Promise<void>
+  social(): Promise<Social>
+}
+
+export class NeedsCloudError extends Error {
+  constructor() { super('This needs the online version (sign in) — it works once Supabase is connected.') }
+}

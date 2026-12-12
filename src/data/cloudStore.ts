@@ -1,0 +1,119 @@
+// Supabase-backed store: accounts, friends, shared meta.
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import type { Colour, Deck, DeckEntry, Visibility } from '../lib/types'
+import type { Battle, MetaEvent, Profile, Store } from './store'
+
+interface DeckRow { id: string; owner_id: string; name: string; visibility: Visibility; share_slug: string; entries: DeckEntry[]; updated_at: string }
+const toDeck = (r: DeckRow): Deck => ({ id: r.id, ownerId: r.owner_id, name: r.name, visibility: r.visibility, shareSlug: r.share_slug, entries: r.entries, updatedAt: r.updated_at })
+interface BattleRow { id: string; deck_id: string | null; deck_name: string; opponent_colours: Colour[]; opponent_note: string | null; result: Battle['result']; played_on: string }
+const toBattle = (r: BattleRow): Battle => ({ id: r.id, deckId: r.deck_id, deckName: r.deck_name, opponentColours: r.opponent_colours, opponentNote: r.opponent_note ?? '', result: r.result, playedOn: r.played_on })
+
+type Res<T> = { data: T | null; error: { message: string } | null }
+function maybe<T>(res: Res<T>): T | null {
+  if (res.error) throw new Error(res.error.message)
+  return res.data
+}
+function check<T>(res: Res<T>): T {
+  const d = maybe(res)
+  if (d === null) throw new Error('No data returned')
+  return d
+}
+
+export function createCloudStore(url: string, anonKey: string): Store {
+  const sb: SupabaseClient = createClient(url, anonKey)
+  const uid = async () => (await sb.auth.getSession()).data.session?.user.id ?? null
+  const requireUid = async () => { const id = await uid(); if (!id) throw new Error('Please sign in'); return id }
+
+  const profilesById = async (ids: string[]): Promise<Profile[]> =>
+    ids.length ? check(await sb.from('profiles').select('id, username').in('id', ids)) : []
+
+  return {
+    mode: 'cloud',
+    async me() {
+      const id = await uid(); if (!id) return null
+      const p = maybe(await sb.from('profiles').select('id, username').eq('id', id).maybeSingle())
+      return p ?? { id, username: '' }
+    },
+    async needsUsername() {
+      const id = await uid(); if (!id) return false
+      return !maybe(await sb.from('profiles').select('id').eq('id', id).maybeSingle())
+    },
+    async setUsername(name) {
+      const id = await requireUid()
+      const res = await sb.from('profiles').upsert({ id, username: name.trim().toLowerCase() })
+      if (res.error) throw new Error(res.error.code === '23505' ? 'That username is taken' : 'Use 3–20 letters, numbers or _')
+    },
+    async signIn(email) {
+      maybe(await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: window.location.origin } }))
+    },
+    async signOut() { await sb.auth.signOut() },
+    onAuthChange(cb) {
+      const { data } = sb.auth.onAuthStateChange(() => cb())
+      return () => data.subscription.unsubscribe()
+    },
+
+    async listDecks(ownerId) {
+      const id = ownerId ?? await requireUid()
+      return check(await sb.from('decks').select('*').eq('owner_id', id).order('updated_at', { ascending: false })).map(toDeck)
+    },
+    async getDeck(id) { const r = maybe(await sb.from('decks').select('*').eq('id', id).maybeSingle()); return r ? toDeck(r) : null },
+    async getDeckBySlug(slug) { const r = maybe(await sb.from('decks').select('*').eq('share_slug', slug).maybeSingle()); return r ? toDeck(r) : null },
+    async saveDeck(d) {
+      const row = { name: d.name, visibility: d.visibility, entries: d.entries, updated_at: new Date().toISOString() }
+      const q = d.id ? sb.from('decks').update(row).eq('id', d.id) : sb.from('decks').insert(row)
+      return toDeck(check(await q.select('*').single()))
+    },
+    async deleteDeck(id) { maybe(await sb.from('decks').delete().eq('id', id)) },
+
+    async getCollection() {
+      const rows = check(await sb.from('collection').select('card_id, owned, ordered')) as { card_id: string; owned: number; ordered: number }[]
+      return Object.fromEntries(rows.map(r => [r.card_id, { owned: r.owned, ordered: r.ordered }]))
+    },
+    async setCollection(cardId, item) {
+      const user_id = await requireUid()
+      if (item.owned === 0 && item.ordered === 0) maybe(await sb.from('collection').delete().eq('card_id', cardId).eq('user_id', user_id))
+      else maybe(await sb.from('collection').upsert({ user_id, card_id: cardId, owned: item.owned, ordered: item.ordered }))
+    },
+
+    async listBattles() { return check(await sb.from('battles').select('*').order('played_on', { ascending: false }).order('created_at', { ascending: false })).map(toBattle) },
+    async addBattle(b) {
+      return toBattle(check(await sb.from('battles').insert({
+        deck_id: b.deckId, deck_name: b.deckName, opponent_colours: b.opponentColours, opponent_note: b.opponentNote || null, result: b.result, played_on: b.playedOn,
+      }).select('*').single()))
+    },
+    async deleteBattle(id) { maybe(await sb.from('battles').delete().eq('id', id)) },
+
+    async listMeta() {
+      const rows = check(await sb.from('meta_events').select('id, source_url, name, store, event_date, meta_decks(id, rank, player, colours, entries)')
+        .order('event_date', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false }).limit(100)) as unknown as
+        { id: string; source_url: string; name: string; store: string | null; event_date: string | null; meta_decks: { id: string; rank: number; player: string; colours: Colour[]; entries: DeckEntry[] }[] }[]
+      return rows.map((r): MetaEvent => ({
+        id: r.id, sourceUrl: r.source_url, name: r.name, store: r.store, eventDate: r.event_date,
+        decks: [...r.meta_decks].sort((a, b) => a.rank - b.rank),
+      }))
+    },
+    async importEvent(eventUrl) {
+      const token = (await sb.auth.getSession()).data.session?.access_token
+      if (!token) throw new Error('Please sign in')
+      const res = await fetch('/api/import-event', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body: JSON.stringify({ url: eventUrl }) })
+      const body = await res.json().catch(() => ({})) as { error?: string; result?: string; decks?: number; name?: string }
+      if (!res.ok) throw new Error(body.error ?? `Import failed (${res.status})`)
+      return body.result === 'skipped' ? 'Already imported' : body.result === 'empty' ? 'No decklists found on that page' : `Imported ${body.decks} decks from ${body.name}`
+    },
+
+    async findProfile(username) {
+      return maybe(await sb.from('profiles').select('id, username').eq('username', username.trim().toLowerCase()).maybeSingle())
+    },
+    async follow(id) { maybe(await sb.from('follows').insert({ follower_id: await requireUid(), followee_id: id })) },
+    async unfollow(id) { maybe(await sb.from('follows').delete().eq('follower_id', await requireUid()).eq('followee_id', id)) },
+    async social() {
+      const me = await requireUid()
+      const out = check(await sb.from('follows').select('followee_id').eq('follower_id', me)) as { followee_id: string }[]
+      const inc = check(await sb.from('follows').select('follower_id').eq('followee_id', me)) as { follower_id: string }[]
+      const following = await profilesById(out.map(r => r.followee_id))
+      const followers = await profilesById(inc.map(r => r.follower_id))
+      const back = new Set(followers.map(p => p.id))
+      return { following, followers, friends: following.filter(p => back.has(p.id)) }
+    },
+  }
+}
