@@ -1,0 +1,45 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { renderHook, act } from '@testing-library/react'
+
+const saved: { id?: string; name: string; entries: unknown[] }[] = []
+vi.mock('../data', () => ({
+  store: {
+    saveDeck: vi.fn(async (d: { id?: string; name: string; entries: unknown[] }) => {
+      saved.push(d)
+      return { ...d, id: d.id ?? 'new1', shareSlug: 's', ownerId: 'me', visibility: 'friends', updatedAt: '' }
+    }),
+  },
+}))
+import { useAutosave, getLastDeck } from './useAutosave'
+
+beforeEach(() => { saved.length = 0; vi.useFakeTimers(); localStorage.clear() })
+
+describe('useAutosave', () => {
+  it('creates a new deck once, then updates it; remembers it as the last deck', async () => {
+    const onCreated = vi.fn()
+    const { result } = renderHook(() => useAutosave(undefined, onCreated))
+    act(() => result.current.change({ name: 'CB', visibility: 'friends', entries: [] }))
+    act(() => result.current.change({ name: 'CB', visibility: 'friends', entries: [{ cardId: 'A', qty: 1, zone: 'main' }] }))
+    await act(async () => { await vi.advanceTimersByTimeAsync(600) })
+    expect(saved).toHaveLength(1) // debounced into one save
+    expect(onCreated).toHaveBeenCalledTimes(1)
+    act(() => result.current.change({ name: 'CB2', visibility: 'friends', entries: [] }))
+    await act(async () => { await vi.advanceTimersByTimeAsync(600) })
+    expect(saved.map(s => s.id)).toEqual([undefined, 'new1'])
+    expect(getLastDeck()).toBe('new1')
+    expect(result.current.status).toBe('saved')
+  })
+  it('saves right away when the page is left', async () => {
+    const { result, unmount } = renderHook(() => useAutosave('d1', () => {}))
+    act(() => result.current.change({ name: 'X', visibility: 'friends', entries: [] }))
+    unmount()
+    await act(async () => { await vi.advanceTimersByTimeAsync(0) })
+    expect(saved).toEqual([expect.objectContaining({ id: 'd1', name: 'X' })])
+  })
+  it('does nothing when nothing changed', async () => {
+    const { unmount } = renderHook(() => useAutosave('d1', () => {}))
+    unmount()
+    await act(async () => { await vi.advanceTimersByTimeAsync(600) })
+    expect(saved).toHaveLength(0)
+  })
+})

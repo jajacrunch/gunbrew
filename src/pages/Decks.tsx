@@ -40,7 +40,7 @@ export function Decks() {
   const [importing, setImporting] = useState(false)
   return (
     <>
-      <PageTitle action={<div className="flex gap-2"><button className="btn-ghost" onClick={() => setImporting(v => !v)}>Import list</button><Link to="/builder" className="btn-primary">New deck</Link></div>}>
+      <PageTitle action={<div className="flex gap-2"><button className="btn-ghost" onClick={() => setImporting(v => !v)}>Import list</button><Link to="/builder/new" className="btn-primary">New deck</Link></div>}>
         My decks
       </PageTitle>
       <ErrorNote error={error} />
@@ -48,7 +48,7 @@ export function Decks() {
       {decks && decks.length === 0 && (
         <div className="py-12 text-center">
           <p className="mb-3 text-muted">No decks yet. Build one, paste a list, or copy a deck from Meta.</p>
-          <Link to="/builder" className="btn-primary">New deck</Link>
+          <Link to="/builder/new" className="btn-primary">New deck</Link>
         </div>
       )}
       <ul className="grid gap-3 sm:grid-cols-2">{decks?.map(d => <DeckCard key={d.id} deck={d} to={`/builder/${d.id}`} />)}</ul>

@@ -42,3 +42,9 @@ export function filterCards(all: Card[], f: CardFilter): Card[] {
 export function mergeEntries(base: DeckEntry[], add: DeckEntry[]): DeckEntry[] {
   return add.reduce((acc, e) => changeQty(acc, e.cardId, e.zone, e.qty), base)
 }
+
+// sets an exact copy count (0 removes the card)
+export function setQty(entries: DeckEntry[], cardId: string, zone: DeckEntry['zone'], n: number): DeckEntry[] {
+  const cur = entries.find(e => e.cardId === cardId && e.zone === zone)?.qty ?? 0
+  return changeQty(entries, cardId, zone, n - cur)
+}

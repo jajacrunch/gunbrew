@@ -47,3 +47,14 @@ describe('mergeEntries', () => {
       .toEqual([{ cardId: 'A', qty: 3, zone: 'main' }, { cardId: 'R-001', qty: 10, zone: 'resource' }])
   })
 })
+
+describe('setQty', () => {
+  it('sets exact copies, 0 removes', async () => {
+    const { setQty } = await import('./deckEdit')
+    let e = setQty([], 'A', 'main', 4)
+    expect(e).toEqual([{ cardId: 'A', zone: 'main', qty: 4 }])
+    e = setQty(e, 'A', 'main', 2)
+    expect(e[0].qty).toBe(2)
+    expect(setQty(e, 'A', 'main', 0)).toEqual([])
+  })
+})

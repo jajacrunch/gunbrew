@@ -1,15 +1,21 @@
 import { useEffect, useState } from 'react'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router-dom'
 import { store, type Profile } from './data'
 import { Layout } from './components/Layout'
 import { Login, ChooseUsername, SetNewPassword } from './pages/Login'
 import { Decks } from './pages/Decks'
-import { Builder } from './pages/Builder'
+import { Builder, BuilderEntry } from './pages/Builder'
 import { Collection } from './pages/Collection'
 import { Meta, MetaDeckPage } from './pages/Meta'
 import { Log } from './pages/Log'
 import { Friends, ProfilePage } from './pages/Friends'
 import { SharedDeck } from './pages/SharedDeck'
+
+// a fresh builder per deck so nothing leaks between decks
+function KeyedBuilder() {
+  const { id } = useParams()
+  return <Builder key={id} />
+}
 
 export default function App() {
   const [me, setMe] = useState<Profile | null | undefined>(undefined)
@@ -43,8 +49,8 @@ export default function App() {
         ) : (
           <Route element={<Layout />}>
             <Route path="/decks" element={<Decks />} />
-            <Route path="/builder" element={<Builder />} />
-            <Route path="/builder/:id" element={<Builder />} />
+            <Route path="/builder" element={<BuilderEntry />} />
+            <Route path="/builder/:id" element={<KeyedBuilder />} />
             <Route path="/collection" element={<Collection />} />
             <Route path="/meta" element={<Meta />} />
             <Route path="/meta/:eventId/:rank" element={<MetaDeckPage />} />
