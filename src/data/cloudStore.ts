@@ -19,17 +19,17 @@ function check<T>(res: Res<T>): T {
   return d
 }
 
-// Accounts are username-only: each gets a placeholder login address no mail is sent to.
-export const LOGIN_DOMAIN = 'players.gunbrew.netlify.app'
 export const USERNAME = /^[a-z0-9_]{3,20}$/
 export const cleanUsername = (u: string) => u.trim().toLowerCase()
-export const loginEmail = (u: string) => (u.includes('@') ? u.trim().toLowerCase() : `${cleanUsername(u)}@${LOGIN_DOMAIN}`)
 
 export function authMessage(raw: string): string {
   const m = raw.toLowerCase()
   if (m.includes('invalid login')) return 'Wrong username or password.'
-  if (m.includes('already registered') || m.includes('database error saving new user')) return 'That username is taken.'
-  if (m.includes('not confirmed') || m.includes('signups not allowed') || m.includes('email address') ) return 'Sign-up is switched off right now. Ask the person who runs Gunbrew.'
+  if (m.includes('already registered')) return 'That email already has an account. Sign in instead.'
+  if (m.includes('database error saving new user')) return 'That username is taken.'
+  if (m.includes('not confirmed')) return 'Confirm your email first, then sign in.'
+  if (m.includes('signups not allowed')) return 'Sign-up is switched off right now.'
+  if (m.includes('valid email') || m.includes('invalid email') || m.includes('email address')) return 'Enter a valid email address.'
   if (m.includes('at least') && m.includes('password')) return 'Password needs at least 6 characters.'
   if (m.includes('rate limit') || m.includes('too many')) return 'Too many tries. Wait a minute and try again.'
   return raw
@@ -59,22 +59,35 @@ export function createCloudStore(url: string, anonKey: string): Store {
       const res = await sb.from('profiles').upsert({ id, username: name.trim().toLowerCase() })
       if (res.error) throw new Error(res.error.code === '23505' ? 'That username is taken' : 'Use 3–20 letters, numbers or _')
     },
-    async signIn(username, password) {
-      const { error } = await sb.auth.signInWithPassword({ email: loginEmail(username), password })
+    async signIn(id, password) {
+      if (id.includes('@')) {
+        const { error } = await sb.auth.signInWithPassword({ email: id.trim().toLowerCase(), password })
+        if (error) throw new Error(authMessage(error.message))
+        return
+      }
+      const res = await fetch('/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: id, password }) })
+      const body = await res.json().catch(() => ({})) as { error?: string; access_token?: string; refresh_token?: string }
+      if (!res.ok || !body.access_token || !body.refresh_token) throw new Error(body.error ?? 'Sign-in failed. Try again.')
+      const { error } = await sb.auth.setSession({ access_token: body.access_token, refresh_token: body.refresh_token })
       if (error) throw new Error(authMessage(error.message))
     },
-    async signUp(username, password) {
+    async signUp(email, username, password) {
       const name = cleanUsername(username)
       if (!USERNAME.test(name)) throw new Error('Usernames are 3–20 letters, numbers or _.')
       if (maybe(await sb.from('profiles').select('id').eq('username', name).maybeSingle())) throw new Error('That username is taken.')
-      const { data, error } = await sb.auth.signUp({ email: loginEmail(name), password, options: { data: { username: name } } })
+      const { data, error } = await sb.auth.signUp({ email: email.trim().toLowerCase(), password, options: { data: { username: name }, emailRedirectTo: window.location.origin } })
       if (error) throw new Error(authMessage(error.message))
-      if (!data.session) throw new Error('Sign-up is switched off right now. Ask the person who runs Gunbrew.')
-      // profile is created by the database trigger; fall back for older setups
+      if (data.user && data.user.identities?.length === 0) throw new Error('That email already has an account. Sign in instead.')
+      if (!data.session) throw new Error('Account made. Confirm your email from the message we sent, then sign in with your username.')
+      // the database trigger creates the profile; fall back for older setups
       if (!maybe(await sb.from('profiles').select('id').eq('id', data.user!.id).maybeSingle())) {
         const res = await sb.from('profiles').insert({ id: data.user!.id, username: name })
         if (res.error) throw new Error(res.error.code === '23505' ? 'That username is taken.' : res.error.message)
       }
+    },
+    async resetPassword(email) {
+      const { error } = await sb.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo: window.location.origin })
+      if (error) throw new Error(authMessage(error.message))
     },
     async updatePassword(password) {
       const { error } = await sb.auth.updateUser({ password })

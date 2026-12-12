@@ -25,11 +25,11 @@ export function Layout() {
           <NavLink to="/friends" className={({ isActive }) => `btn ${isActive ? 'text-fin' : 'text-muted'}`}>Friends</NavLink>
         </nav>
       </header>
-      <main className="flex-1 px-4 pt-4" style={{ paddingBottom: 'calc(7rem + var(--overlay-bottom, 0px))' }}>
+      <main className="flex-1 px-4 pt-4" style={{ paddingBottom: 'calc(6rem + max(env(safe-area-inset-bottom), var(--overlay-bottom, 0px)))' }}>
         <Outlet />
         <p className="mt-10 text-center text-xs text-muted">Card data from <a className="underline" href="https://deckodex.com/gundam" target="_blank" rel="noreferrer">Deckodex</a>. Gundam Card Game is a trademark of Bandai.</p>
       </main>
-      <nav className="fixed inset-x-0 z-20 border-t border-line bg-panel/95 pb-[env(safe-area-inset-bottom)] backdrop-blur transition-[bottom]" style={{ bottom: 'var(--overlay-bottom, 0px)' }} aria-label="Main">
+      <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-panel backdrop-blur" style={{ paddingBottom: 'max(env(safe-area-inset-bottom), var(--overlay-bottom, 0px))' }} aria-label="Main">
         <ul className="mx-auto grid max-w-5xl grid-cols-5">
           {TABS.map(t => (
             <li key={t.to}>

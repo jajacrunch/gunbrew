@@ -37,3 +37,8 @@ export function filterCards(all: Card[], f: CardFilter): Card[] {
     (!f.sets?.length || f.sets.includes(c.set)) &&
     (!f.cost || (f.cost === '7' ? (c.cost ?? 0) >= 7 : c.cost === Number(f.cost))))
 }
+
+// adds imported cards on top of what's in the deck
+export function mergeEntries(base: DeckEntry[], add: DeckEntry[]): DeckEntry[] {
+  return add.reduce((acc, e) => changeQty(acc, e.cardId, e.zone, e.qty), base)
+}

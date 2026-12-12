@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { store, type Profile } from './data'
 import { Layout } from './components/Layout'
-import { Login, ChooseUsername } from './pages/Login'
+import { Login, ChooseUsername, SetNewPassword } from './pages/Login'
 import { Decks } from './pages/Decks'
 import { Builder } from './pages/Builder'
 import { Collection } from './pages/Collection'
@@ -14,6 +14,7 @@ import { SharedDeck } from './pages/SharedDeck'
 export default function App() {
   const [me, setMe] = useState<Profile | null | undefined>(undefined)
   const [needsName, setNeedsName] = useState(false)
+  const [recovering, setRecovering] = useState(false)
 
   useEffect(() => {
     const refresh = async () => {
@@ -22,10 +23,14 @@ export default function App() {
       setMe(p)
     }
     refresh()
-    return store.onAuthChange(() => refresh())
+    return store.onAuthChange(event => {
+      if (event === 'PASSWORD_RECOVERY') setRecovering(true)
+      refresh()
+    })
   }, [])
 
   if (me === undefined) return <div className="grid h-full place-items-center text-muted">Loading…</div>
+  if (recovering) return <SetNewPassword onDone={() => setRecovering(false)} />
 
   return (
     <BrowserRouter>

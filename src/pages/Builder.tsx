@@ -8,6 +8,7 @@ import { Gauge } from '../components/Gauge'
 import { StatsPanel } from '../components/StatsPanel'
 import { ExportPanel } from '../components/ExportPanel'
 import { BuyPanel } from '../components/BuyPanel'
+import { ImportBox } from '../components/ImportBox'
 import { SetPicker, useSetSelection } from '../components/SetPicker'
 import { DeckBanner } from '../components/DeckBanner'
 import { useCardSheet } from '../hooks/useCardSheet'
@@ -107,6 +108,7 @@ export function Builder() {
           ? <DeckGrid entries={entries} cards={cards} missing={missing} onCardTap={sheet.open} onChange={(e, d) => edit(changeQty(entries, e.cardId, e.zone, d))} />
           : <p className="py-10 text-center text-muted">Empty deck. Open <b className="text-ink">Add</b> to search by name, number, colour or type.</p>
       )}
+      {tab === 'add' && <ImportBox entries={entries} onApply={(next, m) => { edit(next); setMsg(m) }} />}
       {tab === 'add' && <CardSearch cards={cards} entries={entries} onInfo={sheet.open} onAdd={(cid, z, d) => edit(changeQty(entries, cid, z, d))} />}
       {tab === 'stats' && <StatsPanel entries={entries} cards={cards} />}
       {tab === 'buy' && (entries.length ? <BuyPanel deckName={name} entries={entries} cards={cards} onCardTap={sheet.open} /> : <p className="py-10 text-center text-muted">Add cards to see what you need to buy.</p>)}

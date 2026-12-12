@@ -14,8 +14,9 @@ export interface Store {
   me(): Promise<Profile | null>
   needsUsername(): Promise<boolean>
   setUsername(name: string): Promise<void>
-  signIn(username: string, password: string): Promise<void>
-  signUp(username: string, password: string): Promise<void>
+  signIn(usernameOrEmail: string, password: string): Promise<void>
+  signUp(email: string, username: string, password: string): Promise<void>
+  resetPassword(email: string): Promise<void>
   updatePassword(password: string): Promise<void>
   signOut(): Promise<void>
   onAuthChange(cb: (event: string) => void): () => void

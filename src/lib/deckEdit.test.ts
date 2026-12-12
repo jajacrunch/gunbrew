@@ -39,3 +39,11 @@ describe('set filter', () => {
     expect(filterCards(all, { ...f, sets: [] })).toHaveLength(3)
   })
 })
+
+describe('mergeEntries', () => {
+  it('adds quantities and new cards', async () => {
+    const { mergeEntries } = await import('./deckEdit')
+    expect(mergeEntries([{ cardId: 'A', qty: 2, zone: 'main' }], [{ cardId: 'A', qty: 1, zone: 'main' }, { cardId: 'R-001', qty: 10, zone: 'resource' }]))
+      .toEqual([{ cardId: 'A', qty: 3, zone: 'main' }, { cardId: 'R-001', qty: 10, zone: 'resource' }])
+  })
+})

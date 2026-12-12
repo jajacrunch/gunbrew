@@ -28,7 +28,7 @@ export function createLocalStore(): Store {
     mode: 'local',
     me: async () => ME,
     needsUsername: async () => false,
-    setUsername: cloud, signIn: cloud, signUp: cloud, updatePassword: cloud, signOut: async () => {},
+    setUsername: cloud, signIn: cloud, signUp: cloud, resetPassword: cloud, updatePassword: cloud, signOut: async () => {},
     onAuthChange: () => () => {},
 
     listDecks: async (ownerId) => (ownerId && ownerId !== ME.id ? [] : [...state.decks].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))),
