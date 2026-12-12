@@ -47,8 +47,8 @@ export function createCloudStore(url: string, anonKey: string): Store {
     mode: 'cloud',
     async me() {
       const id = await uid(); if (!id) return null
-      const p = maybe(await sb.from('profiles').select('id, username').eq('id', id).maybeSingle())
-      return p ?? { id, username: '' }
+      const p = maybe(await sb.from('profiles').select('id, username, created_at').eq('id', id).maybeSingle()) as { id: string; username: string; created_at?: string } | null
+      return p ? { id: p.id, username: p.username, createdAt: p.created_at } : { id, username: '' }
     },
     async needsUsername() {
       const id = await uid(); if (!id) return false

@@ -12,6 +12,8 @@ import { Meta, MetaDeckPage } from './pages/Meta'
 import { Log } from './pages/Log'
 import { Friends, ProfilePage } from './pages/Friends'
 import { SharedDeck } from './pages/SharedDeck'
+import { ProfilePageSelf } from './pages/Profile'
+import { Tutorial } from './components/Tutorial'
 
 // a fresh deck page per deck so nothing leaks between decks
 function KeyedBuilder() {
@@ -54,6 +56,7 @@ export default function App() {
 
   return (
     <BrowserRouter>
+      <Tutorial auto={!!me && !needsName} />
       <Routes>
         <Route path="/d/:slug" element={<SharedDeck />} />
         {!me ? (
@@ -72,6 +75,7 @@ export default function App() {
             <Route path="/meta/:eventId/:rank" element={<MetaDeckPage />} />
             <Route path="/log" element={<Log />} />
             <Route path="/friends" element={<Friends me={me} />} />
+            <Route path="/profile" element={<ProfilePageSelf me={me} />} />
             <Route path="/u/:username" element={<ProfilePage />} />
             <Route path="*" element={<Navigate to="/decks" replace />} />
           </Route>
