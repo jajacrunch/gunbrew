@@ -9,7 +9,8 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
-    "cards": "node scripts/build-cards.mjs"
+    "cards": "node scripts/build-cards.ts",
+    "prebuild": "node scripts/build-cards.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
