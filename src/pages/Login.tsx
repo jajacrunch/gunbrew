@@ -12,7 +12,7 @@ export function Login() {
   }
   return (
     <div className="mx-auto flex min-h-full max-w-sm flex-col justify-center px-6 py-12">
-      <img src="/favicon.svg" alt="" className="mb-5 h-14 w-14" />
+      <img src="/logo-96.png" alt="" className="mb-5 h-16 w-16 rounded-2xl" />
       <h1 className="text-3xl font-bold">Gunbrew</h1>
       <p className="mb-8 mt-1 text-muted">Brew Gundam Card Game decks, track your cards and log your shop battles.</p>
       {sent ? (

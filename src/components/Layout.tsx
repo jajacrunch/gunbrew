@@ -18,7 +18,7 @@ export function Layout() {
     <div className="mx-auto flex min-h-full max-w-5xl flex-col">
       <header className="sticky top-0 z-20 flex items-center justify-between border-b border-line bg-base/95 px-4 py-3 backdrop-blur">
         <Link to="/decks" className="flex items-center gap-2 font-display text-lg font-bold tracking-wider">
-          <img src="/favicon.svg" alt="" className="h-7 w-7" /> Gunbrew
+          <img src="/logo-96.png" alt="" className="h-8 w-8 rounded-lg" /> Gunbrew
         </Link>
         <nav className="flex items-center gap-1 text-sm">
           {store.mode === 'local' && <span className="chip" title="Saved in this browser only">Offline mode</span>}

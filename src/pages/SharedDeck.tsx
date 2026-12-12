@@ -23,7 +23,7 @@ export function SharedDeck() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-5">
-      <Link to="/decks" className="mb-4 inline-flex items-center gap-2 font-display font-bold"><img src="/favicon.svg" alt="" className="h-6 w-6" /> Gunbrew</Link>
+      <Link to="/decks" className="mb-4 inline-flex items-center gap-2 font-display font-bold"><img src="/logo-96.png" alt="" className="h-7 w-7 rounded-md" /> Gunbrew</Link>
       {error && <p className="text-bad">{error}</p>}
       {!data || !cards ? <p className="text-muted">Loading…</p> : !data.deck ? (
         <p className="panel p-6 text-center text-muted">This deck is private, or the link is wrong.</p>
