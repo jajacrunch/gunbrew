@@ -91,7 +91,7 @@ export function Builder() {
       )}
       {msg && <p className="text-sm text-ok" role="status">{msg}</p>}
 
-      <div className="sticky top-[57px] z-10 -mx-4 bg-base/95 px-4 py-2 backdrop-blur">
+      <div className="sticky z-10 -mx-4 bg-base/95 px-4 py-2 backdrop-blur" style={{ top: 'calc(57px + env(safe-area-inset-top))' }}>
         <div className="flex gap-1 rounded-lg bg-panel p-1" role="tablist">
           {TABS.map(([t, label]) => (
             <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
