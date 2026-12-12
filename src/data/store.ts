@@ -14,9 +14,11 @@ export interface Store {
   me(): Promise<Profile | null>
   needsUsername(): Promise<boolean>
   setUsername(name: string): Promise<void>
-  signIn(email: string): Promise<void>
+  signIn(username: string, password: string): Promise<void>
+  signUp(username: string, password: string): Promise<void>
+  updatePassword(password: string): Promise<void>
   signOut(): Promise<void>
-  onAuthChange(cb: () => void): () => void
+  onAuthChange(cb: (event: string) => void): () => void
 
   listDecks(ownerId?: string): Promise<Deck[]>
   getDeck(id: string): Promise<Deck | null>

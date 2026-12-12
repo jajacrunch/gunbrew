@@ -27,3 +27,18 @@ export function mapDeckodexCard(r: RawCard): Card {
     trait: r.trait && r.trait !== '-' ? r.trait : '',
   }
 }
+
+export interface CardSet { code: string; name: string; group: 'booster' | 'starter' | 'extra' | 'other'; count: number }
+interface RawSet { code: string; name: string; type: string; releaseDate?: string }
+
+// sets that have searchable cards, newest first within each group
+export function buildSetList(cards: Card[], raw: RawSet[]): CardSet[] {
+  const meta = new Map(raw.map(r => [r.code, r]))
+  const counts = new Map<string, number>()
+  for (const c of cards) if (c.type !== 'token' && c.type !== 'ex') counts.set(c.set, (counts.get(c.set) ?? 0) + 1)
+  const groupOf = (code: string, type?: string): CardSet['group'] =>
+    type === 'booster' || type === 'starter' || type === 'extra' ? type : /^GD\d/.test(code) ? 'booster' : /^ST\d/.test(code) ? 'starter' : 'other'
+  const named = (code: string) => meta.get(code)?.name ?? (/^(R|RP)$/.test(code) ? 'Resources' : code)
+  return [...counts].map(([code, count]) => ({ code, name: named(code), group: groupOf(code, meta.get(code)?.type), count }))
+    .sort((a, b) => ['booster', 'starter', 'extra', 'other'].indexOf(a.group) - ['booster', 'starter', 'extra', 'other'].indexOf(b.group) || b.code.localeCompare(a.code, undefined, { numeric: true }))
+}

@@ -24,3 +24,15 @@ describe('mapDeckodexCard', () => {
     expect([c.colour, c.cost, c.level, c.effect, c.ap]).toEqual([null, null, null, '', null])
   })
 })
+
+describe('buildSetList', () => {
+  it('groups, names and counts sets that have searchable cards', async () => {
+    const { buildSetList } = await import('./cardMap')
+    const card = (id: string, set: string, type = 'unit') => ({ id, name: id, colour: null, type, cost: 1, level: 1, set, imageUrl: '' }) as never
+    const list = buildSetList([card('a', 'GD01'), card('b', 'GD05'), card('c', 'GD05'), card('d', 'ST01'), card('e', 'R', 'resource'), card('t', 'T', 'token'), card('g', 'GD07')],
+      [{ code: 'GD01', name: 'Newtype Rising', type: 'booster' }, { code: 'GD05', name: 'Freedom Ascension', type: 'booster' }, { code: 'ST01', name: 'Heroic Beginnings', type: 'starter' }])
+    expect(list.map(s => [s.code, s.name, s.group, s.count])).toEqual([
+      ['GD07', 'GD07', 'booster', 1], ['GD05', 'Freedom Ascension', 'booster', 2], ['GD01', 'Newtype Rising', 'booster', 1],
+      ['ST01', 'Heroic Beginnings', 'starter', 1], ['R', 'Resources', 'other', 1]])
+  })
+})

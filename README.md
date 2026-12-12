@@ -18,7 +18,8 @@ scripts/test-db.sh # database security tests (needs a local Postgres; set PGHOST
 3. Authentication > URL configuration: set Site URL to your Netlify address.
 4. Project URL and publishable key live in `src/config.ts`. On Netlify (Environment variables) add only:
    - `SUPABASE_SERVICE_ROLE_KEY`: the Supabase secret key (keep it secret)
-5. Redeploy. Sign in and pick a username. Every account starts empty.
+5. In Supabase: Authentication > Sign In / Providers > Email: turn **Confirm email** off (accounts are username + password, no email is sent).
+6. Redeploy. Create an account with a username and password. Every account starts empty.
 
 ## Shipping updates
 

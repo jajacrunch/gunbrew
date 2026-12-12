@@ -19,6 +19,22 @@ function check<T>(res: Res<T>): T {
   return d
 }
 
+// Accounts are username-only: each gets a placeholder login address no mail is sent to.
+export const LOGIN_DOMAIN = 'players.gunbrew.netlify.app'
+export const USERNAME = /^[a-z0-9_]{3,20}$/
+export const cleanUsername = (u: string) => u.trim().toLowerCase()
+export const loginEmail = (u: string) => (u.includes('@') ? u.trim().toLowerCase() : `${cleanUsername(u)}@${LOGIN_DOMAIN}`)
+
+export function authMessage(raw: string): string {
+  const m = raw.toLowerCase()
+  if (m.includes('invalid login')) return 'Wrong username or password.'
+  if (m.includes('already registered') || m.includes('database error saving new user')) return 'That username is taken.'
+  if (m.includes('not confirmed') || m.includes('signups not allowed') || m.includes('email address') ) return 'Sign-up is switched off right now. Ask the person who runs Gunbrew.'
+  if (m.includes('at least') && m.includes('password')) return 'Password needs at least 6 characters.'
+  if (m.includes('rate limit') || m.includes('too many')) return 'Too many tries. Wait a minute and try again.'
+  return raw
+}
+
 export function createCloudStore(url: string, anonKey: string): Store {
   const sb: SupabaseClient = createClient(url, anonKey)
   const uid = async () => (await sb.auth.getSession()).data.session?.user.id ?? null
@@ -43,12 +59,30 @@ export function createCloudStore(url: string, anonKey: string): Store {
       const res = await sb.from('profiles').upsert({ id, username: name.trim().toLowerCase() })
       if (res.error) throw new Error(res.error.code === '23505' ? 'That username is taken' : 'Use 3–20 letters, numbers or _')
     },
-    async signIn(email) {
-      maybe(await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: window.location.origin } }))
+    async signIn(username, password) {
+      const { error } = await sb.auth.signInWithPassword({ email: loginEmail(username), password })
+      if (error) throw new Error(authMessage(error.message))
+    },
+    async signUp(username, password) {
+      const name = cleanUsername(username)
+      if (!USERNAME.test(name)) throw new Error('Usernames are 3–20 letters, numbers or _.')
+      if (maybe(await sb.from('profiles').select('id').eq('username', name).maybeSingle())) throw new Error('That username is taken.')
+      const { data, error } = await sb.auth.signUp({ email: loginEmail(name), password, options: { data: { username: name } } })
+      if (error) throw new Error(authMessage(error.message))
+      if (!data.session) throw new Error('Sign-up is switched off right now. Ask the person who runs Gunbrew.')
+      // profile is created by the database trigger; fall back for older setups
+      if (!maybe(await sb.from('profiles').select('id').eq('id', data.user!.id).maybeSingle())) {
+        const res = await sb.from('profiles').insert({ id: data.user!.id, username: name })
+        if (res.error) throw new Error(res.error.code === '23505' ? 'That username is taken.' : res.error.message)
+      }
+    },
+    async updatePassword(password) {
+      const { error } = await sb.auth.updateUser({ password })
+      if (error) throw new Error(authMessage(error.message))
     },
     async signOut() { await sb.auth.signOut() },
     onAuthChange(cb) {
-      const { data } = sb.auth.onAuthStateChange(() => cb())
+      const { data } = sb.auth.onAuthStateChange(event => cb(event))
       return () => data.subscription.unsubscribe()
     },
 

@@ -63,4 +63,11 @@ do $$ begin
   raise exception 'FAIL: user wrote meta';
 exception when insufficient_privilege then raise notice 'ok: users cannot write meta'; end $$;
 select pg_temp.check((select count(*) from meta_events) = 0, 'meta readable (empty)');
+reset role;
+insert into auth.users(id, email, raw_user_meta_data) values ('00000000-0000-0000-0000-0000000000ee', 'newbie@players.gunbrew.netlify.app', '{"username":"NewBie"}');
+select pg_temp.check((select username from profiles where id='00000000-0000-0000-0000-0000000000ee') = 'newbie', 'signup creates profile from username');
+do $$ begin
+  insert into auth.users(id, email, raw_user_meta_data) values ('00000000-0000-0000-0000-0000000000ef', 'x@players.gunbrew.netlify.app', '{"username":"newbie"}');
+  raise exception 'FAIL: duplicate username allowed';
+exception when unique_violation then raise notice 'ok: duplicate username rejected'; end $$;
 select 'ALL RLS TESTS PASSED';

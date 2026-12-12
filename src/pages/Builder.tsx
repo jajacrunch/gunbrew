@@ -8,6 +8,7 @@ import { Gauge } from '../components/Gauge'
 import { StatsPanel } from '../components/StatsPanel'
 import { ExportPanel } from '../components/ExportPanel'
 import { BuyPanel } from '../components/BuyPanel'
+import { SetPicker, useSetSelection } from '../components/SetPicker'
 import { DeckBanner } from '../components/DeckBanner'
 import { useCardSheet } from '../hooks/useCardSheet'
 import { ErrorNote } from '../components/Layout'
@@ -127,8 +128,9 @@ const TABS: [Tab, string][] = [['deck', 'Deck'], ['add', 'Add'], ['stats', 'Stat
 function CardSearch({ cards, entries, onAdd, onInfo }: { cards: Map<string, Card>; entries: DeckEntry[]; onInfo: (id: string) => void; onAdd: (cardId: string, zone: DeckEntry['zone'], delta: number) => void }) {
   const [f, setF] = useState<CardFilter>({ text: '', colours: [], type: '', cost: '' })
   const [limit, setLimit] = useState(48)
+  const [sets, setSets] = useSetSelection()
   const all = useMemo(() => [...cards.values()], [cards])
-  const results = useMemo(() => filterCards(all, f), [all, f])
+  const results = useMemo(() => filterCards(all, { ...f, sets }), [all, f, sets])
   const inDeck = (id: string) => entries.filter(e => e.cardId === id).reduce((n, e) => n + e.qty, 0)
   const toggle = (c: string) => setF(p => ({ ...p, colours: p.colours.includes(c) ? p.colours.filter(x => x !== c) : [...p.colours, c] }))
 
@@ -147,6 +149,7 @@ function CardSearch({ cards, entries, onAdd, onInfo }: { cards: Map<string, Card
           <option value="">Any cost</option>
           {['0', '1', '2', '3', '4', '5', '6', '7'].map(c => <option key={c} value={c}>Cost {c === '7' ? '7+' : c}</option>)}
         </select>
+        <SetPicker selected={sets} onChange={s => { setSets(s); setLimit(48) }} />
       </div>
       <p className="text-xs text-muted">{results.length} cards. Tap a card to add it, or its number for details.</p>
       <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-7">

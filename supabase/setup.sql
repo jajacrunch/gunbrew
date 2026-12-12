@@ -1,5 +1,5 @@
 -- Gunbrew full database setup: paste this whole file into Supabase SQL Editor and Run once.
--- (Same as supabase/migrations/0001 + 0002 combined.)
+-- (Same as supabase/migrations/0001 + 0002 + 0003 combined.)
 
 -- Gundam deck manager schema. Deck entries are stored as jsonb [{cardId, qty, zone}].
 
@@ -116,3 +116,17 @@ grant all on all tables in schema public to service_role;
 
 -- Price a player paid or expects to pay per copy, in yen
 alter table public.collection add column price_yen int check (price_yen is null or price_yen >= 0);
+
+-- Username-only accounts: create the profile in the same step as the login
+create or replace function public.handle_new_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.raw_user_meta_data ? 'username' then
+    insert into public.profiles (id, username) values (new.id, lower(new.raw_user_meta_data->>'username'));
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created after insert on auth.users
+  for each row execute function public.handle_new_user();

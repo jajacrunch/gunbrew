@@ -30,3 +30,12 @@ describe('deckEdit', () => {
     expect(coverCard([{ cardId: 'A', qty: 4, zone: 'main' }, { cardId: 'B', qty: 1, zone: 'main' }, { cardId: 'P', qty: 1, zone: 'main' }], cards)).toBe('B')
   })
 })
+
+describe('set filter', () => {
+  it('shows only cards from the chosen sets; none chosen = all', () => {
+    const all = [c('GD01-001', { set: 'GD01' }), c('GD05-017', { set: 'GD05' }), c('ST01-001', { set: 'ST01' })]
+    const f = { text: '', colours: [], type: '', cost: '' }
+    expect(filterCards(all, { ...f, sets: ['GD05', 'ST01'] }).map(x => x.id)).toEqual(['GD05-017', 'ST01-001'])
+    expect(filterCards(all, { ...f, sets: [] })).toHaveLength(3)
+  })
+})

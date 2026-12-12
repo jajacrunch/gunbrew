@@ -26,7 +26,7 @@ export function coverCard(entries: DeckEntry[], cards: Map<string, Card>): strin
   return units[0]?.cardId ?? entries[0]?.cardId ?? null
 }
 
-export interface CardFilter { text: string; colours: string[]; type: string; cost: string }
+export interface CardFilter { text: string; colours: string[]; type: string; cost: string; sets?: string[] }
 export function filterCards(all: Card[], f: CardFilter): Card[] {
   const t = f.text.trim().toLowerCase()
   return all.filter(c =>
@@ -34,5 +34,6 @@ export function filterCards(all: Card[], f: CardFilter): Card[] {
     (!t || c.id.toLowerCase().includes(t) || c.name.toLowerCase().includes(t)) &&
     (f.colours.length === 0 || (c.colour && f.colours.includes(c.colour))) &&
     (!f.type || c.type === f.type) &&
+    (!f.sets?.length || f.sets.includes(c.set)) &&
     (!f.cost || (f.cost === '7' ? (c.cost ?? 0) >= 7 : c.cost === Number(f.cost))))
 }

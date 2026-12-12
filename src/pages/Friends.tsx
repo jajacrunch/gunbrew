@@ -46,7 +46,10 @@ export function Friends({ me }: { me: Profile }) {
   return (
     <>
       <PageTitle>Friends</PageTitle>
-      <p className="mb-3 text-sm text-muted">You're <b className="text-ink">{me.username}</b>. When you follow each other you become friends and can see each other's Friends decks.</p>
+      <div className="mb-3 flex items-start justify-between gap-3">
+        <p className="text-sm text-muted">You're <b className="text-ink">{me.username}</b>. When you follow each other you become friends and can see each other's Friends decks.</p>
+        <button className="btn-ghost shrink-0 text-xs" onClick={() => { if (confirm('Sign out of Gunbrew on this device?')) store.signOut() }}>Sign out</button>
+      </div>
       <form onSubmit={follow} className="mb-2 flex gap-2">
         <input value={name} onChange={e => setName(e.target.value)} placeholder="Username" className="min-w-0 flex-1" aria-label="Username to follow" required />
         <button className="btn-primary">Follow</button>

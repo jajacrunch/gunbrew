@@ -22,7 +22,7 @@ export default function App() {
       setMe(p)
     }
     refresh()
-    return store.onAuthChange(refresh)
+    return store.onAuthChange(() => refresh())
   }, [])
 
   if (me === undefined) return <div className="grid h-full place-items-center text-muted">Loading…</div>
