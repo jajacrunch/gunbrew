@@ -64,7 +64,7 @@ function TopDecks() {
 }
 
 export function Meta() {
-  const { data: events, error, reload } = useLoad(() => store.listMeta())
+  const { data: events, error } = useLoad(() => store.listMeta())
   const [colours, setColours] = useState<Colour[]>([])
   const [type, setType] = useState('')
   const types = useMemo(() => [...new Set((events ?? []).map(ev => eventTypeFromName(ev.name)))], [events])
@@ -77,14 +77,12 @@ export function Meta() {
     <>
       <PageTitle>Meta</PageTitle>
       <TopDecks />
-      <h2 className="mb-1 text-lg font-semibold">Japan tournament results</h2>
-      <p className="mb-3 text-xs text-muted">Top 8 decklists from BANDAI TCG+ events, checked every night.</p>
+      {/* filled in automatically each night; hidden until there's something to show */}
       <ErrorNote error={error} />
-      {store.mode === 'local' ? (
-        <p className="py-6 text-sm text-muted">These show up once you're signed in to the online version.</p>
-      ) : (
+      {store.mode !== 'local' && (events?.length ?? 0) > 0 && (
         <>
-          <ImportEvent onDone={reload} />
+          <h2 className="mb-1 text-lg font-semibold">Japan tournament results</h2>
+          <p className="mb-3 text-xs text-muted">Top 8 decklists from BANDAI TCG+ events, added every night.</p>
           {summary.length > 0 && (
             <div className="mb-5">
               <p className="mb-2 text-xs text-muted">Most played colours in these results</p>
@@ -112,7 +110,7 @@ export function Meta() {
               ))}
             </div>
           )}
-          {events && shown.length === 0 && <p className="py-6 text-sm text-muted">{events.length ? 'No decks match those filters.' : 'No results yet. Paste a BANDAI TCG+ results link above to add one.'}</p>}
+          {events && shown.length === 0 && <p className="py-6 text-sm text-muted">No decks match those filters.</p>}
           <div className="flex flex-col gap-4">
             {shown.map(ev => (
               <section key={ev.id} className="border-t border-line pt-3">
@@ -135,27 +133,6 @@ export function Meta() {
         </>
       )}
     </>
-  )
-}
-
-function ImportEvent({ onDone }: { onDone: () => void }) {
-  const [url, setUrl] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault(); setBusy(true); setMsg(null)
-    try { setMsg({ ok: true, text: await store.importEvent(url) }); setUrl(''); onDone() }
-    catch (err) { setMsg({ ok: false, text: (err as Error).message }) }
-    setBusy(false)
-  }
-  return (
-    <form onSubmit={submit} className="mb-4 flex flex-col gap-2">
-      <div className="flex gap-2">
-        <input type="url" value={url} onChange={e => setUrl(e.target.value)} placeholder="Paste a BANDAI TCG+ results link" className="min-w-0 flex-1" aria-label="BANDAI TCG+ results link" required />
-        <button className="btn-ghost" disabled={busy}>{busy ? 'Importing…' : 'Import'}</button>
-      </div>
-      {msg && <p className={`text-sm ${msg.ok ? 'text-ok' : 'text-bad'}`} role="status">{msg.text}</p>}
-    </form>
   )
 }
 

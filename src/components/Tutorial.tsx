@@ -44,7 +44,7 @@ export const STEPS: Step[] = [
     'When an order arrives, tap Mark arrived.'] },
   { title: 'Meta', icon: 'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z', lines: [
     'Top decks right now ranks what is winning, by tier and share of top 8s.',
-    'Japan tournament results show full top 8 lists from BANDAI TCG+.',
+    'Full top 8 lists from Japan tournaments on BANDAI TCG+ show up below the rankings when there are new ones.',
     'Save any list to Want to build and see which cards you are missing.'] },
   { title: 'Battle log', icon: 'M5 4h14v16H5zM9 9h6M9 13h6M9 17h3', lines: [
     'Log each round with Win, Loss or Draw, and pick the event: Shop Battle, NTC, BCF and more.',

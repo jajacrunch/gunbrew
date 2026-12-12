@@ -23,10 +23,11 @@
       #splash { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; background: #141a2e; transition: opacity .35s ease; font-family: "Chakra Petch", system-ui, sans-serif; }
       #splash.out { opacity: 0; pointer-events: none; }
       .sp-stage { position: relative; width: 220px; height: 330px; }
-      .sp-mug { position: absolute; left: 10px; bottom: 0; width: 200px; z-index: 2; }
-      .sp-saber { position: absolute; z-index: 1; left: 96px; bottom: 130px; width: 17px; transform-origin: 50% 100%; animation: stir 1.6s ease-in-out infinite; }
+      .sp-mug, .sp-front { position: absolute; left: 10px; bottom: 0; width: 200px; z-index: 1; }
+      .sp-front { z-index: 3; }
+      .sp-saber { position: absolute; z-index: 2; left: 84px; bottom: 120px; width: 17px; transform-origin: 50% 100%; animation: stir 1.6s ease-in-out infinite; -webkit-mask-image: linear-gradient(to top, transparent 0, #000 16px); mask-image: linear-gradient(to top, transparent 0, #000 16px); }
       .sp-vfin { position: absolute; z-index: 3; left: 35px; top: 0; width: 150px; animation: float 2.6s ease-in-out infinite; filter: drop-shadow(0 0 10px rgba(242,194,48,.55)); }
-      .sp-steam { position: absolute; z-index: 2; left: 40px; top: 86px; width: 140px; height: 110px; overflow: visible; filter: blur(1.2px); }
+      .sp-steam { position: absolute; z-index: 4; left: 40px; top: 86px; width: 140px; height: 110px; overflow: visible; filter: blur(1.2px); }
       .sp-steam path { fill: none; stroke: #fff6e8; stroke-width: 8; stroke-linecap: round; opacity: 0; animation: rise 2.4s ease-in-out infinite; }
       .sp-steam path:nth-child(2) { animation-delay: .8s; }
       .sp-steam path:nth-child(3) { animation-delay: 1.6s; }
@@ -54,6 +55,7 @@
         </svg>
         <img class="sp-saber" src="/splash/saber.webp" alt="" />
         <img class="sp-mug" src="/splash/mug.webp" alt="" />
+        <img class="sp-front" src="/splash/mug-front.webp" alt="" />
       </div>
       <p class="sp-text">Loading your decks<span>.</span><span>.</span><span>.</span></p>
     </div>
