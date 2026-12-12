@@ -9,7 +9,6 @@ import { ErrorNote, PageTitle } from '../components/Layout'
 import { deckColours, validateDeck, zoneCount } from '../lib/rules'
 import { coverCard } from '../lib/deckEdit'
 import { parseDeckInput } from '../lib/exportFormats'
-import { markDeckOwned } from '../lib/ownDeck'
 import type { Deck } from '../lib/types'
 
 export const VIS_LABEL = { public: 'Public', friends: 'Friends', private: 'Only me' } as const
@@ -61,14 +60,12 @@ function ImportBox() {
   const nav = useNavigate()
   const [name, setName] = useState('')
   const [text, setText] = useState('')
-  const [own, setOwn] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const parsed = parseDeckInput(text)
   const entries = parsed.entries
   const submit = async () => {
     try {
       const d = await store.saveDeck({ name: name.trim() || parsed.name || 'Imported deck', visibility: 'friends', entries })
-      if (own) await markDeckOwned(entries)
       nav(`/builder/${d.id}`)
     } catch (e) { setError((e as Error).message) }
   }
@@ -78,7 +75,6 @@ function ImportBox() {
       <input placeholder="Deck name" value={name} onChange={e => setName(e.target.value)} aria-label="Deck name" />
       <textarea rows={6} value={text} onChange={e => setText(e.target.value)} aria-label="Deck list"
         placeholder={'Paste a list from ExBurst, Limitless, Egman, DeckPlanet or a Gunbrew backup.\n4 x GD05-017\n3 GD05-019'} className="font-mono text-sm" />
-      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={own} onChange={e => setOwn(e.target.checked)} className="h-5 w-5 accent-[var(--color-fin)]" /> I own these cards (add them to my collection)</label>
       <div className="flex items-center justify-between">
         <span className="text-sm text-muted">{entries.reduce((n, e) => n + e.qty, 0)} cards found</span>
         <button className="btn-primary" disabled={!entries.length} onClick={submit}>Create deck</button>

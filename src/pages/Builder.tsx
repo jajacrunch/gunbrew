@@ -52,9 +52,8 @@ export function Builder() {
     window.history.replaceState(window.history.state, '', `/builder/${d.id}`)
   })
 
-  const loadOwned = () => store.getCollection().then(c => setOwned(new Map(Object.entries(c).map(([k, v]) => [k, v.owned])))).catch(() => {})
   useEffect(() => {
-    loadOwned()
+    store.getCollection().then(c => setOwned(new Map(Object.entries(c).map(([k, v]) => [k, v.owned])))).catch(() => {})
     if (isNew) return
     store.getDeck(routeId!).then(d => {
       if (!d) { setError('Deck not found'); setLastDeck(null); return }
@@ -136,10 +135,10 @@ export function Builder() {
           ? <DeckGrid entries={entries} cards={cards} missing={missing} onCardTap={sheet.open} onChange={(e, d) => edit(changeQty(entries, e.cardId, e.zone, d))} />
           : <p className="py-10 text-center text-muted">Empty deck. Open <b className="text-ink">Add</b> to search by name, number, colour or type.</p>
       )}
-      {tab === 'add' && <ImportBox entries={entries} onApply={(next, m) => { edit(next); setMsg(m) }} onCollectionChange={loadOwned} />}
+      {tab === 'add' && <ImportBox entries={entries} onApply={(next, m) => { edit(next); setMsg(m) }} />}
       {tab === 'add' && <CardSearch cards={cards} entries={entries} onInfo={sheet.open} onAdd={(cid, z, d) => edit(changeQty(entries, cid, z, d))} onSet={(cid, z, n) => edit(setQty(entries, cid, z, n))} />}
       {tab === 'stats' && <StatsPanel entries={entries} cards={cards} />}
-      {tab === 'buy' && (entries.length ? <BuyPanel deckName={name} entries={entries} cards={cards} onCardTap={sheet.open} onCollectionChange={loadOwned} /> : <p className="py-10 text-center text-muted">Add cards to see what you need to buy.</p>)}
+      {tab === 'buy' && (entries.length ? <BuyPanel deckName={name} entries={entries} cards={cards} onCardTap={sheet.open} /> : <p className="py-10 text-center text-muted">Add cards to see what you need to buy.</p>)}
       {tab === 'export' && (entries.length
         ? <ExportPanel name={name} entries={entries} cards={cards} shareLink={slug && visibility === 'public' ? `${location.origin}/d/${slug}` : null} />
         : <p className="py-10 text-center text-muted">Add cards before exporting.</p>)}
