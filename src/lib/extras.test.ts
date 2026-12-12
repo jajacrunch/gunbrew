@@ -8,18 +8,22 @@ describe('yuyuteiSearchUrl', () => {
 })
 
 describe('toBuyList', () => {
+  it('two built decks need two sets; a Want to build deck on top needs a third', () => {
+    const d = [{ cardId: 'N', qty: 4, zone: 'main' as const }]
+    expect(toBuyList([d, d], [d], { N: { owned: 9, ordered: 0 } })).toEqual([{ cardId: 'N', need: 12, owned: 9, ordered: 0, toBuy: 3 }])
+  })
   const d1: DeckEntry[] = [{ cardId: 'A', qty: 4, zone: 'main' }, { cardId: 'B', qty: 2, zone: 'main' }]
   const d2: DeckEntry[] = [{ cardId: 'A', qty: 3, zone: 'main' }, { cardId: 'C', qty: 1, zone: 'main' }, { cardId: 'R', qty: 10, zone: 'resource' }]
   it('takes max needed across decks (not summed), minus owned and ordered, main deck only', () => {
     const col = { A: { owned: 1, ordered: 1 }, C: { owned: 1, ordered: 0 } }
-    expect(toBuyList([d1, d2], col)).toEqual([
+    expect(toBuyList([], [d1, d2], col)).toEqual([
       { cardId: 'A', need: 4, owned: 1, ordered: 1, toBuy: 2 },
       { cardId: 'B', need: 2, owned: 0, ordered: 0, toBuy: 2 },
     ])
   })
   it('lists cards that are only ordered with toBuy 0 when includeOrdered', () => {
     const col = { A: { owned: 1, ordered: 3 }, B: { owned: 2, ordered: 0 } }
-    expect(toBuyList([d1], col, { includeOrdered: true })).toEqual([{ cardId: 'A', need: 4, owned: 1, ordered: 3, toBuy: 0 }])
+    expect(toBuyList([], [d1], col, { includeOrdered: true })).toEqual([{ cardId: 'A', need: 4, owned: 1, ordered: 3, toBuy: 0 }])
   })
 })
 

@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { NavLink, Outlet, Link } from 'react-router-dom'
 import { store } from '../data'
 
@@ -21,7 +22,8 @@ export function Layout() {
         </Link>
         <nav className="flex items-center gap-1 text-sm">
           {store.mode === 'local' && <span className="chip" title="Saved in this browser only">Offline mode</span>}
-          <NavLink to="/friends" className={({ isActive }) => `btn ${isActive ? 'text-fin' : 'text-muted'}`}>Friends</NavLink>
+          {store.mode === 'cloud' && <NavLink to="/friends" className={({ isActive }) => `btn ${isActive ? 'text-fin' : 'text-muted'}`}>Friends</NavLink>}
+          <Avatar />
         </nav>
       </header>
       <main className="flex-1 px-4 pt-4" style={{ paddingBottom: 'calc(6rem + max(env(safe-area-inset-bottom), var(--overlay-bottom, 0px)))' }}>
@@ -40,6 +42,17 @@ export function Layout() {
         </ul>
       </nav>
     </div>
+  )
+}
+
+function Avatar() {
+  const [name, setName] = useState('')
+  useEffect(() => { store.me().then(p => setName(p?.username ?? '')).catch(() => {}) }, [])
+  return (
+    <NavLink to="/profile" aria-label="Your profile"
+      className={({ isActive }) => `ml-1 grid h-9 w-9 place-items-center rounded-full font-display text-base font-bold uppercase ${isActive ? 'bg-fin text-fin-ink' : 'bg-raised text-ink'}`}>
+      {store.mode === 'cloud' ? (name || '?')[0] : 'Me'.slice(0, 1)}
+    </NavLink>
   )
 }
 

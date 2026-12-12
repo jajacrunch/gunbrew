@@ -14,10 +14,49 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link rel="preload" as="image" href="/splash/mug.webp" />
+    <link rel="preload" as="image" href="/splash/saber.webp" />
+    <link rel="preload" as="image" href="/splash/vfin.webp" />
+    <style>
+      /* loading screen: shown before the app's code loads */
+      html, body { background: #141a2e; margin: 0; }
+      #splash { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; background: #141a2e; transition: opacity .35s ease; font-family: "Chakra Petch", system-ui, sans-serif; }
+      #splash.out { opacity: 0; pointer-events: none; }
+      .sp-stage { position: relative; width: 220px; height: 330px; }
+      .sp-mug { position: absolute; left: 10px; bottom: 0; width: 200px; z-index: 2; }
+      .sp-saber { position: absolute; z-index: 1; left: 96px; bottom: 130px; width: 17px; transform-origin: 50% 100%; animation: stir 1.6s ease-in-out infinite; }
+      .sp-vfin { position: absolute; z-index: 3; left: 35px; top: 0; width: 150px; animation: float 2.6s ease-in-out infinite; filter: drop-shadow(0 0 10px rgba(242,194,48,.55)); }
+      .sp-steam { position: absolute; z-index: 2; left: 40px; top: 86px; width: 140px; height: 110px; overflow: visible; filter: blur(1.2px); }
+      .sp-steam path { fill: none; stroke: #fff6e8; stroke-width: 8; stroke-linecap: round; opacity: 0; animation: rise 2.4s ease-in-out infinite; }
+      .sp-steam path:nth-child(2) { animation-delay: .8s; }
+      .sp-steam path:nth-child(3) { animation-delay: 1.6s; }
+      .sp-text { margin: 0; color: #8d97b5; font-size: 17px; letter-spacing: .04em; }
+      .sp-text span { animation: dot 1.4s infinite; opacity: 0; }
+      .sp-text span:nth-child(2) { animation-delay: .2s; }
+      .sp-text span:nth-child(3) { animation-delay: .4s; }
+      @keyframes stir { 0% { transform: translateX(-16px) rotate(10deg); } 50% { transform: translateX(12px) rotate(32deg); } 100% { transform: translateX(-16px) rotate(10deg); } }
+      @keyframes float { 0%, 100% { transform: translateY(0); filter: drop-shadow(0 0 6px rgba(242,194,48,.4)); } 50% { transform: translateY(-6px); filter: drop-shadow(0 0 16px rgba(242,194,48,.8)); } }
+      @keyframes rise { 0% { opacity: 0; transform: translateY(30px) scaleX(.85); } 35% { opacity: .85; } 100% { opacity: 0; transform: translateY(-24px) scaleX(1.15); } }
+      @keyframes dot { 0%, 20% { opacity: 0; } 40%, 100% { opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) { #splash * { animation: none !important; } .sp-steam path { opacity: .4; } .sp-text span { opacity: 1; } }
+    </style>
     <title>Gunbrew</title>
     <meta name="description" content="Brew Gundam Card Game decks, track your cards and log your shop battles." />
   </head>
   <body>
+    <div id="splash" role="status" aria-label="Loading your decks">
+      <div class="sp-stage" aria-hidden="true">
+        <img class="sp-vfin" src="/splash/vfin.webp" alt="" />
+        <svg class="sp-steam" viewBox="0 0 140 110">
+          <path d="M38 105 C 26 85, 50 70, 38 50 S 48 22, 40 8" />
+          <path d="M70 105 C 58 85, 82 70, 70 50 S 80 20, 72 5" />
+          <path d="M104 105 C 92 85, 116 70, 104 50 S 114 22, 106 8" />
+        </svg>
+        <img class="sp-saber" src="/splash/saber.webp" alt="" />
+        <img class="sp-mug" src="/splash/mug.webp" alt="" />
+      </div>
+      <p class="sp-text">Loading your decks<span>.</span><span>.</span><span>.</span></p>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

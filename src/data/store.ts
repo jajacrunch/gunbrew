@@ -1,7 +1,7 @@
 import type { Colour, Deck, DeckEntry, DeckStatus, DeckVersionData, Visibility } from '../lib/types'
 import type { CollectionItem } from '../lib/extras'
 
-export interface Profile { id: string; username: string }
+export interface Profile { id: string; username: string; createdAt?: string }
 export type Result = 'W' | 'L' | 'D'
 export interface Battle { id: string; deckId: string | null; deckName: string; deckVersion?: string | null; eventType: string; opponentColours: Colour[]; opponentNote: string; result: Result; playedOn: string }
 export interface MetaDeck { id: string; rank: number; player: string; colours: Colour[]; entries: DeckEntry[] }

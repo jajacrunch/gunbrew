@@ -7,7 +7,7 @@ const safeTop = { paddingTop: 'calc(3rem + env(safe-area-inset-top))' }
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mx-auto flex min-h-full max-w-sm flex-col justify-center px-6 py-12" style={safeTop}>
+    <div className="mx-auto flex min-h-full max-w-sm flex-col justify-center px-6 py-12" style={{ ...safeTop, paddingBottom: 'calc(3rem + max(env(safe-area-inset-bottom), var(--overlay-bottom, 0px)))' }}>
       <img src="/logo-96.png" alt="" className="mb-5 h-16 w-16 rounded-2xl" />
       <h1 className="text-3xl font-bold">Gunbrew</h1>
       <p className="mb-8 mt-1 text-muted">Brew Gundam Card Game decks, track your cards and log your shop battles.</p>

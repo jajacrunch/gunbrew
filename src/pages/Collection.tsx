@@ -48,9 +48,10 @@ export function Collection() {
     try { await store.setCollection(cardId, item) } catch (e) { setError((e as Error).message); col.reload() }
   }
 
-  const deckLists = useMemo(() => (decks.data ?? []).map(d => d.entries), [decks.data])
+  const built = useMemo(() => (decks.data ?? []).filter(d => d.status === 'built').map(d => d.entries), [decks.data])
+  const wish = useMemo(() => (decks.data ?? []).filter(d => d.status === 'wishlist').map(d => d.entries), [decks.data])
   const c = col.data ?? {}
-  const toBuy = useMemo(() => toBuyList(deckLists, c), [deckLists, c])
+  const toBuy = useMemo(() => toBuyList(built, wish, c), [built, wish, c])
   const onTheWay = useMemo(() => Object.entries(c).filter(([, v]) => v.ordered > 0), [c])
   const totalToBuy = toBuy.reduce((n, r) => n + r.toBuy, 0)
   const found = useMemo(() => {
@@ -68,8 +69,8 @@ export function Collection() {
 
       <section className="mb-6">
         <h2 className="mb-1 text-lg font-semibold">To buy <span className="font-display text-fin">{totalToBuy}</span></h2>
-        <p className="mb-3 text-sm text-muted">Cards your decks need that you don't own or haven't ordered yet.</p>
-        {toBuy.length === 0 ? <p className="py-6 text-sm text-muted">You have every card your decks need.</p> : (
+        <p className="mb-3 text-sm text-muted">Cards your decks still need: Want to build decks, and cards marked missing in My decks.</p>
+        {toBuy.length === 0 ? <p className="py-6 text-sm text-muted">Nothing to buy. Want to build decks and missing cards show up here.</p> : (
           <ul className="grid divide-y divide-line border-y border-line sm:grid-cols-2 sm:gap-x-6 sm:divide-y-0">
             {toBuy.map(r => (
               <Row key={r.cardId} cardId={r.cardId} card={cards.get(r.cardId)} item={{ owned: r.owned, ordered: r.ordered }} need={r.need}

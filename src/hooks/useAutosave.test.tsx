@@ -2,17 +2,20 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { renderHook, act } from '@testing-library/react'
 
 const saved: { id?: string; name: string; entries: unknown[] }[] = []
+const col: Record<string, { owned: number; ordered: number }> = {}
 vi.mock('../data', () => ({
   store: {
+    getCollection: vi.fn(async () => ({ ...col })),
+    setCollection: vi.fn(async (id: string, item: { owned: number; ordered: number }) => { col[id] = item }),
     saveDeck: vi.fn(async (d: { id?: string; name: string; entries: unknown[] }) => {
       saved.push(d)
-      return { ...d, id: d.id ?? 'new1', shareSlug: 's', ownerId: 'me', visibility: 'friends', updatedAt: '' }
+      return { status: 'built', ...d, id: d.id ?? 'new1', shareSlug: 's', ownerId: 'me', visibility: 'friends', updatedAt: '' }
     }),
   },
 }))
 import { useAutosave, getLastDeck } from './useAutosave'
 
-beforeEach(() => { saved.length = 0; vi.useFakeTimers(); localStorage.clear() })
+beforeEach(() => { saved.length = 0; for (const k of Object.keys(col)) delete col[k]; vi.useFakeTimers(); localStorage.clear() })
 
 describe('useAutosave', () => {
   it('creates a new deck once, then updates it; remembers it as the last deck', async () => {

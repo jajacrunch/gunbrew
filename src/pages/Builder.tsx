@@ -10,6 +10,8 @@ import { StatsPanel } from '../components/StatsPanel'
 import { ExportPanel } from '../components/ExportPanel'
 import { VersionsPanel } from '../components/VersionsPanel'
 import { moveZone } from '../lib/versions'
+import { missingFor, ownAdded, spareView, takenBy, withOwnedDelta } from '../lib/ownership'
+import type { CollectionItem } from '../lib/extras'
 import { BuyPanel } from '../components/BuyPanel'
 import { ImportBox } from '../components/ImportBox'
 import { SetPicker, useSetSelection } from '../components/SetPicker'
@@ -18,8 +20,7 @@ import { useCardSheet } from '../hooks/useCardSheet'
 import { ErrorNote } from '../components/Layout'
 import { validateDeck, zoneCount } from '../lib/rules'
 import { changeQty, coverCard, filterCards, setQty, traitsOf, zoneFor, type CardFilter } from '../lib/deckEdit'
-import { missingCards } from '../lib/stats'
-import { CARD_TYPES, COLOURS, type Card, type DeckEntry, type DeckStatus, type DeckVersionData, type Visibility } from '../lib/types'
+import { CARD_TYPES, COLOURS, type Card, type Deck, type DeckEntry, type DeckStatus, type DeckVersionData, type Visibility } from '../lib/types'
 import { VIS_LABEL } from './Decks'
 
 type Tab = 'deck' | 'add' | 'stats' | 'buy' | 'more'
@@ -37,7 +38,10 @@ export function Builder() {
   const [slug, setSlug] = useState<string | null>(null)
   const [notes, setNotes] = useState('')
   const [versions, setVersions] = useState<DeckVersionData[]>([])
-  const [owned, setOwned] = useState<Map<string, number>>(new Map())
+  const [col, setCol] = useState<Record<string, CollectionItem>>({})
+  const [allDecks, setAllDecks] = useState<Deck[]>([])
+  const colRef = useRef(col)
+  const [ownRev, setOwnRev] = useState(0)
   const [tab, setTab] = useState<Tab>(isNew ? 'add' : 'deck')
   const [msg, setMsg] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -47,7 +51,10 @@ export function Builder() {
     window.history.replaceState(window.history.state, '', `/decks/${d.id}`)
   })
 
-  const loadOwned = () => store.getCollection().then(c => setOwned(new Map(Object.entries(c).map(([k, v]) => [k, v.owned])))).catch(() => {})
+  const loadOwned = () => {
+    store.getCollection().then(c => { colRef.current = c; setCol(c) }).catch(() => {})
+    store.listDecks().then(setAllDecks).catch(() => {})
+  }
   useEffect(() => {
     loadOwned()
     if (isNew) return
@@ -69,16 +76,43 @@ export function Builder() {
     setMsg(null)
     auto.change(next)
   }
-  const edit = (next: DeckEntry[]) => update({ entries: next })
+  // copies your other My decks hold are taken; this deck only gets the spares
+  const taken = useMemo(() => takenBy(allDecks, auto.deckId() ?? routeId), [allDecks, routeId]) // eslint-disable-line react-hooks/exhaustive-deps
+  const spare = useMemo(() => new Map(Object.entries(spareView(col, taken)).map(([k, v]) => [k, v.owned])), [col, taken])
+  const writes = useRef(Promise.resolve())
+  const changeOwned = (deltas: Map<string, number>) => {
+    const updates = withOwnedDelta(colRef.current, deltas)
+    if (!Object.keys(updates).length) return
+    colRef.current = { ...colRef.current, ...updates }
+    setCol(colRef.current)
+    setOwnRev(n => n + 1)
+    writes.current = writes.current.then(async () => { for (const [id, item] of Object.entries(updates)) await store.setCollection(id, item) })
+      .catch(e => { setError((e as Error).message); loadOwned() })
+  }
+  const edit = (next: DeckEntry[]) => {
+    // cards you add to a deck you have are cards you own
+    if (status === 'built') changeOwned(ownAdded(entries, next, spare))
+    update({ entries: next })
+  }
+  const markBuilt = () => { changeOwned(missingFor(entries, spare)); update({ status: 'built' }) }
   // stable handlers so the card grid only re-renders the tile that changed
   const latest = useRef({ entries, edit })
   latest.current = { entries, edit }
   const onAdd = useCallback((cid: string, z: DeckEntry['zone'], d: number) => latest.current.edit(changeQty(latest.current.entries, cid, z, d)), [])
   const onSet = useCallback((cid: string, z: DeckEntry['zone'], n: number) => latest.current.edit(setQty(latest.current.entries, cid, z, n)), [])
   const issues = useMemo(() => (cards ? validateDeck(entries, cards) : []), [entries, cards])
-  const missing = useMemo(() => Object.fromEntries(missingCards(entries.filter(e => e.zone === 'main'), owned).map(e => [e.cardId, e.qty])), [entries, owned])
+  const missing = useMemo(() => Object.fromEntries(missingFor(entries, spare)), [entries, spare])
   const missingTotal = Object.values(missing).reduce((a, b) => a + b, 0)
-  const sheet = useCardSheet(cards, { entries, set: edit })
+  const tabs = TABS.filter(([t]) => t !== 'buy' || status === 'wishlist' || missingTotal > 0)
+  const sheet = useCardSheet(cards, { entries, set: edit }, (id, qty) => {
+    if (!qty) return null
+    const have = Math.min(spare.get(id) ?? 0, qty)
+    return <>
+      <p className="w-full text-sm text-muted">{have >= qty ? `You have all ${qty} for this deck.` : `You have ${have} of ${qty} for this deck.`}{taken.get(id) ? ` ${taken.get(id)} more are in your other decks.` : ''}</p>
+      {have < qty && <button className="btn-primary" onClick={() => changeOwned(new Map([[id, qty - have]]))}>I have {qty - have === 1 ? 'it' : `all ${qty}`}</button>}
+      {have > 0 && <button className="btn-ghost" onClick={() => changeOwned(new Map([[id, -1]]))}>I'm missing one</button>}
+    </>
+  })
 
   const remove = async () => {
     const id = auto.deckId()
@@ -104,7 +138,7 @@ export function Builder() {
       </button>
       <span className="ml-auto pr-2 text-sm text-muted" role="status">{statusText}</span>
     </header>
-    <div className="flex flex-col gap-4 px-4 pb-10 pt-4">
+    <div className="flex flex-col gap-4 px-4 pt-4" style={{ paddingBottom: 'calc(2.5rem + max(env(safe-area-inset-bottom), var(--overlay-bottom, 0px)))' }}>
       <DeckBanner card={cover ? cards.get(cover) : undefined} className="h-32 sm:h-40">
         <label className="group flex items-center gap-2 rounded-lg border border-dashed border-ink/35 bg-base/40 px-2.5 py-1.5 focus-within:border-solid focus-within:border-fin">
           <input value={name} onChange={e => update({ name: e.target.value })} onFocus={e => { if (name === 'New deck') e.currentTarget.select() }}
@@ -114,8 +148,20 @@ export function Builder() {
           </svg>
         </label>
       </DeckBanner>
+      {status === 'wishlist' && entries.some(e => e.zone === 'main') && (
+        <div className="flex items-center justify-between gap-3 rounded-xl bg-panel px-3 py-2.5">
+          <p className="text-sm text-muted">{missingTotal ? <>Missing <b className="text-ink">{missingTotal}</b> cards. Finished it?</> : 'You have every card. Finished it?'}</p>
+          <button className="btn-primary shrink-0" onClick={() => { markBuilt(); if (tab === 'buy') setTab('deck'); setMsg('Moved to My decks. Its cards now count as owned.') }}>I built this deck</button>
+        </div>
+      )}
+      {status === 'built' && missingTotal > 0 && (
+        <div className="flex items-center justify-between gap-3 rounded-xl bg-panel px-3 py-2.5">
+          <p className="text-sm text-muted">Missing <b className="text-ink">{missingTotal}</b> card{missingTotal === 1 ? '' : 's'}. They're in the Buy tab.</p>
+          <button className="btn-ghost shrink-0" onClick={() => { changeOwned(missingFor(entries, spare)); if (tab === 'buy') setTab('deck'); setMsg('Marked as owned') }}>I have them all</button>
+        </div>
+      )}
       <div className="grid grid-cols-2 gap-2">
-        <select value={status} onChange={e => update({ status: e.target.value as DeckStatus })} aria-label="Which list this deck is in">
+        <select value={status} onChange={e => { const v = e.target.value as DeckStatus; if (v === 'built') markBuilt(); else update({ status: v }) }} aria-label="Which list this deck is in">
           <option value="built">My decks</option>
           <option value="wishlist">Want to build</option>
         </select>
@@ -137,7 +183,7 @@ export function Builder() {
 
       <div className="sticky z-10 -mx-4 bg-base px-4 py-2" style={{ top: 'calc(53px + env(safe-area-inset-top))' }}>
         <div className="flex gap-1 rounded-lg bg-panel p-1" role="tablist">
-          {TABS.map(([t, label]) => (
+          {tabs.map(([t, label]) => (
             <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
               className={`flex-1 rounded-md py-2 text-sm font-semibold ${tab === t ? 'bg-raised text-ink' : 'text-muted'}`}>
               {label}{t === 'buy' && missingTotal > 0 ? <span className="ml-1 text-fin">{missingTotal}</span> : null}
@@ -148,13 +194,13 @@ export function Builder() {
 
       {tab === 'deck' && (
         entries.length
-          ? <DeckGrid entries={entries} cards={cards} missing={missing} onCardTap={sheet.open} onChange={(e, d) => edit(changeQty(entries, e.cardId, e.zone, d))} onMove={(cid, from, to) => edit(moveZone(entries, cid, from, to))} />
+          ? <DeckGrid entries={entries} cards={cards} missing={missingTotal ? missing : undefined} onCardTap={sheet.open} onChange={(e, d) => edit(changeQty(entries, e.cardId, e.zone, d))} onMove={(cid, from, to) => edit(moveZone(entries, cid, from, to))} />
           : <p className="py-10 text-center text-muted">Empty deck. Open <b className="text-ink">Add</b> to search by name, number, colour or type.</p>
       )}
-      {tab === 'add' && <ImportBox entries={entries} onApply={(next, m) => { edit(next); setMsg(m) }} onCollectionChange={loadOwned} />}
+      {tab === 'add' && <ImportBox entries={entries} askOwned={status === 'wishlist'} onApply={(next, m) => { edit(next); setMsg(m) }} onOwn={list => changeOwned(missingFor(list, spare))} />}
       {tab === 'add' && <CardSearch cards={cards} entries={entries} onInfo={sheet.open} onAdd={onAdd} onSet={onSet} />}
       {tab === 'stats' && <StatsPanel entries={entries} cards={cards} />}
-      {tab === 'buy' && (entries.length ? <BuyPanel deckName={name} entries={entries} cards={cards} onCardTap={sheet.open} onCollectionChange={loadOwned} /> : <p className="py-10 text-center text-muted">Add cards to see what you need to buy.</p>)}
+      {tab === 'buy' && (entries.length ? <BuyPanel key={ownRev} deckName={name} entries={entries} cards={cards} taken={taken} onCardTap={sheet.open} onCollectionChange={loadOwned} /> : <p className="py-10 text-center text-muted">Add cards to see what you need to buy.</p>)}
       {tab === 'more' && (
         <div className="flex flex-col gap-8">
           <section aria-label="Notes">
