@@ -7,7 +7,7 @@ import { CardImage, ColourPips } from '../components/CardImage'
 import { ErrorNote, PageTitle } from '../components/Layout'
 import { deckColours, validateDeck, zoneCount } from '../lib/rules'
 import { coverCard } from '../lib/deckEdit'
-import { parseDeckText } from '../lib/extras'
+import { parseDeckInput } from '../lib/exportFormats'
 import type { Deck } from '../lib/types'
 
 export const VIS_LABEL = { public: 'Public', friends: 'Friends', private: 'Only me' } as const
@@ -63,10 +63,11 @@ function ImportBox() {
   const [name, setName] = useState('')
   const [text, setText] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const entries = parseDeckText(text)
+  const parsed = parseDeckInput(text)
+  const entries = parsed.entries
   const submit = async () => {
     try {
-      const d = await store.saveDeck({ name: name.trim() || 'Imported deck', visibility: 'friends', entries })
+      const d = await store.saveDeck({ name: name.trim() || parsed.name || 'Imported deck', visibility: 'friends', entries })
       nav(`/builder/${d.id}`)
     } catch (e) { setError((e as Error).message) }
   }
@@ -75,7 +76,7 @@ function ImportBox() {
       <ErrorNote error={error} />
       <input placeholder="Deck name" value={name} onChange={e => setName(e.target.value)} aria-label="Deck name" />
       <textarea rows={6} value={text} onChange={e => setText(e.target.value)} aria-label="Deck list"
-        placeholder={'One card per line, e.g.\n4x GD05-017\n3 GD05-019\nRP-022 x2'} className="font-mono text-sm" />
+        placeholder={'Paste a list from ExBurst, Limitless, Egman, DeckPlanet or a Hangar backup.\n4 x GD05-017\n3 GD05-019'} className="font-mono text-sm" />
       <div className="flex items-center justify-between">
         <span className="text-sm text-muted">{entries.reduce((n, e) => n + e.qty, 0)} cards found</span>
         <button className="btn-primary" disabled={!entries.length} onClick={submit}>Create deck</button>

@@ -6,15 +6,15 @@ import { CardImage, ColourPip } from '../components/CardImage'
 import { DeckGrid } from '../components/DeckGrid'
 import { Gauge } from '../components/Gauge'
 import { StatsPanel } from '../components/StatsPanel'
+import { ExportPanel } from '../components/ExportPanel'
 import { ErrorNote } from '../components/Layout'
 import { validateDeck, zoneCount } from '../lib/rules'
 import { changeQty, filterCards, zoneFor, type CardFilter } from '../lib/deckEdit'
-import { deckToText } from '../lib/extras'
 import { missingCards } from '../lib/stats'
 import { CARD_TYPES, COLOURS, type Card, type DeckEntry, type Visibility } from '../lib/types'
 import { VIS_LABEL } from './Decks'
 
-type Tab = 'deck' | 'add' | 'stats'
+type Tab = 'deck' | 'add' | 'stats' | 'export'
 
 export function Builder() {
   const { id } = useParams()
@@ -85,10 +85,10 @@ export function Builder() {
       {msg && <p className="text-sm text-ok" role="status">{msg}</p>}
 
       <div className="flex gap-1 rounded-lg bg-panel p-1" role="tablist">
-        {(['deck', 'add', 'stats'] as Tab[]).map(t => (
+        {(['deck', 'add', 'stats', 'export'] as Tab[]).map(t => (
           <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
             className={`flex-1 rounded-md py-2 text-sm font-semibold ${tab === t ? 'bg-raised text-ink' : 'text-muted'}`}>
-            {t === 'deck' ? 'Deck' : t === 'add' ? 'Add cards' : 'Stats'}
+            {t === 'deck' ? 'Deck' : t === 'add' ? 'Add cards' : t === 'stats' ? 'Stats' : 'Export'}
           </button>
         ))}
       </div>
@@ -103,9 +103,11 @@ export function Builder() {
       )}
       {tab === 'add' && <CardSearch cards={cards} entries={entries} onAdd={(cid, z, d) => edit(changeQty(entries, cid, z, d))} />}
       {tab === 'stats' && <StatsPanel entries={entries} cards={cards} />}
+      {tab === 'export' && (entries.length
+        ? <ExportPanel name={name} entries={entries} cards={cards} shareLink={slug && visibility === 'public' ? `${location.origin}/d/${slug}` : null} />
+        : <p className="panel p-6 text-center text-muted">Add cards before exporting.</p>)}
 
       <div className="flex flex-wrap gap-2 border-t border-line pt-4">
-        <button className="btn-ghost" onClick={() => copy(deckToText(entries), 'Deck list')}>Copy list</button>
         {slug && visibility === 'public' && <button className="btn-ghost" onClick={() => copy(`${location.origin}/d/${slug}`, 'Share link')}>Copy share link</button>}
         {id && <button className="btn-danger ml-auto" onClick={remove}>Delete deck</button>}
       </div>

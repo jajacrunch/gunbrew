@@ -3,6 +3,7 @@ import { store } from '../data'
 import { useCards } from '../hooks/useCards'
 import { useLoad } from '../hooks/useLoad'
 import { DeckGrid } from '../components/DeckGrid'
+import { ExportPanel } from '../components/ExportPanel'
 import { ColourPips } from '../components/CardImage'
 import { deckColours } from '../lib/rules'
 
@@ -35,6 +36,7 @@ export function SharedDeck() {
             {data.me && data.deck.ownerId === data.me.id && <Link className="btn-ghost" to={`/builder/${data.deck.id}`}>Edit deck</Link>}
           </div>
           <DeckGrid entries={data.deck.entries} cards={cards} />
+          <div className="mt-5"><ExportPanel name={data.deck.name} entries={data.deck.entries} cards={cards} shareLink={location.href} /></div>
         </>
       )}
     </div>

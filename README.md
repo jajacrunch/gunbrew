@@ -26,6 +26,7 @@ scripts/test-db.sh # database security tests (needs a local Postgres; set PGHOST
 - Push a branch and open a pull request. Netlify builds a preview link for it and CI runs the tests.
 - Merge to `main` to update the live site.
 - Database changes go in a new file in `supabase/migrations/` (e.g. `0002_add_x.sql`). Run it in the Supabase SQL editor when you merge.
+- Export formats live in `src/lib/exportFormats.ts`. Add a new site there with a test.
 - Card data: `npm update @deckodex/tcg-data` pulls the newest card list (it's updated weekly). The build regenerates `public/cards.json`.
 
 ## Where data comes from

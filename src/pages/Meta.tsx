@@ -5,6 +5,7 @@ import { useCards } from '../hooks/useCards'
 import { useLoad } from '../hooks/useLoad'
 import { ColourPip, ColourPips } from '../components/CardImage'
 import { DeckGrid } from '../components/DeckGrid'
+import { ExportPanel } from '../components/ExportPanel'
 import { ErrorNote, PageTitle } from '../components/Layout'
 import { missingCards } from '../lib/stats'
 import { eventTypeFromName } from '../lib/extras'
@@ -125,6 +126,7 @@ export function MetaDeckPage() {
         <button className="btn-primary" onClick={copyDeck}>Copy to my decks</button>
       </div>
       <DeckGrid entries={deck.entries} cards={cards} missing={missing} />
+      <ExportPanel name={`${deck.player} ${RANK(deck.rank)}, ${ev.name}`} entries={deck.entries} cards={cards} />
     </div>
   )
 }
