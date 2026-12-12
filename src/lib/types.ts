@@ -17,18 +17,22 @@ export interface Card {
   hp?: number | null
   trait?: string
   series?: string
+  rarity?: string
 }
 
-export type Zone = 'main' | 'resource'
+export type Zone = 'main' | 'resource' | 'consider'
 export interface DeckEntry { cardId: string; qty: number; zone: Zone }
 
 export type Visibility = 'public' | 'friends' | 'private'
 export type DeckStatus = 'built' | 'wishlist'
+export interface DeckVersionData { id: string; label: string; at: string; entries: DeckEntry[] }
 export interface Deck {
   id: string
   ownerId: string
   name: string
   status: DeckStatus
+  notes: string
+  versions: DeckVersionData[]
   visibility: Visibility
   shareSlug: string
   entries: DeckEntry[]

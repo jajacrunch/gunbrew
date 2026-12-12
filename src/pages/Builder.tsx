@@ -8,6 +8,8 @@ import { DeckGrid } from '../components/DeckGrid'
 import { Gauge } from '../components/Gauge'
 import { StatsPanel } from '../components/StatsPanel'
 import { ExportPanel } from '../components/ExportPanel'
+import { VersionsPanel } from '../components/VersionsPanel'
+import { moveZone } from '../lib/versions'
 import { BuyPanel } from '../components/BuyPanel'
 import { ImportBox } from '../components/ImportBox'
 import { SetPicker, useSetSelection } from '../components/SetPicker'
@@ -15,12 +17,12 @@ import { DeckBanner } from '../components/DeckBanner'
 import { useCardSheet } from '../hooks/useCardSheet'
 import { ErrorNote } from '../components/Layout'
 import { validateDeck, zoneCount } from '../lib/rules'
-import { changeQty, coverCard, filterCards, setQty, zoneFor, type CardFilter } from '../lib/deckEdit'
+import { changeQty, coverCard, filterCards, setQty, traitsOf, zoneFor, type CardFilter } from '../lib/deckEdit'
 import { missingCards } from '../lib/stats'
-import { CARD_TYPES, COLOURS, type Card, type DeckEntry, type DeckStatus, type Visibility } from '../lib/types'
+import { CARD_TYPES, COLOURS, type Card, type DeckEntry, type DeckStatus, type DeckVersionData, type Visibility } from '../lib/types'
 import { VIS_LABEL } from './Decks'
 
-type Tab = 'deck' | 'add' | 'stats' | 'buy' | 'export'
+type Tab = 'deck' | 'add' | 'stats' | 'buy' | 'more'
 
 export function Builder() {
   const { id: routeId } = useParams()
@@ -33,6 +35,8 @@ export function Builder() {
   const [visibility, setVisibility] = useState<Visibility>('friends')
   const [entries, setEntries] = useState<DeckEntry[]>([])
   const [slug, setSlug] = useState<string | null>(null)
+  const [notes, setNotes] = useState('')
+  const [versions, setVersions] = useState<DeckVersionData[]>([])
   const [owned, setOwned] = useState<Map<string, number>>(new Map())
   const [tab, setTab] = useState<Tab>(isNew ? 'add' : 'deck')
   const [msg, setMsg] = useState<string | null>(null)
@@ -49,14 +53,16 @@ export function Builder() {
     if (isNew) return
     store.getDeck(routeId!).then(d => {
       if (!d) { setError('Deck not found'); return }
-      setName(d.name); setVisibility(d.visibility); setEntries(d.entries); setSlug(d.shareSlug); setStatus(d.status)
+      setName(d.name); setVisibility(d.visibility); setEntries(d.entries); setSlug(d.shareSlug); setStatus(d.status); setNotes(d.notes); setVersions(d.versions)
     }).catch(e => setError((e as Error).message))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const update = (patch: Partial<{ name: string; visibility: Visibility; entries: DeckEntry[]; status: DeckStatus }>) => {
-    const next = { name, visibility, entries, status, ...patch }
+  const update = (patch: Partial<{ name: string; visibility: Visibility; entries: DeckEntry[]; status: DeckStatus; notes: string; versions: DeckVersionData[] }>) => {
+    const next = { name, visibility, entries, status, notes, versions, ...patch }
     if (patch.status) setStatus(patch.status)
+    if (patch.notes !== undefined) setNotes(patch.notes)
+    if (patch.versions) setVersions(patch.versions)
     if (patch.name !== undefined) setName(patch.name)
     if (patch.visibility) setVisibility(patch.visibility)
     if (patch.entries) setEntries(patch.entries)
@@ -142,16 +148,34 @@ export function Builder() {
 
       {tab === 'deck' && (
         entries.length
-          ? <DeckGrid entries={entries} cards={cards} missing={missing} onCardTap={sheet.open} onChange={(e, d) => edit(changeQty(entries, e.cardId, e.zone, d))} />
+          ? <DeckGrid entries={entries} cards={cards} missing={missing} onCardTap={sheet.open} onChange={(e, d) => edit(changeQty(entries, e.cardId, e.zone, d))} onMove={(cid, from, to) => edit(moveZone(entries, cid, from, to))} />
           : <p className="py-10 text-center text-muted">Empty deck. Open <b className="text-ink">Add</b> to search by name, number, colour or type.</p>
       )}
       {tab === 'add' && <ImportBox entries={entries} onApply={(next, m) => { edit(next); setMsg(m) }} onCollectionChange={loadOwned} />}
       {tab === 'add' && <CardSearch cards={cards} entries={entries} onInfo={sheet.open} onAdd={onAdd} onSet={onSet} />}
       {tab === 'stats' && <StatsPanel entries={entries} cards={cards} />}
       {tab === 'buy' && (entries.length ? <BuyPanel deckName={name} entries={entries} cards={cards} onCardTap={sheet.open} onCollectionChange={loadOwned} /> : <p className="py-10 text-center text-muted">Add cards to see what you need to buy.</p>)}
-      {tab === 'export' && (entries.length
-        ? <ExportPanel name={name} entries={entries} cards={cards} shareLink={slug && visibility === 'public' ? `${location.origin}/d/${slug}` : null} />
-        : <p className="py-10 text-center text-muted">Add cards before exporting.</p>)}
+      {tab === 'more' && (
+        <div className="flex flex-col gap-8">
+          <section aria-label="Notes">
+            <h2 className="mb-2 text-lg font-semibold">Notes</h2>
+            <textarea rows={5} value={notes} onChange={e => update({ notes: e.target.value })} maxLength={5000} className="w-full text-sm" aria-label="Deck notes"
+              placeholder="Game plan, mulligan rules, matchup tips…" />
+          </section>
+          <div>
+            <h2 className="mb-2 text-lg font-semibold">Versions</h2>
+            <VersionsPanel entries={entries} versions={versions} cards={cards}
+              onSaveVersions={v => { update({ versions: v }); setMsg(`Saved ${v[v.length - 1].label}`) }}
+              onRestore={(list, label) => { edit(list); setMsg(`Deck changed back to ${label}`) }} />
+          </div>
+          <div>
+            <h2 className="mb-2 text-lg font-semibold">Export</h2>
+            {entries.length
+              ? <ExportPanel name={name} entries={entries} cards={cards} shareLink={slug && visibility === 'public' ? `${location.origin}/d/${slug}` : null} />
+              : <p className="text-sm text-muted">Add cards before exporting.</p>}
+          </div>
+        </div>
+      )}
 
       <div className="flex flex-wrap gap-2 border-t border-line pt-4">
         {slug && visibility === 'public' && <button className="btn-ghost" onClick={() => copy(`${location.origin}/d/${slug}`, 'Share link')}>Copy share link</button>}
@@ -163,16 +187,23 @@ export function Builder() {
   )
 }
 
-const TABS: [Tab, string][] = [['deck', 'Deck'], ['add', 'Add'], ['stats', 'Stats'], ['buy', 'Buy'], ['export', 'Export']]
+const TABS: [Tab, string][] = [['deck', 'Deck'], ['add', 'Add'], ['stats', 'Stats'], ['buy', 'Buy'], ['more', 'More']]
 
 function CardSearch({ cards, entries, onAdd, onSet, onInfo }: { cards: Map<string, Card>; entries: DeckEntry[]; onInfo: (id: string) => void; onAdd: (cardId: string, zone: DeckEntry['zone'], delta: number) => void; onSet: (cardId: string, zone: DeckEntry['zone'], n: number) => void }) {
   const [f, setF] = useState<CardFilter>({ text: '', colours: [], type: '', cost: '' })
   const [limit, setLimit] = useState(48)
   const [sets, setSets] = useSetSelection()
+  const [more, setMore] = useState(false)
   const all = useMemo(() => [...cards.values()], [cards])
+  const traits = useMemo(() => {
+    const m = new Map<string, number>()
+    for (const c of all) for (const t of traitsOf(c)) m.set(t, (m.get(t) ?? 0) + 1)
+    return [...m].sort((a, b) => a[0].localeCompare(b[0]))
+  }, [all])
+  const extra = [f.rarity, f.level, f.trait].filter(Boolean).length
   const query = useDeferredValue(f)
   const results = useMemo(() => filterCards(all, { ...query, sets }), [all, query, sets])
-  const counts = useMemo(() => { const m = new Map<string, number>(); for (const e of entries) m.set(e.cardId, (m.get(e.cardId) ?? 0) + e.qty); return m }, [entries])
+  const counts = useMemo(() => { const m = new Map<string, number>(); for (const e of entries) if (e.zone !== 'consider') m.set(e.cardId, (m.get(e.cardId) ?? 0) + e.qty); return m }, [entries])
   const toggle = (c: string) => setF(p => ({ ...p, colours: p.colours.includes(c) ? p.colours.filter(x => x !== c) : [...p.colours, c] }))
 
   return (
@@ -190,6 +221,21 @@ function CardSearch({ cards, entries, onAdd, onSet, onInfo }: { cards: Map<strin
           <option value="">Any cost</option>
           {['0', '1', '2', '3', '4', '5', '6', '7'].map(c => <option key={c} value={c}>Cost {c === '7' ? '7+' : c}</option>)}
         </select>
+        <button className="chip" aria-pressed={more || extra > 0} aria-expanded={more} onClick={() => setMore(m => !m)}>More filters{extra ? ` (${extra})` : ''}</button>
+        {more && (
+          <div className="grid w-full grid-cols-3 gap-1.5">
+            <select value={f.rarity ?? ''} onChange={e => setF({ ...f, rarity: e.target.value })} aria-label="Rarity" className="py-1 text-sm">
+              <option value="">Any rarity</option>{['C', 'U', 'R', 'LR', 'P'].map(r => <option key={r} value={r}>{r}</option>)}
+            </select>
+            <select value={f.level ?? ''} onChange={e => setF({ ...f, level: e.target.value })} aria-label="Level" className="py-1 text-sm">
+              <option value="">Any level</option>{['1', '2', '3', '4', '5', '6', '7', '8'].map(l => <option key={l} value={l}>Lv {l === '8' ? '8+' : l}</option>)}
+            </select>
+            <select value={f.trait ?? ''} onChange={e => setF({ ...f, trait: e.target.value })} aria-label="Trait" className="py-1 text-sm">
+              <option value="">Any trait</option>{traits.map(([t, n]) => <option key={t} value={t}>{t} ({n})</option>)}
+            </select>
+            {extra > 0 && <button className="col-span-3 justify-self-start text-xs text-muted hover:text-ink" onClick={() => setF({ ...f, rarity: '', level: '', trait: '' })}>Clear these filters</button>}
+          </div>
+        )}
         <SetPicker selected={sets} onChange={s => { setSets(s); setLimit(48) }} />
       </div>
       <p className="text-xs text-muted">{results.length} cards. Pick how many copies under each card. Tap a card to read it.</p>

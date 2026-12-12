@@ -32,13 +32,13 @@ export function createLocalStore(): Store {
     onAuthChange: () => () => {},
 
     listDecks: async (ownerId) => (ownerId && ownerId !== ME.id ? [] : [...state.decks].map(d => ({ ...d, status: d.status ?? 'built' })).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))),
-    getDeck: async id => { const d = state.decks.find(d => d.id === id); return d ? { ...d, status: d.status ?? 'built' } : null },
+    getDeck: async id => { const d = state.decks.find(d => d.id === id); return d ? { ...d, status: d.status ?? 'built', notes: d.notes ?? '', versions: d.versions ?? [] } : null },
     getDeckBySlug: async slug => state.decks.find(d => d.shareSlug === slug) ?? null,
     async saveDeck(draft) {
       const existing = draft.id ? state.decks.find(d => d.id === draft.id) : undefined
       const deck: Deck = existing
-        ? { ...existing, name: draft.name, visibility: draft.visibility, entries: draft.entries, status: draft.status ?? existing.status ?? 'built', updatedAt: now() }
-        : { id: rid(), ownerId: ME.id, shareSlug: rid(), name: draft.name, visibility: draft.visibility, entries: draft.entries, status: draft.status ?? 'built', updatedAt: now() }
+        ? { ...existing, name: draft.name, visibility: draft.visibility, entries: draft.entries, status: draft.status ?? existing.status ?? 'built', notes: draft.notes ?? existing.notes ?? '', versions: draft.versions ?? existing.versions ?? [], updatedAt: now() }
+        : { id: rid(), ownerId: ME.id, shareSlug: rid(), name: draft.name, visibility: draft.visibility, entries: draft.entries, status: draft.status ?? 'built', notes: draft.notes ?? '', versions: draft.versions ?? [], updatedAt: now() }
       state = { ...state, decks: [deck, ...state.decks.filter(d => d.id !== deck.id)] }
       save()
       return deck

@@ -50,7 +50,7 @@ export function Log() {
     <>
       <PageTitle>Battle log</PageTitle>
       <ErrorNote error={error ?? battles.error} />
-      <AddBattle decks={(decks.data ?? []).map(d => ({ id: d.id, name: d.name }))} types={types} battles={battles.data ?? []} onAdded={battles.reload} />
+      <AddBattle decks={(decks.data ?? []).map(d => ({ id: d.id, name: d.name, version: d.versions?.at(-1)?.label ?? null }))} types={types} battles={battles.data ?? []} onAdded={battles.reload} />
 
       {usedTypes.length > 0 && (
         <div className="mb-3 mt-6 flex flex-wrap gap-1.5" role="tablist" aria-label="Event type">
@@ -71,7 +71,7 @@ export function Log() {
             {events.map(ev => (
               <li key={ev.key} className="border-t border-line py-3">
                 <div className="flex items-baseline justify-between gap-3">
-                  <p className="min-w-0 truncate"><span className="font-semibold">{ev.eventType}</span> <span className="text-muted">with</span> {ev.deckName}</p>
+                  <p className="min-w-0 truncate"><span className="font-semibold">{ev.eventType}</span> <span className="text-muted">with</span> {ev.deckName}{ev.rounds[0]?.deckVersion ? <span className="text-muted"> {ev.rounds[0].deckVersion.split(' ')[0]}</span> : null}</p>
                   <span className="shrink-0 font-display text-xl font-bold tabular-nums">{ev.record}</span>
                 </div>
                 <p className="text-xs text-muted">{new Date(ev.date + 'T00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</p>
@@ -96,7 +96,7 @@ export function Log() {
   )
 }
 
-function AddBattle({ decks, types, battles, onAdded }: { decks: { id: string; name: string }[]; types: string[]; battles: Battle[]; onAdded: () => void }) {
+function AddBattle({ decks, types, battles, onAdded }: { decks: { id: string; name: string; version: string | null }[]; types: string[]; battles: Battle[]; onAdded: () => void }) {
   const [deckId, setDeckId] = useState('')
   const [eventType, setEventType] = useState<string>(() => { try { return localStorage.getItem('gcg:lastEvent') ?? 'Shop Battle' } catch { return 'Shop Battle' } })
   const [custom, setCustom] = useState('')
@@ -115,7 +115,7 @@ function AddBattle({ decks, types, battles, onAdded }: { decks: { id: string; na
     if (!deck) { setError('Create a deck first, then log matches with it.'); return }
     if (!type) { setError('Enter a name for the event type.'); return }
     try {
-      await store.addBattle({ deckId: deck.id, deckName: deck.name, eventType: type, opponentColours: opp, opponentNote: note.trim(), result, playedOn: date })
+      await store.addBattle({ deckId: deck.id, deckName: deck.name, deckVersion: deck.version, eventType: type, opponentColours: opp, opponentNote: note.trim(), result, playedOn: date })
       try { localStorage.setItem('gcg:lastEvent', type) } catch { /* ignore */ }
       if (eventType === '__custom') { setEventType(type); setCustom('') }
       setOpp([]); setNote(''); setSaved(result === 'W' ? 'Win logged' : result === 'L' ? 'Loss logged' : 'Draw logged')

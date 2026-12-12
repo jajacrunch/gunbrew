@@ -5,7 +5,7 @@ const raw = {
   cardNumber: 'GD05-020', name: 'Nu Gundam', type: 'UNIT', color: 'Green', cost: 4, lv: 5, ap: 4, hp: 4, effect: '【Deploy】Draw 1.', trait: '(Earth Federation)', sourceTitle: 'Mobile Suit Gundam Char\'s Counterattack',
   prints: [
     { cardId: 'GD05-020_p1', setCode: 'GD05', isAltArt: true, imageUrl: 'https://img.deckodex.com/GD05-020_p1.webp' },
-    { cardId: 'GD05-020', setCode: 'GD05', isAltArt: false, imageUrl: 'https://img.deckodex.com/GD05-020.webp' },
+    { cardId: 'GD05-020', setCode: 'GD05', isAltArt: false, imageUrl: 'https://img.deckodex.com/GD05-020.webp', rarity: 'R' },
   ],
 }
 
@@ -14,7 +14,7 @@ describe('mapDeckodexCard', () => {
     expect(mapDeckodexCard(raw)).toEqual({
       id: 'GD05-020', name: 'Nu Gundam', colour: 'green', type: 'unit', cost: 4, level: 5, set: 'GD05',
       imageUrl: 'https://img.deckodex.com/GD05-020.webp',
-      effect: '【Deploy】Draw 1.', ap: 4, hp: 4, trait: '(Earth Federation)', series: 'Mobile Suit Gundam Char\'s Counterattack',
+      effect: '【Deploy】Draw 1.', ap: 4, hp: 4, trait: '(Earth Federation)', series: 'Mobile Suit Gundam Char\'s Counterattack', rarity: 'R',
     })
   })
   it.each([['RESOURCE', 'resource'], ['UNIT TOKEN', 'token'], ['UNIT・TOKEN', 'token'], ['EX BASE', 'ex'], ['EX RESOURCE', 'ex'], ['COMMAND', 'command']])(

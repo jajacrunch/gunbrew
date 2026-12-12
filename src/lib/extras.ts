@@ -59,12 +59,13 @@ export function parseDeckText(text: string): DeckEntry[] {
     const line = raw.trim()
     if (/^(main|メイン)/i.test(line)) { section = 'main'; continue }
     if (/^(resource|リソース)/i.test(line)) { section = 'resource'; continue }
+    if (/^(consider|maybe|side)/i.test(line)) { section = 'consider'; continue }
     const m = line.match(ID)
     if (!m) continue
     const cardId = m[1].toUpperCase()
     const rest = line.replace(m[0], ' ')
     const qty = Number(rest.match(/(\d{1,2})/)?.[1] ?? 1)
-    const zone: Zone = isResourceId(cardId) ? 'resource' : section ?? 'main'
+    const zone: Zone = section === 'consider' ? 'consider' : isResourceId(cardId) ? 'resource' : section ?? 'main'
     const hit = out.find(e => e.cardId === cardId && e.zone === zone)
     if (hit) hit.qty += qty
     else out.push({ cardId, qty, zone })

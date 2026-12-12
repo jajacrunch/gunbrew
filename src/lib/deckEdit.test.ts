@@ -80,3 +80,13 @@ describe('search by trait and series', () => {
     expect(traitsOf(all[0])).toEqual(['CB', 'GN Drive'])
   })
 })
+
+describe('rarity, level and trait filters', () => {
+  it('filters each and combines', () => {
+    const all = [c('A', { rarity: 'LR', level: 7, trait: '(CB)' }), c('B', { rarity: 'C', level: 2, trait: '(Zeon)' }), c('D', { rarity: 'LR', level: 9, trait: '(Zeon) (Newtype)' })]
+    const f = { text: '', colours: [], type: '', cost: '' }
+    expect(filterCards(all, { ...f, rarity: 'LR' }).map(x => x.id)).toEqual(['A', 'D'])
+    expect(filterCards(all, { ...f, level: '8' }).map(x => x.id)).toEqual(['D'])
+    expect(filterCards(all, { ...f, trait: 'Zeon', rarity: 'LR' }).map(x => x.id)).toEqual(['D'])
+  })
+})

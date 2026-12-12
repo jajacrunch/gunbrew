@@ -8,9 +8,9 @@ export function effectParts(text: string): { kw: boolean; t: string }[] {
   return text.split(/(【[^】]+】|<[^>]+>)/).filter(Boolean).map(t => ({ kw: /^(【|<)/.test(t), t }))
 }
 
-interface Props { cardId: string | null; card?: Card; qtyInDeck?: number; onClose: () => void; onAdd?: () => void; onRemove?: () => void }
+interface Props { cardId: string | null; card?: Card; qtyInDeck?: number; onClose: () => void; onAdd?: () => void; onRemove?: () => void; actions?: React.ReactNode }
 
-export function CardSheet({ cardId, card, qtyInDeck, onClose, onAdd, onRemove }: Props) {
+export function CardSheet({ cardId, card, qtyInDeck, onClose, onAdd, onRemove, actions }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const d = ref.current
@@ -49,6 +49,7 @@ export function CardSheet({ cardId, card, qtyInDeck, onClose, onAdd, onRemove }:
               {effectParts(card.effect).map((p, i) => p.kw ? <b key={i} className="font-semibold text-fin">{p.t}</b> : <span key={i}>{p.t}</span>)}
             </p>
           ) : <p className="mt-4 text-sm text-muted">No card text.</p>}
+          {actions && <div className="mt-4 flex flex-wrap gap-2">{actions}</div>}
           <div className="mt-4 flex flex-wrap items-center gap-2">
             {onRemove && <button className="btn-ghost w-11" onClick={onRemove} aria-label="Remove one">−</button>}
             {qtyInDeck != null && <span className="w-10 text-center font-display text-lg font-bold tabular-nums">{qtyInDeck}</span>}
