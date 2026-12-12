@@ -32,3 +32,11 @@ describe('buyList', () => {
     expect(orderAll(r, col)).toEqual({ A: { owned: 2, ordered: 2, priceYen: 30 }, C: { owned: 0, ordered: 2 } })
   })
 })
+
+describe('ownAll', () => {
+  it('raises owned to what the deck needs, uses up matching orders, never lowers', async () => {
+    const { ownAll } = await import('./buyList')
+    const col = { A: { owned: 2, ordered: 1, priceYen: 30 }, B: { owned: 6, ordered: 0 } }
+    expect(ownAll(deck, col)).toEqual({ A: { owned: 4, ordered: 0, priceYen: 30 }, C: { owned: 2, ordered: 0 } })
+  })
+})

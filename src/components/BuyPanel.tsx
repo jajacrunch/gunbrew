@@ -4,14 +4,14 @@ import { useLoad } from '../hooks/useLoad'
 import type { Card, DeckEntry } from '../lib/types'
 import type { CollectionItem } from '../lib/extras'
 import { yuyuteiSearchUrl } from '../lib/extras'
-import { buyList, buyListText, orderAll, yen } from '../lib/buyList'
+import { buyList, buyListText, orderAll, ownAll, yen } from '../lib/buyList'
 import { telegramUrl, whatsappUrl } from '../lib/exportFormats'
 import { CardImage } from './CardImage'
 import { ErrorNote } from './Layout'
 
-interface Props { deckName: string; entries: DeckEntry[]; cards: Map<string, Card>; onCardTap?: (id: string) => void }
+interface Props { deckName: string; entries: DeckEntry[]; cards: Map<string, Card>; onCardTap?: (id: string) => void; onCollectionChange?: () => void }
 
-export function BuyPanel({ deckName, entries, cards, onCardTap }: Props) {
+export function BuyPanel({ deckName, entries, cards, onCardTap, onCollectionChange }: Props) {
   const col = useLoad(() => store.getCollection())
   const [error, setError] = useState<string | null>(null)
   const [msg, setMsg] = useState<string | null>(null)
@@ -20,7 +20,7 @@ export function BuyPanel({ deckName, entries, cards, onCardTap }: Props) {
 
   const save = async (updates: Record<string, CollectionItem>) => {
     col.setData(c => ({ ...c, ...updates }))
-    try { for (const [id, item] of Object.entries(updates)) await store.setCollection(id, item) }
+    try { for (const [id, item] of Object.entries(updates)) await store.setCollection(id, item); onCollectionChange?.() }
     catch (e) { setError((e as Error).message); col.reload() }
   }
   const setPrice = (cardId: string, raw: string) => {
@@ -78,7 +78,8 @@ export function BuyPanel({ deckName, entries, cards, onCardTap }: Props) {
       </ul>
 
       <div className="flex flex-wrap gap-2">
-        <button className="btn-primary" onClick={() => { save(orderAll(list, col.data ?? {})); setMsg('Marked as ordered. Collection updates when they arrive.') }}>Mark all as ordered</button>
+        <button className="btn-primary" onClick={() => { save(ownAll(entries, col.data ?? {})); setMsg('Marked as owned. This deck is complete.') }}>I already own these</button>
+        <button className="btn-ghost" onClick={() => { save(orderAll(list, col.data ?? {})); setMsg('Marked as ordered. Collection updates when they arrive.') }}>Mark all as ordered</button>
         <button className="btn-ghost" onClick={copy}>Copy list</button>
         <a className="btn-ghost" href={whatsappUrl(text)} target="_blank" rel="noreferrer">WhatsApp</a>
         <a className="btn-ghost" href={telegramUrl(text)} target="_blank" rel="noreferrer">Telegram</a>

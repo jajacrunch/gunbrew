@@ -43,3 +43,15 @@ export function orderAll(list: BuyList, col: Record<string, CollectionItem>): Re
 }
 
 export { yen }
+
+// "I already have this deck": owned goes up to what the deck needs (never down)
+export function ownAll(entries: DeckEntry[], col: Record<string, CollectionItem>): Record<string, CollectionItem> {
+  const need = new Map<string, number>()
+  for (const e of entries) if (e.zone === 'main') need.set(e.cardId, (need.get(e.cardId) ?? 0) + e.qty)
+  const out: Record<string, CollectionItem> = {}
+  for (const [cardId, n] of need) {
+    const cur = col[cardId] ?? { owned: 0, ordered: 0 }
+    if (cur.owned < n) out[cardId] = { ...cur, owned: n, ordered: Math.max(0, cur.ordered - (n - cur.owned)) }
+  }
+  return out
+}
