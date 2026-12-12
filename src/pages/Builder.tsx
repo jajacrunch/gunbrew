@@ -104,7 +104,7 @@ export function Builder() {
       </button>
       <span className="ml-auto pr-2 text-sm text-muted" role="status">{statusText}</span>
     </header>
-    <div className="flex flex-col gap-4 px-4 pb-10 pt-4">
+    <div className="flex flex-col gap-4 px-4 pt-4" style={{ paddingBottom: 'calc(2.5rem + max(env(safe-area-inset-bottom), var(--overlay-bottom, 0px)))' }}>
       <DeckBanner card={cover ? cards.get(cover) : undefined} className="h-32 sm:h-40">
         <label className="group flex items-center gap-2 rounded-lg border border-dashed border-ink/35 bg-base/40 px-2.5 py-1.5 focus-within:border-solid focus-within:border-fin">
           <input value={name} onChange={e => update({ name: e.target.value })} onFocus={e => { if (name === 'New deck') e.currentTarget.select() }}

@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useParams, useSearchParams } from 'react-router-dom'
 import { store, type Profile } from './data'
 import { Layout } from './components/Layout'
+import { hideSplash } from './lib/splash'
+import { loadCards } from './hooks/useCards'
 import { Login, ChooseUsername, SetNewPassword } from './pages/Login'
 import { Decks } from './pages/Decks'
 import { Builder } from './pages/Builder'
@@ -27,6 +29,13 @@ export default function App() {
   const [needsName, setNeedsName] = useState(false)
   const [recovering, setRecovering] = useState(false)
 
+  // hide the loading screen once we know who's signed in and the cards are loaded
+  useEffect(() => {
+    if (me === undefined) return
+    if (!me) { hideSplash(); return }
+    loadCards().then(hideSplash, hideSplash)
+  }, [me])
+
   useEffect(() => {
     const refresh = async () => {
       const p = await store.me().catch(() => null)
@@ -40,7 +49,7 @@ export default function App() {
     })
   }, [])
 
-  if (me === undefined) return <div className="grid h-full place-items-center text-muted">Loading…</div>
+  if (me === undefined) return null // the loading screen from index.html is still showing
   if (recovering) return <SetNewPassword onDone={() => setRecovering(false)} />
 
   return (
