@@ -36,7 +36,7 @@ const at = (path: string) => render(
     <Routes>
       <Route path="/meta" element={<Meta />} />
       <Route path="/meta/:eventId/:rank" element={<MetaDeckPage />} />
-      <Route path="/builder/:id" element={<p>builder page</p>} />
+      <Route path="/decks/:id" element={<p>deck page</p>} />
       <Route path="/friends" element={<Friends me={{ id: 'a', username: 'jadrien' }} />} />
     </Routes>
   </MemoryRouter>)
@@ -57,9 +57,9 @@ describe('Meta (online)', () => {
     expect(await screen.findByText(/missing/)).toHaveTextContent("You're missing 5 cards")
     expect(screen.getAllByText('ZZ99-999').length).toBeGreaterThan(0)
     expect(await screen.findByRole('region', { name: 'Buy list' })).toHaveTextContent('5 cards')
-    fireEvent.click(screen.getByText('Copy to my decks'))
-    await screen.findByText('builder page')
-    expect(saveDeck).toHaveBeenCalledWith(expect.objectContaining({ visibility: 'private', entries: events[0].decks[0].entries }))
+    fireEvent.click(screen.getByText('Save to Want to build'))
+    await screen.findByText('deck page')
+    expect(saveDeck).toHaveBeenCalledWith(expect.objectContaining({ visibility: 'private', status: 'wishlist', entries: events[0].decks[0].entries }))
   })
 })
 

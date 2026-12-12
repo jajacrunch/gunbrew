@@ -1,4 +1,4 @@
-import type { Colour, Deck, DeckEntry, Visibility } from '../lib/types'
+import type { Colour, Deck, DeckEntry, DeckStatus, Visibility } from '../lib/types'
 import type { CollectionItem } from '../lib/extras'
 
 export interface Profile { id: string; username: string }
@@ -6,7 +6,7 @@ export type Result = 'W' | 'L' | 'D'
 export interface Battle { id: string; deckId: string | null; deckName: string; eventType: string; opponentColours: Colour[]; opponentNote: string; result: Result; playedOn: string }
 export interface MetaDeck { id: string; rank: number; player: string; colours: Colour[]; entries: DeckEntry[] }
 export interface MetaEvent { id: string; sourceUrl: string; name: string; store: string | null; eventDate: string | null; decks: MetaDeck[] }
-export interface DeckDraft { id?: string; name: string; visibility: Visibility; entries: DeckEntry[] }
+export interface DeckDraft { id?: string; name: string; visibility: Visibility; entries: DeckEntry[]; status?: DeckStatus }
 export interface Social { following: Profile[]; followers: Profile[]; friends: Profile[] }
 
 export interface Store {

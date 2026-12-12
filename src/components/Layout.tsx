@@ -3,7 +3,6 @@ import { store } from '../data'
 
 const TABS = [
   { to: '/decks', label: 'Decks', d: 'M4 6h12v14H4zM8 3h12v14' },
-  { to: '/builder', label: 'Builder', d: 'M12 5v14M5 12h14' },
   { to: '/collection', label: 'Collection', d: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z' },
   { to: '/meta', label: 'Meta', d: 'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4' },
   { to: '/log', label: 'Log', d: 'M5 4h14v16H5zM9 9h6M9 13h6M9 17h3' },
@@ -16,7 +15,7 @@ function Icon({ d }: { d: string }) {
 export function Layout() {
   return (
     <div className="mx-auto flex min-h-full max-w-5xl flex-col">
-      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-line bg-base/95 px-4 pb-3 backdrop-blur" style={{ paddingTop: 'calc(0.75rem + env(safe-area-inset-top))' }}>
+      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-line bg-base px-4 pb-3" style={{ paddingTop: 'calc(0.75rem + env(safe-area-inset-top))' }}>
         <Link to="/decks" className="flex items-center gap-2 font-display text-lg font-bold tracking-wider">
           <img src="/logo-96.png" alt="" className="h-8 w-8 rounded-lg" /> Gunbrew
         </Link>
@@ -29,8 +28,8 @@ export function Layout() {
         <Outlet />
         <p className="mt-10 text-center text-xs text-muted">Card data from <a className="underline" href="https://deckodex.com/gundam" target="_blank" rel="noreferrer">Deckodex</a>. Gundam Card Game is a trademark of Bandai.</p>
       </main>
-      <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-panel backdrop-blur" style={{ paddingBottom: 'max(env(safe-area-inset-bottom), var(--overlay-bottom, 0px))' }} aria-label="Main">
-        <ul className="mx-auto grid max-w-5xl grid-cols-5">
+      <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-panel" style={{ paddingBottom: 'max(env(safe-area-inset-bottom), var(--overlay-bottom, 0px))' }} aria-label="Main">
+        <ul className="mx-auto grid max-w-5xl grid-cols-4">
           {TABS.map(t => (
             <li key={t.to}>
               <NavLink to={t.to} className={({ isActive }) => `flex flex-col items-center gap-0.5 py-2.5 text-[11px] font-medium ${isActive ? 'text-fin' : 'text-muted hover:text-ink'}`}>

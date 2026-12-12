@@ -36,6 +36,7 @@ export function CardSheet({ cardId, card, qtyInDeck, onClose, onAdd, onRemove }:
               <h2 className="text-xl font-bold leading-tight">{card?.name ?? 'Unknown card'}</h2>
               <p className="mt-1 flex items-center gap-1.5 text-sm capitalize text-muted"><ColourPip colour={card?.colour ?? null} />{[card?.colour, card?.type].filter(Boolean).join(' ')}</p>
               {card?.trait && <p className="mt-0.5 text-xs text-muted">{card.trait}</p>}
+              {card?.series && <p className="mt-0.5 text-xs text-muted">{card.series}</p>}
               <dl className="mt-3 grid grid-cols-4 gap-1 text-center">
                 {stats.filter(([, v]) => v != null).map(([k, v]) => (
                   <div key={k}><dt className="text-[10px] text-muted">{k}</dt><dd className="font-display text-lg font-bold">{v}</dd></div>

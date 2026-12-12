@@ -27,11 +27,21 @@ export function coverCard(entries: DeckEntry[], cards: Map<string, Card>): strin
 }
 
 export interface CardFilter { text: string; colours: string[]; type: string; cost: string; sets?: string[] }
+// traits look like "(Earth Federation) (White Base Team)"
+export const traitsOf = (c: Card) => [...(c.trait ?? '').matchAll(/\(([^)]+)\)/g)].map(m => m[1])
+
+// name or number contains the text; a trait starts with it ("cb", "zeon"); or the series contains it
+function matchesText(c: Card, t: string): boolean {
+  if (c.id.toLowerCase().includes(t) || c.name.toLowerCase().includes(t)) return true
+  if (traitsOf(c).some(tr => tr.toLowerCase().startsWith(t))) return true
+  return t.length >= 3 && (c.series ?? '').toLowerCase().includes(t)
+}
+
 export function filterCards(all: Card[], f: CardFilter): Card[] {
   const t = f.text.trim().toLowerCase()
   return all.filter(c =>
     c.type !== 'token' && c.type !== 'ex' &&
-    (!t || c.id.toLowerCase().includes(t) || c.name.toLowerCase().includes(t)) &&
+    (!t || matchesText(c, t)) &&
     (f.colours.length === 0 || (c.colour && f.colours.includes(c.colour))) &&
     (!f.type || c.type === f.type) &&
     (!f.sets?.length || f.sets.includes(c.set)) &&

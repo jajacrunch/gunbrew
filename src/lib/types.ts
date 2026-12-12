@@ -16,16 +16,19 @@ export interface Card {
   ap?: number | null
   hp?: number | null
   trait?: string
+  series?: string
 }
 
 export type Zone = 'main' | 'resource'
 export interface DeckEntry { cardId: string; qty: number; zone: Zone }
 
 export type Visibility = 'public' | 'friends' | 'private'
+export type DeckStatus = 'built' | 'wishlist'
 export interface Deck {
   id: string
   ownerId: string
   name: string
+  status: DeckStatus
   visibility: Visibility
   shareSlug: string
   entries: DeckEntry[]

@@ -17,8 +17,8 @@ export function SharedDeck() {
 
   const copy = async () => {
     if (!data?.deck) return
-    const d = await store.saveDeck({ name: `${data.deck.name} copy`, visibility: 'private', entries: data.deck.entries })
-    nav(`/builder/${d.id}`)
+    const d = await store.saveDeck({ name: `${data.deck.name} copy`, visibility: 'private', entries: data.deck.entries, status: 'wishlist' })
+    nav(`/decks/${d.id}`)
   }
 
   return (
@@ -34,8 +34,8 @@ export function SharedDeck() {
               <h1 className="text-2xl font-bold">{data.deck.name}</h1>
               <ColourPips colours={deckColours(data.deck.entries, cards)} />
             </div>
-            {data.me && data.deck.ownerId !== data.me.id && <button className="btn-primary" onClick={copy}>Copy to my decks</button>}
-            {data.me && data.deck.ownerId === data.me.id && <Link className="btn-ghost" to={`/builder/${data.deck.id}`}>Edit deck</Link>}
+            {data.me && data.deck.ownerId !== data.me.id && <button className="btn-primary" onClick={copy}>Save to Want to build</button>}
+            {data.me && data.deck.ownerId === data.me.id && <Link className="btn-ghost" to={`/decks/${data.deck.id}`}>Edit deck</Link>}
           </div>
           <DeckGrid entries={data.deck.entries} cards={cards} onCardTap={sheet.open} />
           {sheet.sheet}

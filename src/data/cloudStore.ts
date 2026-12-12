@@ -1,10 +1,10 @@
 // Supabase-backed store: accounts, friends, shared meta.
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import type { Colour, Deck, DeckEntry, Visibility } from '../lib/types'
+import type { Colour, Deck, DeckEntry, DeckStatus, Visibility } from '../lib/types'
 import type { Battle, MetaEvent, Profile, Store } from './store'
 
-interface DeckRow { id: string; owner_id: string; name: string; visibility: Visibility; share_slug: string; entries: DeckEntry[]; updated_at: string }
-const toDeck = (r: DeckRow): Deck => ({ id: r.id, ownerId: r.owner_id, name: r.name, visibility: r.visibility, shareSlug: r.share_slug, entries: r.entries, updatedAt: r.updated_at })
+interface DeckRow { id: string; owner_id: string; name: string; status?: DeckStatus; visibility: Visibility; share_slug: string; entries: DeckEntry[]; updated_at: string }
+const toDeck = (r: DeckRow): Deck => ({ id: r.id, ownerId: r.owner_id, name: r.name, status: r.status ?? 'built', visibility: r.visibility, shareSlug: r.share_slug, entries: r.entries, updatedAt: r.updated_at })
 interface BattleRow { id: string; deck_id: string | null; deck_name: string; event_type: string; opponent_colours: Colour[]; opponent_note: string | null; result: Battle['result']; played_on: string }
 const toBattle = (r: BattleRow): Battle => ({ id: r.id, deckId: r.deck_id, deckName: r.deck_name, eventType: r.event_type, opponentColours: r.opponent_colours, opponentNote: r.opponent_note ?? '', result: r.result, playedOn: r.played_on })
 
@@ -106,7 +106,7 @@ export function createCloudStore(url: string, anonKey: string): Store {
     async getDeck(id) { const r = maybe(await sb.from('decks').select('*').eq('id', id).maybeSingle()); return r ? toDeck(r) : null },
     async getDeckBySlug(slug) { const r = maybe(await sb.from('decks').select('*').eq('share_slug', slug).maybeSingle()); return r ? toDeck(r) : null },
     async saveDeck(d) {
-      const row = { name: d.name, visibility: d.visibility, entries: d.entries, updated_at: new Date().toISOString() }
+      const row = { name: d.name, visibility: d.visibility, entries: d.entries, updated_at: new Date().toISOString(), ...(d.status ? { status: d.status } : {}) }
       const q = d.id ? sb.from('decks').update(row).eq('id', d.id) : sb.from('decks').insert(row)
       return toDeck(check(await q.select('*').single()))
     },

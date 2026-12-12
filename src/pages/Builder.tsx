@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
-import { getLastDeck, setLastDeck, useAutosave } from '../hooks/useAutosave'
-import { useNavigate, useParams } from 'react-router-dom'
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import { useAutosave } from '../hooks/useAutosave'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { store } from '../data'
 import { useCards } from '../hooks/useCards'
 import { CardImage, ColourPip } from '../components/CardImage'
@@ -17,26 +17,17 @@ import { ErrorNote } from '../components/Layout'
 import { validateDeck, zoneCount } from '../lib/rules'
 import { changeQty, coverCard, filterCards, setQty, zoneFor, type CardFilter } from '../lib/deckEdit'
 import { missingCards } from '../lib/stats'
-import { CARD_TYPES, COLOURS, type Card, type DeckEntry, type Visibility } from '../lib/types'
+import { CARD_TYPES, COLOURS, type Card, type DeckEntry, type DeckStatus, type Visibility } from '../lib/types'
 import { VIS_LABEL } from './Decks'
 
 type Tab = 'deck' | 'add' | 'stats' | 'buy' | 'export'
-
-// /builder opens the deck you were last working on
-export function BuilderEntry() {
-  const nav = useNavigate()
-  useEffect(() => {
-    const last = getLastDeck()
-    if (!last) { nav('/builder/new', { replace: true }); return }
-    store.getDeck(last).then(d => nav(d ? `/builder/${d.id}` : '/builder/new', { replace: true })).catch(() => nav('/builder/new', { replace: true }))
-  }, [nav])
-  return <p className="text-muted">Loading…</p>
-}
 
 export function Builder() {
   const { id: routeId } = useParams()
   const isNew = !routeId || routeId === 'new'
   const nav = useNavigate()
+  const [params] = useSearchParams()
+  const [status, setStatus] = useState<DeckStatus>(params.get('list') === 'wishlist' ? 'wishlist' : 'built')
   const cards = useCards()
   const [name, setName] = useState('New deck')
   const [visibility, setVisibility] = useState<Visibility>('friends')
@@ -49,7 +40,7 @@ export function Builder() {
   const auto = useAutosave(isNew ? undefined : routeId, d => {
     setSlug(d.shareSlug)
     // swap the address without reloading the page
-    window.history.replaceState(window.history.state, '', `/builder/${d.id}`)
+    window.history.replaceState(window.history.state, '', `/decks/${d.id}`)
   })
 
   const loadOwned = () => store.getCollection().then(c => setOwned(new Map(Object.entries(c).map(([k, v]) => [k, v.owned])))).catch(() => {})
@@ -57,14 +48,15 @@ export function Builder() {
     loadOwned()
     if (isNew) return
     store.getDeck(routeId!).then(d => {
-      if (!d) { setError('Deck not found'); setLastDeck(null); return }
-      setName(d.name); setVisibility(d.visibility); setEntries(d.entries); setSlug(d.shareSlug); setLastDeck(d.id)
+      if (!d) { setError('Deck not found'); return }
+      setName(d.name); setVisibility(d.visibility); setEntries(d.entries); setSlug(d.shareSlug); setStatus(d.status)
     }).catch(e => setError((e as Error).message))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const update = (patch: Partial<{ name: string; visibility: Visibility; entries: DeckEntry[] }>) => {
-    const next = { name, visibility, entries, ...patch }
+  const update = (patch: Partial<{ name: string; visibility: Visibility; entries: DeckEntry[]; status: DeckStatus }>) => {
+    const next = { name, visibility, entries, status, ...patch }
+    if (patch.status) setStatus(patch.status)
     if (patch.name !== undefined) setName(patch.name)
     if (patch.visibility) setVisibility(patch.visibility)
     if (patch.entries) setEntries(patch.entries)
@@ -72,6 +64,11 @@ export function Builder() {
     auto.change(next)
   }
   const edit = (next: DeckEntry[]) => update({ entries: next })
+  // stable handlers so the card grid only re-renders the tile that changed
+  const latest = useRef({ entries, edit })
+  latest.current = { entries, edit }
+  const onAdd = useCallback((cid: string, z: DeckEntry['zone'], d: number) => latest.current.edit(changeQty(latest.current.entries, cid, z, d)), [])
+  const onSet = useCallback((cid: string, z: DeckEntry['zone'], n: number) => latest.current.edit(setQty(latest.current.entries, cid, z, n)), [])
   const issues = useMemo(() => (cards ? validateDeck(entries, cards) : []), [entries, cards])
   const missing = useMemo(() => Object.fromEntries(missingCards(entries.filter(e => e.zone === 'main'), owned).map(e => [e.cardId, e.qty])), [entries, owned])
   const missingTotal = Object.values(missing).reduce((a, b) => a + b, 0)
@@ -81,18 +78,27 @@ export function Builder() {
     const id = auto.deckId()
     if (!id) { nav('/decks'); return }
     if (!confirm(`Delete "${name}"?`)) return
-    await store.deleteDeck(id); setLastDeck(null); nav('/decks')
+    await store.deleteDeck(id); nav('/decks', { replace: true })
   }
   const copy = async (text: string, what: string) => {
     try { await navigator.clipboard.writeText(text); setMsg(`${what} copied`) } catch { setMsg(`Couldn't copy. Here it is: ${text}`) }
   }
 
-  if (!cards) return <p className="text-muted">Loading cards…</p>
+  const back = () => (window.history.length > 1 ? nav(-1) : nav('/decks'))
+  if (!cards) return <p className="p-4 text-muted">Loading cards…</p>
   const cover = coverCard(entries, cards)
   const statusText = auto.status === 'saving' ? 'Saving…' : auto.status === 'saved' ? 'Saved' : auto.status === 'error' ? 'Not saved' : isNew ? 'Saves as you go' : 'Saved'
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="mx-auto flex min-h-full max-w-5xl flex-col">
+    <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-line bg-base px-2 pb-2" style={{ paddingTop: 'calc(0.5rem + env(safe-area-inset-top))' }}>
+      <button onClick={back} className="btn-ghost bg-transparent px-2" aria-label="Back">
+        <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 5l-7 7 7 7" /></svg>
+        <span>Decks</span>
+      </button>
+      <span className="ml-auto pr-2 text-sm text-muted" role="status">{statusText}</span>
+    </header>
+    <div className="flex flex-col gap-4 px-4 pb-10 pt-4">
       <DeckBanner card={cover ? cards.get(cover) : undefined} className="h-32 sm:h-40">
         <label className="group flex items-center gap-2 rounded-lg border border-dashed border-ink/35 bg-base/40 px-2.5 py-1.5 focus-within:border-solid focus-within:border-fin">
           <input value={name} onChange={e => update({ name: e.target.value })} onFocus={e => { if (name === 'New deck') e.currentTarget.select() }}
@@ -102,11 +108,14 @@ export function Builder() {
           </svg>
         </label>
       </DeckBanner>
-      <div className="flex items-center gap-2">
-        <select className="flex-1" value={visibility} onChange={e => update({ visibility: e.target.value as Visibility })} aria-label="Who can see this deck">
-          {(Object.keys(VIS_LABEL) as Visibility[]).map(v => <option key={v} value={v}>Visible to: {VIS_LABEL[v]}</option>)}
+      <div className="grid grid-cols-2 gap-2">
+        <select value={status} onChange={e => update({ status: e.target.value as DeckStatus })} aria-label="Which list this deck is in">
+          <option value="built">My decks</option>
+          <option value="wishlist">Want to build</option>
         </select>
-        <span className={`w-28 text-right text-sm ${auto.status === 'error' ? 'text-bad' : 'text-muted'}`} role="status">{statusText}</span>
+        <select value={visibility} onChange={e => update({ visibility: e.target.value as Visibility })} aria-label="Who can see this deck">
+          {(Object.keys(VIS_LABEL) as Visibility[]).map(v => <option key={v} value={v}>{VIS_LABEL[v]}</option>)}
+        </select>
       </div>
       <ErrorNote error={auto.error} />
       <ErrorNote error={error} />
@@ -120,7 +129,7 @@ export function Builder() {
       )}
       {msg && <p className="text-sm text-ok" role="status">{msg}</p>}
 
-      <div className="sticky z-10 -mx-4 bg-base/95 px-4 py-2 backdrop-blur" style={{ top: 'calc(57px + env(safe-area-inset-top))' }}>
+      <div className="sticky z-10 -mx-4 bg-base px-4 py-2" style={{ top: 'calc(53px + env(safe-area-inset-top))' }}>
         <div className="flex gap-1 rounded-lg bg-panel p-1" role="tablist">
           {TABS.map(([t, label]) => (
             <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
@@ -137,7 +146,7 @@ export function Builder() {
           : <p className="py-10 text-center text-muted">Empty deck. Open <b className="text-ink">Add</b> to search by name, number, colour or type.</p>
       )}
       {tab === 'add' && <ImportBox entries={entries} onApply={(next, m) => { edit(next); setMsg(m) }} onCollectionChange={loadOwned} />}
-      {tab === 'add' && <CardSearch cards={cards} entries={entries} onInfo={sheet.open} onAdd={(cid, z, d) => edit(changeQty(entries, cid, z, d))} onSet={(cid, z, n) => edit(setQty(entries, cid, z, n))} />}
+      {tab === 'add' && <CardSearch cards={cards} entries={entries} onInfo={sheet.open} onAdd={onAdd} onSet={onSet} />}
       {tab === 'stats' && <StatsPanel entries={entries} cards={cards} />}
       {tab === 'buy' && (entries.length ? <BuyPanel deckName={name} entries={entries} cards={cards} onCardTap={sheet.open} onCollectionChange={loadOwned} /> : <p className="py-10 text-center text-muted">Add cards to see what you need to buy.</p>)}
       {tab === 'export' && (entries.length
@@ -150,6 +159,7 @@ export function Builder() {
       </div>
       {sheet.sheet}
     </div>
+    </div>
   )
 }
 
@@ -160,13 +170,14 @@ function CardSearch({ cards, entries, onAdd, onSet, onInfo }: { cards: Map<strin
   const [limit, setLimit] = useState(48)
   const [sets, setSets] = useSetSelection()
   const all = useMemo(() => [...cards.values()], [cards])
-  const results = useMemo(() => filterCards(all, { ...f, sets }), [all, f, sets])
-  const inDeck = (id: string) => entries.filter(e => e.cardId === id).reduce((n, e) => n + e.qty, 0)
+  const query = useDeferredValue(f)
+  const results = useMemo(() => filterCards(all, { ...query, sets }), [all, query, sets])
+  const counts = useMemo(() => { const m = new Map<string, number>(); for (const e of entries) m.set(e.cardId, (m.get(e.cardId) ?? 0) + e.qty); return m }, [entries])
   const toggle = (c: string) => setF(p => ({ ...p, colours: p.colours.includes(c) ? p.colours.filter(x => x !== c) : [...p.colours, c] }))
 
   return (
     <div className="flex flex-col gap-3">
-      <input type="search" placeholder="Search name or number (e.g. Nu Gundam, GD05-017)" value={f.text} onChange={e => { setF({ ...f, text: e.target.value }); setLimit(48) }} aria-label="Search cards" />
+      <input type="search" placeholder="Name, number, trait or series (e.g. CB, Zeon, GD05-017)" value={f.text} onChange={e => { setF({ ...f, text: e.target.value }); setLimit(48) }} aria-label="Search cards" />
       <div className="flex flex-wrap items-center gap-1.5">
         {COLOURS.map(c => (
           <button key={c} className="chip capitalize" aria-pressed={f.colours.includes(c)} onClick={() => toggle(c)}><ColourPip colour={c} />{c}</button>
@@ -183,32 +194,35 @@ function CardSearch({ cards, entries, onAdd, onSet, onInfo }: { cards: Map<strin
       </div>
       <p className="text-xs text-muted">{results.length} cards. Pick how many copies under each card. Tap a card to read it.</p>
       <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-7">
-        {results.slice(0, limit).map(c => {
-          const n = inDeck(c.id)
-          const zone = zoneFor(c, c.id)
-          return (
-            <li key={c.id}>
-              <button className="block w-full text-left" onClick={() => onInfo(c.id)} aria-label={`Details for ${c.name}`}>
-                <CardImage cardId={c.id} card={c} qty={n || undefined} />
-              </button>
-              <p className="mt-1 truncate text-[11px] text-muted">{c.id}</p>
-              <div className="mt-1 flex items-center justify-between rounded-md bg-panel">
-                <button className="h-8 w-9 rounded-md text-lg text-muted hover:bg-raised hover:text-ink disabled:opacity-30" disabled={n === 0}
-                  onClick={() => onAdd(c.id, zone, -1)} aria-label={`Remove one ${c.id}`}>−</button>
-                <span className={`font-display text-base font-bold tabular-nums ${n ? 'text-fin' : 'text-muted'}`} aria-label={`${n} in deck`}>{n}</span>
-                <button className="h-8 w-9 rounded-md text-lg text-muted hover:bg-raised hover:text-ink" onClick={() => onAdd(c.id, zone, 1)} aria-label={`Add one ${c.id}`}>+</button>
-              </div>
-              <div className="mt-1 grid grid-cols-4 gap-0.5" role="group" aria-label={`Copies of ${c.id}`}>
-                {[1, 2, 3, 4].map(q => (
-                  <button key={q} onClick={() => onSet(c.id, zone, n === q ? 0 : q)} aria-pressed={n === q} aria-label={`Set ${c.id} to ${q}`}
-                    className={`h-7 rounded text-xs font-semibold tabular-nums ${n === q ? 'bg-fin text-fin-ink' : 'bg-panel text-muted hover:text-ink'}`}>{q}</button>
-                ))}
-              </div>
-            </li>
-          )
-        })}
+        {results.slice(0, limit).map(c => <SearchTile key={c.id} card={c} n={counts.get(c.id) ?? 0} onInfo={onInfo} onAdd={onAdd} onSet={onSet} />)}
       </ul>
       {results.length > limit && <button className="btn-ghost self-center" onClick={() => setLimit(l => l + 48)}>Show more</button>}
     </div>
   )
 }
+
+interface TileProps { card: Card; n: number; onInfo: (id: string) => void; onAdd: (cardId: string, zone: DeckEntry['zone'], delta: number) => void; onSet: (cardId: string, zone: DeckEntry['zone'], n: number) => void }
+
+const SearchTile = memo(function SearchTile({ card: c, n, onInfo, onAdd, onSet }: TileProps) {
+  const zone = zoneFor(c, c.id)
+  return (
+    <li>
+      <button className="block w-full text-left" onClick={() => onInfo(c.id)} aria-label={`Details for ${c.name}`}>
+        <CardImage cardId={c.id} card={c} qty={n || undefined} />
+      </button>
+      <p className="mt-1 truncate text-[11px] text-muted">{c.id}</p>
+      <div className="mt-1 flex items-center justify-between rounded-md bg-panel">
+        <button className="h-8 w-9 rounded-md text-lg text-muted hover:bg-raised hover:text-ink disabled:opacity-30" disabled={n === 0}
+          onClick={() => onAdd(c.id, zone, -1)} aria-label={`Remove one ${c.id}`}>−</button>
+        <span className={`font-display text-base font-bold tabular-nums ${n ? 'text-fin' : 'text-muted'}`} aria-label={`${n} in deck`}>{n}</span>
+        <button className="h-8 w-9 rounded-md text-lg text-muted hover:bg-raised hover:text-ink" onClick={() => onAdd(c.id, zone, 1)} aria-label={`Add one ${c.id}`}>+</button>
+      </div>
+      <div className="mt-1 grid grid-cols-4 gap-0.5" role="group" aria-label={`Copies of ${c.id}`}>
+        {[1, 2, 3, 4].map(q => (
+          <button key={q} onClick={() => onSet(c.id, zone, n === q ? 0 : q)} aria-pressed={n === q} aria-label={`Set ${c.id} to ${q}`}
+            className={`h-7 rounded text-xs font-semibold tabular-nums ${n === q ? 'bg-fin text-fin-ink' : 'bg-panel text-muted hover:text-ink'}`}>{q}</button>
+        ))}
+      </div>
+    </li>
+  )
+})

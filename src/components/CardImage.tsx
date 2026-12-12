@@ -21,7 +21,7 @@ export function CardImage({ cardId, card, src, qty, dim, className = '' }: Props
   return (
     <div className={`relative aspect-[63/88] overflow-hidden rounded-md bg-raised ${dim ? 'opacity-40' : ''} ${className}`}>
       {url && !failed ? (
-        <img src={url} alt={card?.name ?? cardId} loading="lazy" onError={() => setFailed(true)} className="h-full w-full object-cover" />
+        <img src={url} alt={card?.name ?? cardId} loading="lazy" decoding="async" onError={() => setFailed(true)} className="h-full w-full object-cover" />
       ) : (
         <div className="flex h-full flex-col justify-between p-1.5 text-[10px] leading-tight">
           <span className="font-display text-muted">{cardId}</span>

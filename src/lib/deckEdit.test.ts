@@ -58,3 +58,25 @@ describe('setQty', () => {
     expect(setQty(e, 'A', 'main', 0)).toEqual([])
   })
 })
+
+describe('search by trait and series', () => {
+  const all = [
+    c('GD02-001', { name: 'Gundam Exia', trait: '(CB) (GN Drive)', series: 'Mobile Suit Gundam 00' }),
+    c('GD01-026', { name: "Char's Zaku II", trait: '(Zeon)', series: 'Mobile Suit Gundam' }),
+    c('GD03-010', { name: 'Unicorn Gundam', trait: '(Earth Federation)', series: 'Mobile Suit Gundam Unicorn' }),
+  ]
+  const f = (text: string) => filterCards(all, { text, colours: [], type: '', cost: '' }).map(x => x.id)
+  it('matches traits by their start, case-insensitive', () => {
+    expect(f('cb')).toEqual(['GD02-001'])
+    expect(f('zeon')).toEqual(['GD01-026'])
+    expect(f('gn')).toEqual(['GD02-001'])
+  })
+  it('matches series for 3+ letters', () => {
+    expect(f('unicorn')).toEqual(['GD03-010'])
+    expect(f('00')).toEqual(['GD02-001'])
+  })
+  it('traitsOf splits the trait text', async () => {
+    const { traitsOf } = await import('./deckEdit')
+    expect(traitsOf(all[0])).toEqual(['CB', 'GN Drive'])
+  })
+})
