@@ -1,5 +1,5 @@
 // Gunbrew offline cache. Bump VERSION when this file's caching rules change.
-const VERSION = 'v1'
+const VERSION = 'v2'
 const APP = `app-${VERSION}`
 const DATA = `data-${VERSION}`
 const IMAGES = 'card-images'
@@ -58,6 +58,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url)
   if (url.hostname === 'img.deckodex.com') return e.respondWith(cacheFirst(req, IMAGES))
   if (url.origin !== self.location.origin) return // Supabase, exchange rates, etc.
+  if (url.pathname === '/api/prices' && !url.search) return e.respondWith(staleWhileRevalidate(req, e))
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/.netlify/')) return
   if (req.mode === 'navigate') return e.respondWith(networkFirst(req))
   if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/splash/') || /\.(png|webmanifest)$/.test(url.pathname)) return e.respondWith(cacheFirst(req, APP))

@@ -11,6 +11,7 @@ import { useFx } from '../hooks/useFx'
 import { CURRENCIES, formatConverted, type Currency } from '../lib/currency'
 import { ErrorNote } from './Layout'
 import { fromView, spareView } from '../lib/ownership'
+import { basePrices, checkedAgo, usePrices } from '../hooks/usePrices'
 
 interface Props { deckName: string; entries: DeckEntry[]; cards: Map<string, Card>; onCardTap?: (id: string) => void; onCollectionChange?: () => void; taken?: Map<string, number> }
 
@@ -22,7 +23,9 @@ export function BuyPanel({ deckName, entries, cards, onCardTap, onCollectionChan
   const [msg, setMsg] = useState<string | null>(null)
   // copies sitting in your other built decks aren't free for this one
   const view = useMemo(() => spareView(col.data ?? {}, taken), [col.data, taken])
-  const list = useMemo(() => buyList(entries, view), [entries, view])
+  const shop = usePrices()
+  const auto = useMemo(() => basePrices(shop, cards), [shop, cards])
+  const list = useMemo(() => buyList(entries, view, auto), [entries, view, auto])
   const fx = useFx()
   const conv = (yenAmount: number) => (fx.currency !== 'none' && fx.rates ? formatConverted(yenAmount, fx.currency, fx.rates) : null)
   const text = buyListText(deckName, list, cards)
@@ -70,6 +73,7 @@ export function BuyPanel({ deckName, entries, cards, onCardTap, onCollectionChan
         {fx.rates && !fx.rates.live && fx.currency !== 'none' && <span title="Couldn't load today's rate">(approx.)</span>}
       </label>
 
+      {shop?.updated && <p className="-mt-2 text-xs text-muted">Prices from YUYU-TEI, {checkedAgo(shop.updated)}. Type a price to use your own.</p>}
       <ul className="flex flex-col divide-y divide-line">
         {list.rows.map(r => {
           const c = cards.get(r.cardId)
@@ -86,7 +90,7 @@ export function BuyPanel({ deckName, entries, cards, onCardTap, onCollectionChan
               </div>
               <label className="flex w-24 shrink-0 items-center gap-1 rounded-lg border border-line bg-panel px-2 focus-within:border-fin">
                 <span className="text-muted">¥</span>
-                <input key={`${r.cardId}-${r.priceYen}`} inputMode="numeric" defaultValue={r.priceYen ?? ''} placeholder="each"
+                <input key={`${r.cardId}-${r.priceYen}-${r.auto}`} inputMode="numeric" defaultValue={r.auto ? '' : r.priceYen ?? ''} placeholder={r.auto ? String(r.priceYen) : 'each'}
                   aria-label={`Price for ${r.cardId}`} className="w-full border-0 bg-transparent px-0 py-1.5 text-right tabular-nums"
                   onBlur={e => setPrice(r.cardId, e.target.value)} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }} />
               </label>

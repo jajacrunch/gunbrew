@@ -19,7 +19,7 @@ export const STEPS: Step[] = [
   { title: 'Adding cards', icon: 'M12 5v14M5 12h14', lines: [
     'In a deck, open Add. Use − and + under a card, or tap 1 2 3 4 to set the copies in one go.',
     'Tap a card picture to read its text, level, AP and HP.',
-    'Cards with alt art (LR+, LR++, R+ and more) show every version. Pick one and tap Use this art in the deck. Search them with the Rarity filter.',
+    'Cards with alt art (LR+, LR++, R+ and more) show every version. In a deck, use − and + under each one to choose how many copies use that art. Search them with the Rarity filter.',
     'Everything saves by itself. Look for “Saved” at the top.'] },
   { title: 'Find any card', icon: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4', lines: [
     'Search by name, card number, trait (CB, Zeon, Tekkadan) or series.',
@@ -38,7 +38,7 @@ export const STEPS: Step[] = [
     'Each deck in My decks keeps its own cards, so a second copy of a deck shows everything it needs.',
     'Tap a card in any deck for I have it or I\'m missing one. Lost a card? The deck gets a Buy tab for it.',
     'Want a single card? Tap it anywhere and choose Add to buy list. It shows in Collection until you own it.',
-    'Enter yen prices once to see the total, also in your own currency.',
+    'Prices come from YUYU-TEI and update through the day, for every version of a card. Type your own price to use that instead.',
     'Ordered some? Mark all as ordered. Got some already? I already own these. Finished the deck? I built this deck moves it to My decks.'] },
   { title: 'Collection', icon: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', lines: [
     'Every card you own and what is on the way.',

@@ -4,6 +4,10 @@ import { yuyuteiSearchUrl } from '../lib/extras'
 import { CardImage, ColourPip } from './CardImage'
 import { store } from '../data'
 import type { CollectionItem } from '../lib/extras'
+import { checkedAgo, priceOf, usePrices } from '../hooks/usePrices'
+import { useFx } from '../hooks/useFx'
+import { formatConverted } from '../lib/currency'
+import { yen } from '../lib/buyList'
 
 // splits 【Deploy】 / <Repair> keywords out of effect text so they can be styled
 export function effectParts(text: string): { kw: boolean; t: string }[] {
@@ -82,6 +86,7 @@ export function CardSheet({ cardId, card, qtyInDeck, onClose, onAdd, onRemove, a
             </p>
           ) : <p className="mt-4 text-sm text-muted">No card text.</p>}
           {actions && <div className="mt-4 flex flex-wrap gap-2">{actions}</div>}
+          {card && <ShopPrices card={card} />}
           <BuyListControl cardId={cardId} />
           <div className="mt-4 flex flex-wrap items-center gap-2">
             {onRemove && <button className="btn-ghost w-11" onClick={onRemove} aria-label="Remove one">−</button>}
@@ -122,6 +127,29 @@ function BuyListControl({ cardId }: { cardId: string }) {
         <button className="btn-ghost w-10 px-0" onClick={() => set(extra - 1)} aria-label="One fewer to buy">−</button>
         <button className="btn-ghost w-10 px-0" onClick={() => set(Math.min(extra + 1, 99 - have))} aria-label="One more to buy">+</button>
       </> : <button className="btn-ghost" onClick={() => set(1)}>Add to buy list</button>}
+    </div>
+  )
+}
+
+// YUYU-TEI prices for each version of the card
+function ShopPrices({ card }: { card: Card }) {
+  const shop = usePrices()
+  const fx = useFx()
+  const rows = [{ label: card.rarity || 'Normal', p: priceOf(shop, card) }, ...(card.arts ?? []).filter((a, i, all) => all.findIndex(b => b.rarity === a.rarity) === i).map(a => ({ label: a.rarity, p: priceOf(shop, card, a.rarity) }))]
+    .filter(r => r.p)
+  if (!rows.length) return null
+  return (
+    <div className="mt-4 rounded-xl bg-raised/60 px-3 py-2">
+      <ul className="flex flex-col gap-1">
+        {rows.map(r => (
+          <li key={r.label} className="flex items-baseline justify-between gap-3 text-sm">
+            <span className="text-muted">{r.label}{r.p!.versions > 1 ? ` (${r.p!.versions} versions)` : ''}</span>
+            <span className="tabular-nums">{r.p!.versions > 1 ? 'from ' : ''}<b>{yen(r.p!.yen)}</b>
+              {fx.currency !== 'none' && fx.rates && <span className="ml-1.5 text-xs text-muted">≈ {formatConverted(r.p!.yen, fx.currency, fx.rates)}</span>}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-1 text-[11px] text-muted">YUYU-TEI, {checkedAgo(shop!.updated)}</p>
     </div>
   )
 }

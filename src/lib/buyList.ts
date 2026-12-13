@@ -1,10 +1,10 @@
 import type { Card, DeckEntry } from './types'
 import type { CollectionItem } from './extras'
 
-export interface BuyRow { cardId: string; need: number; owned: number; ordered: number; toBuy: number; priceYen: number | null }
+export interface BuyRow { cardId: string; need: number; owned: number; ordered: number; toBuy: number; priceYen: number | null; auto?: boolean }
 export interface BuyList { rows: BuyRow[]; cardsToBuy: number; totalYen: number; unpriced: number; onOrder: number }
 
-export function buyList(entries: DeckEntry[], col: Record<string, CollectionItem>): BuyList {
+export function buyList(entries: DeckEntry[], col: Record<string, CollectionItem>, auto: Record<string, number> = {}): BuyList {
   const need = new Map<string, number>()
   for (const e of entries) if (e.zone === 'main') need.set(e.cardId, (need.get(e.cardId) ?? 0) + e.qty)
   const rows: BuyRow[] = []
@@ -13,7 +13,8 @@ export function buyList(entries: DeckEntry[], col: Record<string, CollectionItem
     const { owned = 0, ordered = 0, priceYen = null } = col[cardId] ?? {}
     onOrder += Math.min(ordered, Math.max(0, n - owned))
     const toBuy = Math.max(0, n - owned - ordered)
-    if (toBuy > 0) rows.push({ cardId, need: n, owned, ordered, toBuy, priceYen: priceYen ?? null })
+    const fromShop = priceYen == null && auto[cardId] != null
+    if (toBuy > 0) rows.push({ cardId, need: n, owned, ordered, toBuy, priceYen: priceYen ?? auto[cardId] ?? null, ...(fromShop ? { auto: true } : {}) })
   }
   rows.sort((a, b) => a.cardId.localeCompare(b.cardId))
   return {
