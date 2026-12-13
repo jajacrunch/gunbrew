@@ -1,3 +1,4 @@
+import { altTotal, showArt } from '../lib/artMix'
 import { artUrl } from '../lib/deckEdit'
 import { useState } from 'react'
 import type { Card, DeckEntry, Zone } from '../lib/types'
@@ -37,8 +38,9 @@ function Cards({ list, view, cards, missing, onChange, onCardTap, extra }: {
     <ul className="grid grid-cols-4 gap-x-2 gap-y-3 sm:grid-cols-6 lg:grid-cols-8">
       {list.map(e => (
         <li key={e.cardId + e.zone}>
-          <button className="block w-full" onClick={() => onCardTap?.(e.cardId)} aria-label={`Details for ${cards.get(e.cardId)?.name ?? e.cardId}`}>
-            <CardImage cardId={e.cardId} card={cards.get(e.cardId)} src={artUrl(cards.get(e.cardId), e.art)} qty={e.qty} />
+          <button className="relative block w-full" onClick={() => onCardTap?.(e.cardId)} aria-label={`Details for ${cards.get(e.cardId)?.name ?? e.cardId}`}>
+            <CardImage cardId={e.cardId} card={cards.get(e.cardId)} src={artUrl(cards.get(e.cardId), showArt(e))} qty={e.qty} />
+            {altTotal(e) > 0 && altTotal(e) < e.qty && <span className="absolute left-1 top-1 rounded bg-black/75 px-1 text-[10px] font-semibold text-fin">{altTotal(e)} alt</span>}
           </button>
           {missing?.[e.cardId] ? <p className="mt-0.5 text-center text-[11px] text-bad">need {missing[e.cardId]}</p> : null}
           {onChange && <div className="mt-1 flex justify-center"><Steps e={e} onChange={onChange} /></div>}

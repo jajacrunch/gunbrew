@@ -10,6 +10,7 @@ import { StatsPanel } from '../components/StatsPanel'
 import { ExportPanel } from '../components/ExportPanel'
 import { VersionsPanel } from '../components/VersionsPanel'
 import { moveZone } from '../lib/versions'
+import { showArt } from '../lib/artMix'
 import { missingFor, ownAdded, spareView, takenBy, withOwnedDelta } from '../lib/ownership'
 import type { CollectionItem } from '../lib/extras'
 import { BuyPanel } from '../components/BuyPanel'
@@ -128,7 +129,7 @@ export function Builder() {
   if (!cards) return <p className="p-4 text-muted">Loading cards…</p>
   const cover = coverCard(entries, cards)
   const coverCardData = cover ? cards.get(cover) : undefined
-  const coverArt = coverCardData && { ...coverCardData, imageUrl: artUrl(coverCardData, entries.find(e => e.cardId === cover)?.art) ?? coverCardData.imageUrl }
+  const coverArt = coverCardData && { ...coverCardData, imageUrl: artUrl(coverCardData, (e => e && showArt(e))(entries.find(e => e.cardId === cover))) ?? coverCardData.imageUrl }
   const statusText = auto.status === 'saving' ? 'Saving…' : auto.status === 'saved' ? 'Saved' : auto.status === 'error' ? 'Not saved' : isNew ? 'Saves as you go' : 'Saved'
 
   return (

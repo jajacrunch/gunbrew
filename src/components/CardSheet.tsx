@@ -10,13 +10,16 @@ export function effectParts(text: string): { kw: boolean; t: string }[] {
   return text.split(/(【[^】]+】|<[^>]+>)/).filter(Boolean).map(t => ({ kw: /^(【|<)/.test(t), t }))
 }
 
-interface Props { cardId: string | null; card?: Card; qtyInDeck?: number; onClose: () => void; onAdd?: () => void; onRemove?: () => void; actions?: React.ReactNode; art?: string; onPickArt?: (art: string | undefined) => void }
+interface Props { cardId: string | null; card?: Card; qtyInDeck?: number; onClose: () => void; onAdd?: () => void; onRemove?: () => void; actions?: React.ReactNode; artCounts?: Record<string, number>; onArtCount?: (art: string, n: number) => void }
 
-export function CardSheet({ cardId, card, qtyInDeck, onClose, onAdd, onRemove, actions, art, onPickArt }: Props) {
+export function CardSheet({ cardId, card, qtyInDeck, onClose, onAdd, onRemove, actions, artCounts, onArtCount }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   // which version is shown big: '' is the normal art
-  const [shown, setShown] = useState(art ?? '')
-  useEffect(() => { setShown(art ?? '') }, [cardId, art])
+  const [shown, setShown] = useState('')
+  useEffect(() => { setShown('') }, [cardId])
+  const inDeck = onArtCount && qtyInDeck ? qtyInDeck : 0
+  const altCopies = Object.values(artCounts ?? {}).reduce((a, b) => a + b, 0)
+  const copiesOf = (id: string) => (id ? artCounts?.[id] ?? 0 : inDeck - altCopies)
   const versions = card?.arts?.length ? [{ id: '', rarity: card.rarity ?? '', imageUrl: card.imageUrl }, ...card.arts] : []
   const shownArt = versions.find(v => v.id === shown)
   useEffect(() => {
@@ -53,20 +56,24 @@ export function CardSheet({ cardId, card, qtyInDeck, onClose, onAdd, onRemove, a
           </div>
           {versions.length > 0 && (
             <div className="mt-4">
-              <p className="mb-1.5 text-xs text-muted">{versions.length} versions</p>
+              <p className="mb-1.5 text-xs text-muted">{versions.length} versions{inDeck > 0 ? `. Choose which art each of your ${inDeck} copies uses.` : ''}</p>
               <ul className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" aria-label="Card versions">
                 {versions.map(v => (
                   <li key={v.id || 'base'} className="w-16 shrink-0">
                     <button className={`block w-full rounded-md ring-2 ${shown === v.id ? 'ring-fin' : 'ring-transparent'}`} onClick={() => setShown(v.id)} aria-label={`Show ${v.rarity || 'normal'} version`} aria-pressed={shown === v.id}>
                       <CardImage cardId={v.id || cardId} card={card} src={v.imageUrl} />
                     </button>
-                    <p className="mt-0.5 text-center text-[11px] text-muted">{v.rarity}{art === v.id || (!art && !v.id && onPickArt) ? ' ✓' : ''}</p>
+                    <p className="mt-0.5 text-center text-[11px] text-muted">{v.rarity}</p>
+                    {inDeck > 0 && (v.id ? (
+                      <div className="mt-0.5 flex items-center justify-between rounded-md bg-raised/60 text-sm">
+                        <button className="h-7 w-6" onClick={() => onArtCount!(v.id, copiesOf(v.id) - 1)} disabled={!copiesOf(v.id)} aria-label={`One fewer ${v.rarity}`}>−</button>
+                        <b className={copiesOf(v.id) ? 'text-fin' : 'text-muted'}>{copiesOf(v.id)}</b>
+                        <button className="h-7 w-6" onClick={() => onArtCount!(v.id, copiesOf(v.id) + 1)} disabled={altCopies >= inDeck} aria-label={`One more ${v.rarity}`}>+</button>
+                      </div>
+                    ) : <p className="mt-0.5 h-7 text-center text-sm leading-7" aria-label="Normal copies">{copiesOf('')}</p>)}
                   </li>
                 ))}
               </ul>
-              {onPickArt && shown !== (art ?? '') && (
-                <button className="btn-ghost mt-2" onClick={() => onPickArt(shown || undefined)}>Use this art in the deck</button>
-              )}
             </div>
           )}
           {card?.effect ? (

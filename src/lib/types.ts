@@ -24,7 +24,8 @@ export interface Card {
 export interface CardArt { id: string; rarity: string; imageUrl: string }
 
 export type Zone = 'main' | 'resource' | 'consider'
-export interface DeckEntry { cardId: string; qty: number; zone: Zone; art?: string }
+// arts: copies using each alt art (the rest are normal); art is the older one-art-for-all field
+export interface DeckEntry { cardId: string; qty: number; zone: Zone; arts?: Record<string, number>; art?: string }
 
 export type Visibility = 'public' | 'friends' | 'private'
 export type DeckStatus = 'built' | 'wishlist'
