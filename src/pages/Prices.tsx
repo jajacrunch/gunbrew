@@ -3,7 +3,7 @@ import { store } from '../data'
 import { useCards } from '../hooks/useCards'
 import { useLoad } from '../hooks/useLoad'
 import { useFx } from '../hooks/useFx'
-import { CardImage } from '../components/CardImage'
+import { CardImage, ColourPip } from '../components/CardImage'
 import { ErrorNote, PageTitle } from '../components/Layout'
 import { formatConverted } from '../lib/currency'
 import { searchCards } from '../lib/cardSearch'
@@ -13,10 +13,14 @@ import {
   agoText, cardVersions, daysAgo, localDate, shopKey, STALE_DAYS, summarise, verdict, versionKey, versionOf,
   type PriceEntry, type PriceTarget, type Summary,
 } from '../lib/prices'
-import type { Card } from '../lib/types'
+import { COLOURS, type Card, type Colour } from '../lib/types'
+import { getSpot, locationAllowed, mapShopsNear, yourShopsNear, type ShopSuggestion, type Spot } from '../lib/places'
+import { inStock, type YytListing } from '../lib/yuyutei'
 
 type Prefill = { shop: string; priceYen: number; leftover?: number }
 type Open = { cardId: string; art: string | null; prefill?: Prefill }
+type Sort = 'recent' | 'low' | 'high' | 'gap' | 'colour' | 'number' | 'name'
+const SORTS: [Sort, string][] = [['recent', 'Recently seen'], ['low', 'Price: low to high'], ['high', 'Price: high to low'], ['gap', 'Biggest price gap'], ['colour', 'Colour'], ['number', 'Card number'], ['name', 'A–Z']]
 
 const DONE_KEY = 'gcg:price-notes-done'
 const readDone = (): number[] => { try { return JSON.parse(localStorage.getItem(DONE_KEY) ?? '[]') } catch { return [] } }
@@ -30,11 +34,14 @@ export function Prices() {
   const [error, setError] = useState<string | null>(null)
   const [find, setFind] = useState('')
   const [shop, setShop] = useState('')
-  const [sort, setSort] = useState<'name' | 'gap' | 'recent'>('recent')
+  const [sort, setSort] = useState<Sort>('recent')
+  const [colour, setColour] = useState<Colour | ''>('')
+  const [renaming, setRenaming] = useState<string | null>(null)
   const [open, setOpen] = useState<Open | null>(null)
   const [pending, setPending] = useState<Prefill | null>(null)
   const [done, setDone] = useState<number[]>(readDone)
   const [importing, setImporting] = useState(false)
+  const [spot, setSpot] = useState<Spot | null>(null)
 
   const all = prices.data ?? []
   const sums = useMemo(() => summarise(all), [all])
@@ -49,14 +56,24 @@ export function Prices() {
   const list = useMemo(() => {
     let l = sums
     if (shop) l = l.filter(s => s.shops.some(x => shopKey(x.shop) === shop))
+    if (colour) l = l.filter(s => cards?.get(s.cardId)?.colour === colour)
     const t = find.trim().toLowerCase()
     if (t.length >= 2) { const ids = new Set(found.map(c => c.id)); l = l.filter(s => ids.has(s.cardId)) }
-    const cmp = sort === 'gap' ? (a: Summary, b: Summary) => b.gap - a.gap
-      : sort === 'recent' ? (a: Summary, b: Summary) => b.lastSeen.localeCompare(a.lastSeen) || nameOf(a).localeCompare(nameOf(b))
-      : (a: Summary, b: Summary) => nameOf(a).localeCompare(nameOf(b))
-    return [...l].sort(cmp)
+    const byName = (a: Summary, b: Summary) => nameOf(a).localeCompare(nameOf(b))
+    const col = (s: Summary) => { const c = cards?.get(s.cardId)?.colour; return c ? COLOURS.indexOf(c) : 99 }
+    const cmp: Record<Sort, (a: Summary, b: Summary) => number> = {
+      recent: (a, b) => b.lastSeen.localeCompare(a.lastSeen) || byName(a, b),
+      low: (a, b) => a.best.priceYen - b.best.priceYen || byName(a, b),
+      high: (a, b) => b.best.priceYen - a.best.priceYen || byName(a, b),
+      gap: (a, b) => b.gap - a.gap || byName(a, b),
+      colour: (a, b) => col(a) - col(b) || byName(a, b),
+      number: (a, b) => a.cardId.localeCompare(b.cardId) || (a.art ?? '').localeCompare(b.art ?? ''),
+      name: byName,
+    }
+    return [...l].sort(cmp[sort])
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sums, shop, sort, found, find, cards])
+  }, [sums, shop, colour, sort, found, find, cards])
+  const colours = useMemo(() => COLOURS.filter(c => sums.some(s => cards?.get(s.cardId)?.colour === c)), [sums, cards])
 
   const savePrice = async (p: Omit<PriceEntry, 'id'> & { id?: string }) => {
     try {
@@ -74,6 +91,15 @@ export function Prices() {
   const setTarget = async (t: PriceTarget) => {
     targets.setData(l => [...(l ?? []).filter(x => !(x.cardId === t.cardId && x.art === t.art)), ...(t.maxYen > 0 ? [t] : [])])
     try { await store.setPriceTarget(t) } catch (e) { setError((e as Error).message); targets.reload() }
+  }
+  const renameShop = async (from: string, to: string) => {
+    const name = to.trim()
+    setRenaming(null)
+    if (!name || shopKey(name) === from) return
+    const ids = all.filter(p => shopKey(p.shop) === from).map(p => p.id)
+    prices.setData(l => (l ?? []).map(p => (ids.includes(p.id) ? { ...p, shop: name } : p)))
+    setShop(shopKey(name))
+    try { await store.renameShop(ids, name) } catch (e) { setError((e as Error).message); prices.reload() }
   }
   const markDone = (i: number) => setDone(d => { const n = [...new Set([...d, i])]; try { localStorage.setItem(DONE_KEY, JSON.stringify(n)) } catch { /* ignore */ } return n })
   const importNotes = async () => {
@@ -150,8 +176,21 @@ export function Prices() {
           <div className="mb-3 flex flex-wrap items-center gap-2">
             <button className="chip" aria-pressed={!shop} onClick={() => setShop('')}>All shops</button>
             {shops.map(s => <button key={s} className="chip" aria-pressed={shop === shopKey(s)} onClick={() => setShop(shopKey(s))}>{s}</button>)}
-            <select value={sort} onChange={e => setSort(e.target.value as typeof sort)} className="ml-auto py-1 text-sm" aria-label="Sort">
-              <option value="recent">Recently seen</option><option value="gap">Biggest price gap</option><option value="name">A–Z</option>
+          </div>
+          {shop && (renaming !== null ? (
+            <form className="mb-3 flex gap-2" onSubmit={e => { e.preventDefault(); renameShop(shop, renaming) }}>
+              <input className="flex-1" value={renaming} onChange={e => setRenaming(e.target.value)} aria-label="Shop name" autoFocus />
+              <button className="btn-primary">Save</button><button type="button" className="btn-ghost" onClick={() => setRenaming(null)}>Cancel</button>
+            </form>
+          ) : (
+            <p className="mb-3 text-xs text-muted">Don't know this shop's real name? <button className="font-semibold text-fin" onClick={() => setRenaming(shops.find(x => shopKey(x) === shop) ?? '')}>Rename it</button> and every price there updates.</p>
+          ))}
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            {colours.map(c => (
+              <button key={c} className="chip capitalize" aria-pressed={colour === c} onClick={() => setColour(colour === c ? '' : c)}><ColourPip colour={c} />{c}</button>
+            ))}
+            <select value={sort} onChange={e => setSort(e.target.value as Sort)} className="ml-auto py-1 text-sm" aria-label="Sort">
+              {SORTS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
             </select>
           </div>
           <ul className="grid divide-y divide-line border-y border-line sm:grid-cols-2 sm:gap-x-6 sm:divide-y-0">
@@ -184,7 +223,7 @@ export function Prices() {
 
       <PriceSheet open={open} card={open ? cards.get(open.cardId) : undefined} prices={all} targets={targets.data} shops={shops} conv={conv}
         onClose={() => setOpen(null)} onArt={art => setOpen(o => (o ? { ...o, art } : o))}
-        onSave={savePrice} onDelete={deletePrice} onTarget={setTarget} />
+        onSave={savePrice} onDelete={deletePrice} onTarget={setTarget} spot={spot} onSpot={setSpot} />
     </>
   )
 }
@@ -193,9 +232,63 @@ interface SheetProps {
   open: Open | null; card?: Card; prices: PriceEntry[]; targets: PriceTarget[]; shops: string[]; conv: (n: number) => string | null
   onClose: () => void; onArt: (art: string | null) => void
   onSave: (p: Omit<PriceEntry, 'id'> & { id?: string }) => Promise<boolean>; onDelete: (p: PriceEntry) => void; onTarget: (t: PriceTarget) => void
+  spot: Spot | null; onSpot: (s: Spot) => void
 }
 
-function PriceSheet({ open, card, prices, targets, shops, conv, onClose, onArt, onSave, onDelete, onTarget }: SheetProps) {
+// YUYU-TEI prices per card, fetched once per visit
+const yytCache = new Map<string, Promise<{ url: string; listings: YytListing[] }>>()
+function loadYyt(cardId: string) {
+  if (!yytCache.has(cardId)) {
+    const p = fetch(`/api/yyt?card=${encodeURIComponent(cardId)}`).then(async r => { const d = await r.json(); if (!r.ok) throw new Error(d.error ?? 'YUYU-TEI didn\'t load'); return d })
+    p.catch(() => yytCache.delete(cardId))
+    yytCache.set(cardId, p)
+  }
+  return yytCache.get(cardId)!
+}
+// listings for the version on screen: normal = not parallel, AA = parallel of that rarity
+function yytFor(listings: YytListing[], art: string | null, rarity: string): YytListing[] {
+  const same = listings.filter(l => l.parallel === !!art && (!rarity || l.rarity === rarity))
+  return same.length ? same : listings.filter(l => l.parallel === !!art && !art)
+}
+
+const metres = (m: number) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`)
+
+function NearMe({ prices, spot, onSpot, onPick }: { prices: PriceEntry[]; spot: Spot | null; onSpot: (s: Spot) => void; onPick: (name: string) => void }) {
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+  const [map, setMap] = useState<ShopSuggestion[] | null>(null)
+  const find = async () => {
+    setBusy(true); setErr(null)
+    try {
+      const here = await getSpot(); onSpot(here)
+      setMap(await mapShopsNear(here).catch(() => []))
+    } catch (e) { setErr((e as Error).message) }
+    setBusy(false)
+  }
+  const yours = spot ? yourShopsNear(prices, spot) : []
+  const mine = new Set(yours.map(y => shopKey(y.name)))
+  const list = [...yours.slice(0, 4), ...(map ?? []).filter(m => !mine.has(shopKey(m.name))).slice(0, 8)]
+  return (
+    <div className="col-span-2">
+      <button type="button" className="btn-ghost w-full" onClick={find} disabled={busy}>
+        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z" /><circle cx="12" cy="9" r="2.5" /></svg>
+        {busy ? 'Finding shops near you…' : 'Shops near me'}
+      </button>
+      {err && <p className="mt-1 text-xs text-bad">{err}</p>}
+      {spot && map && list.length === 0 && <p className="mt-1 text-xs text-muted">No named shops found here. Type the name instead.</p>}
+      {list.length > 0 && (
+        <ul className="mt-2 flex flex-wrap gap-1.5">
+          {list.map(x => (
+            <li key={x.source + x.name}><button type="button" className="chip" onClick={() => onPick(x.name)}>
+              {x.source === 'yours' && <span className="text-fin">★</span>}{x.name} <span className="text-muted">{metres(x.metres)}</span></button></li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+function PriceSheet({ open, card, prices, targets, shops, conv, onClose, onArt, onSave, onDelete, onTarget, spot, onSpot }: SheetProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const [price, setPrice] = useState('')
   const [shop, setShop] = useState('')
@@ -205,6 +298,28 @@ function PriceSheet({ open, card, prices, targets, shops, conv, onClose, onArt, 
   const [saving, setSaving] = useState(false)
   const [msg, setMsg] = useState<{ text: string; undo?: PriceEntry } | null>(null)
   const lastShop = useRef('')
+  const [yyt, setYyt] = useState<{ url: string; listings: YytListing[] } | 'error' | null>(null)
+  const [autoShop, setAutoShop] = useState(false)
+  useEffect(() => {
+    if (!open) return
+    let live = true
+    setYyt(null)
+    loadYyt(open.cardId).then(d => live && setYyt(d), () => live && setYyt('error'))
+    return () => { live = false }
+  }, [open?.cardId])
+  // if location is already allowed, fill in the shop you're standing in
+  useEffect(() => {
+    if (!open || open.prefill) return
+    let live = true
+    locationAllowed().then(ok => (ok ? getSpot() : null)).then(here => {
+      if (!live || !here) return
+      onSpot(here)
+      const near = yourShopsNear(prices, here, 150)[0]
+      if (near) { setShop(near.name); setAutoShop(true) }
+    }).catch(() => {})
+    return () => { live = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open?.cardId])
 
   useEffect(() => {
     const d = ref.current
@@ -214,7 +329,7 @@ function PriceSheet({ open, card, prices, targets, shops, conv, onClose, onArt, 
   }, [open])
   // fresh form for each card/version
   useEffect(() => {
-    setEditId(null); setMsg(null); setDate(localDate()); setNote('')
+    setEditId(null); setMsg(null); setDate(localDate()); setNote(''); setAutoShop(false)
     setPrice(open?.prefill ? String(open.prefill.priceYen) : '')
     setShop(open?.prefill?.shop ?? lastShop.current)
   }, [open?.cardId, open?.art, open?.prefill])
@@ -236,7 +351,9 @@ function PriceSheet({ open, card, prices, targets, shops, conv, onClose, onArt, 
     if (!(n > 0)) return setMsg({ text: 'Enter the price' })
     if (!shop.trim()) return setMsg({ text: 'Which shop?' })
     setSaving(true)
-    const ok = await onSave({ id: editId ?? undefined, cardId: open.cardId, art: open.art, shop: shop.trim(), priceYen: n, seenOn: date || localDate(), note })
+    const old = editId ? prices.find(p => p.id === editId) : undefined
+    const where = old ? { lat: old.lat ?? null, lng: old.lng ?? null } : spot ? { lat: spot.lat, lng: spot.lng } : {}
+    const ok = await onSave({ id: editId ?? undefined, cardId: open.cardId, art: open.art, shop: shop.trim(), priceYen: n, seenOn: date || localDate(), note, ...where })
     setSaving(false)
     if (ok) { lastShop.current = shop.trim(); setMsg({ text: editId ? 'Updated' : `Logged ${yen(n)} at ${shop.trim()}` }); reset() }
   }
@@ -279,9 +396,10 @@ function PriceSheet({ open, card, prices, targets, shops, conv, onClose, onArt, 
           <h3 className="mb-2 text-sm font-semibold text-muted">{editId ? 'Edit price' : 'Price I see now'}</h3>
           <div className="grid grid-cols-2 gap-2">
             <label className="text-xs text-muted">Price (¥)<input className="mt-1 w-full" inputMode="numeric" value={price} onChange={e => setPrice(e.target.value)} placeholder="2780" /></label>
-            <label className="text-xs text-muted">Shop<input className="mt-1 w-full" list="price-shops" value={shop} onChange={e => setShop(e.target.value)} placeholder="Kirin" /></label>
+            <label className="text-xs text-muted">Shop{autoShop && <span className="ml-1 text-fin">· from your location</span>}<input className="mt-1 w-full" list="price-shops" value={shop} onChange={e => { setShop(e.target.value); setAutoShop(false) }} placeholder="Kirin" /></label>
             <label className="text-xs text-muted">Date<input className="mt-1 w-full" type="date" value={date} onChange={e => setDate(e.target.value)} /></label>
             <label className="text-xs text-muted">Note<input className="mt-1 w-full" value={note} maxLength={200} onChange={e => setNote(e.target.value)} placeholder="optional" /></label>
+            {!editId && <NearMe prices={prices} spot={spot} onSpot={onSpot} onPick={name => { setShop(name); setAutoShop(false) }} />}
           </div>
           <datalist id="price-shops">{shops.map(s => <option key={s} value={s} />)}</datalist>
           {vd && n > 0 && (vd.kind === 'none'
@@ -298,6 +416,26 @@ function PriceSheet({ open, card, prices, targets, shops, conv, onClose, onArt, 
             {editId && <button className="btn-ghost" onClick={reset}>Cancel</button>}
           </div>
           {msg && <p className="mt-2 text-sm text-muted" role="status">{msg.text}{msg.undo && <button className="ml-2 font-semibold text-fin" onClick={() => { const { id: _id, ...p } = msg.undo!; onSave(p); setMsg(null) }}>Undo</button>}</p>}
+        </section>
+
+        <section className="mt-4 rounded-xl border border-line p-3">
+          <div className="flex items-baseline justify-between gap-2">
+            <h3 className="text-sm font-semibold text-muted">YUYU-TEI · online</h3>
+            {yyt && yyt !== 'error' && <a className="text-xs font-semibold text-fin" href={yyt.url} target="_blank" rel="noreferrer">Open YUYU-TEI</a>}
+          </div>
+          {yyt === null ? <p className="mt-1 text-sm text-muted">Checking YUYU-TEI…</p>
+            : yyt === 'error' ? <p className="mt-1 text-sm text-muted">Couldn't load YUYU-TEI right now.</p>
+            : (() => {
+              const ls = yytFor(yyt.listings, open.art, v?.rarity ?? '')
+              if (!ls.length) return <p className="mt-1 text-sm text-muted">Not listed for this version.</p>
+              return <ul className="mt-1">{ls.map((l, i) => (
+                <li key={i} className="flex items-center justify-between gap-2 py-1">
+                  <span className="min-w-0 truncate text-sm">{l.rarity}{ls.length > 1 ? ` · ${l.name}` : ''} <span className={inStock(l) ? 'text-ok' : 'text-bad'}>{l.stock === null ? '' : inStock(l) ? (typeof l.stock === 'number' ? `${l.stock} left` : 'in stock') : 'sold out'}</span></span>
+                  <span className="text-right"><span className="font-display text-lg font-bold">{yen(l.priceYen)}</span>{conv(l.priceYen) && <span className="block text-[11px] text-muted">{conv(l.priceYen)}</span>}</span>
+                </li>))}
+                {n > 0 && !editId && ls.some(l => inStock(l) && l.priceYen < n) && <li className="text-xs text-fin">YUYU-TEI is {yen(n - Math.min(...ls.filter(inStock).map(l => l.priceYen)))} cheaper online (plus shipping).</li>}
+              </ul>
+            })()}
         </section>
 
         <section className="mt-4">

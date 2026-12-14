@@ -60,3 +60,16 @@ describe('card search', () => {
     expect(searchCards(all, 'setsuna pilot').map(c => c.id)).toEqual(['ST07-009'])
   })
 })
+
+import { distance, yourShopsNear } from './places'
+describe('shops near you', () => {
+  const kirin = { lat: 35.6595, lng: 139.7005 }
+  it('measures metres', () => {
+    expect(Math.round(distance(kirin, { lat: 35.6604, lng: 139.7005 }))).toBe(100)
+  })
+  it('suggests your shops nearest first, once each', () => {
+    const p = (shop: string, lat: number, lng: number): PriceEntry => ({ id: shop + lat, cardId: 'X', art: null, shop, priceYen: 1, seenOn: '2026-12-14', note: '', lat, lng })
+    const list = yourShopsNear([p('Kirin', 35.6595, 139.7005), p('kirin', 35.66, 139.7005), p('Opp Kirin', 35.6597, 139.7006), p('Far', 35.7, 139.8)], kirin)
+    expect(list.map(s => s.name)).toEqual(['Kirin', 'Opp Kirin'])
+  })
+})

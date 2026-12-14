@@ -1,7 +1,7 @@
 import type { Card } from './types'
 
 // one price you saw for one version of a card at one shop
-export interface PriceEntry { id: string; cardId: string; art: string | null; shop: string; priceYen: number; seenOn: string; note: string }
+export interface PriceEntry { id: string; cardId: string; art: string | null; shop: string; priceYen: number; seenOn: string; note: string; lat?: number | null; lng?: number | null }
 // the most you'll pay for one version
 export interface PriceTarget { cardId: string; art: string | null; maxYen: number }
 
