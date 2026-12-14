@@ -1,11 +1,12 @@
 // Single-user store in browser storage, used when Supabase isn't configured.
 import type { Deck } from '../lib/types'
 import type { CollectionItem } from '../lib/extras'
+import type { PriceEntry, PriceTarget } from '../lib/prices'
 import { NeedsCloudError, type Battle, type Store } from './store'
 
 const KEY = 'gcg:v1'
 const ME = { id: 'local', username: 'me' }
-interface State { decks: Deck[]; collection: Record<string, CollectionItem>; battles: Battle[] }
+interface State { decks: Deck[]; collection: Record<string, CollectionItem>; battles: Battle[]; prices?: PriceEntry[]; priceTargets?: PriceTarget[] }
 
 const rid = (n = 10) => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('')
 const now = () => new Date().toISOString()
@@ -51,6 +52,18 @@ export function createLocalStore(): Store {
       if (item.owned === 0 && item.ordered === 0 && item.priceYen == null && !item.wanted) delete collection[cardId]
       else collection[cardId] = item
       state = { ...state, collection }; save()
+    },
+
+    listPrices: async () => [...(state.prices ?? [])],
+    async savePrice(p) {
+      const x: PriceEntry = { ...p, id: p.id ?? rid() }
+      state = { ...state, prices: [...(state.prices ?? []).filter(e => e.id !== x.id), x] }; save(); return x
+    },
+    async deletePrice(id) { state = { ...state, prices: (state.prices ?? []).filter(e => e.id !== id) }; save() },
+    listPriceTargets: async () => [...(state.priceTargets ?? [])],
+    async setPriceTarget(t) {
+      const rest = (state.priceTargets ?? []).filter(x => !(x.cardId === t.cardId && x.art === t.art))
+      state = { ...state, priceTargets: t.maxYen > 0 ? [...rest, t] : rest }; save()
     },
 
     listBattles: async () => [...state.battles].sort((a, b) => b.playedOn.localeCompare(a.playedOn)),

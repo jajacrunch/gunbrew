@@ -2,9 +2,12 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { Colour, Deck, DeckEntry, DeckStatus, DeckVersionData, Visibility } from '../lib/types'
 import type { Battle, MetaEvent, Profile, Store } from './store'
+import type { PriceEntry } from '../lib/prices'
 
 interface DeckRow { id: string; owner_id: string; name: string; status?: DeckStatus; notes?: string; versions?: DeckVersionData[]; visibility: Visibility; share_slug: string; entries: DeckEntry[]; updated_at: string }
 const toDeck = (r: DeckRow): Deck => ({ id: r.id, ownerId: r.owner_id, name: r.name, status: r.status ?? 'built', notes: r.notes ?? '', versions: r.versions ?? [], visibility: r.visibility, shareSlug: r.share_slug, entries: r.entries, updatedAt: r.updated_at })
+interface PriceRow { id: string; card_id: string; art: string | null; shop: string; price_yen: number; seen_on: string; note: string | null }
+const toPrice = (r: PriceRow): PriceEntry => ({ id: r.id, cardId: r.card_id, art: r.art, shop: r.shop, priceYen: r.price_yen, seenOn: r.seen_on, note: r.note ?? '' })
 interface BattleRow { id: string; deck_id: string | null; deck_name: string; deck_version?: string | null; event_type: string; opponent_colours: Colour[]; opponent_note: string | null; result: Battle['result']; played_on: string }
 const toBattle = (r: BattleRow): Battle => ({ id: r.id, deckId: r.deck_id, deckName: r.deck_name, deckVersion: r.deck_version ?? null, eventType: r.event_type, opponentColours: r.opponent_colours, opponentNote: r.opponent_note ?? '', result: r.result, playedOn: r.played_on })
 
@@ -130,6 +133,23 @@ export function createCloudStore(url: string, anonKey: string): Store {
         res = await sb.from('collection').upsert(rest)
       }
       maybe(res)
+    },
+
+    async listPrices() { return check(await sb.from('prices').select('id, card_id, art, shop, price_yen, seen_on, note').order('seen_on', { ascending: false })).map(toPrice) },
+    async savePrice(p) {
+      const row = { card_id: p.cardId, art: p.art, shop: p.shop.trim(), price_yen: p.priceYen, seen_on: p.seenOn, note: p.note.trim() }
+      const q = p.id ? sb.from('prices').update(row).eq('id', p.id) : sb.from('prices').insert({ ...row, user_id: await requireUid() })
+      return toPrice(check(await q.select('id, card_id, art, shop, price_yen, seen_on, note').single()))
+    },
+    async deletePrice(id) { maybe(await sb.from('prices').delete().eq('id', id)) },
+    async listPriceTargets() {
+      const rows = check(await sb.from('price_targets').select('card_id, art, max_yen')) as { card_id: string; art: string | null; max_yen: number }[]
+      return rows.map(r => ({ cardId: r.card_id, art: r.art, maxYen: r.max_yen }))
+    },
+    async setPriceTarget(t) {
+      const user_id = await requireUid(), version = t.art ?? t.cardId
+      if (t.maxYen > 0) maybe(await sb.from('price_targets').upsert({ user_id, version, card_id: t.cardId, art: t.art, max_yen: t.maxYen }))
+      else maybe(await sb.from('price_targets').delete().eq('user_id', user_id).eq('version', version))
     },
 
     async listBattles() { return check(await sb.from('battles').select('*').order('played_on', { ascending: false }).order('created_at', { ascending: false })).map(toBattle) },

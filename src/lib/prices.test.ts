@@ -1,0 +1,62 @@
+import { describe, it, expect } from 'vitest'
+import { cardVersions, versionLabel, latestByShop, summarise, verdict, type PriceEntry } from './prices'
+import { searchCards, cardNumber } from './cardSearch'
+import type { Card } from './types'
+
+const nu: Card = { id: 'GD05-017', name: 'Nu Gundam', colour: 'green', type: 'unit', cost: 5, level: 6, set: 'GD05', imageUrl: 'n.webp', rarity: 'LR', trait: '(Earth Federation) (Londo Bell)', series: "Char's Counterattack",
+  arts: [{ id: 'GD05-017_p1', rarity: 'LR+', imageUrl: 'p1.webp' }, { id: 'GD05-017_p2', rarity: 'LR++', imageUrl: 'p2.webp' }] }
+const show: Card = { id: 'GD01-100', name: 'A Show of Resolve', colour: 'blue', type: 'command', cost: 3, level: 4, set: 'GD01', imageUrl: 's.webp', rarity: 'U',
+  arts: [{ id: 'GD01-100_p1', rarity: 'U+', imageUrl: 'a' }, { id: 'GD01-100_p3', rarity: 'U+', imageUrl: 'b' }] }
+const setsuna: Card = { id: 'ST07-009', name: 'Setsuna F. Seiei', colour: 'purple', type: 'pilot', cost: 1, level: 4, set: 'ST07', imageUrl: 'x', rarity: 'C', trait: '(CB)', series: 'Mobile Suit Gundam 00' }
+
+const e = (shop: string, priceYen: number, seenOn = '2026-12-14', art: string | null = 'GD05-017_p1', id = shop + priceYen): PriceEntry =>
+  ({ id, cardId: 'GD05-017', art, shop, priceYen, seenOn, note: '' })
+
+describe('versions', () => {
+  it('lists normal first, then each alt art as AA', () => {
+    expect(cardVersions(nu).map(v => [v.art, v.label, v.rarity])).toEqual([[null, 'Normal', 'LR'], ['GD05-017_p1', 'AA', 'LR+'], ['GD05-017_p2', 'AA', 'LR++']])
+  })
+  it('numbers alt arts that share a rarity', () => {
+    expect(cardVersions(show).map(v => v.label)).toEqual(['Normal', 'AA 1', 'AA 2'])
+    expect(versionLabel(show, 'GD01-100_p3')).toBe('AA 2 · U+')
+    expect(versionLabel(nu, null)).toBe('Normal · LR')
+  })
+})
+
+describe('prices', () => {
+  it('keeps only the newest price per shop, cheapest first', () => {
+    const list = latestByShop([e('Kirin', 3000, '2026-12-01'), e('kirin ', 2780, '2026-12-14'), e('Opp Kirin', 2900)])
+    expect(list.map(x => [x.shop.trim(), x.priceYen])).toEqual([['kirin', 2780], ['Opp Kirin', 2900]])
+  })
+  it('groups by card version, never mixing normal and AA', () => {
+    const s = summarise([e('Kirin', 2780), e('Opp', 3000), e('Kirin', 900, '2026-12-14', null)])
+    expect(s).toHaveLength(2)
+    const aa = s.find(x => x.art === 'GD05-017_p1')!
+    expect([aa.best.priceYen, aa.gap]).toEqual([2780, 220])
+  })
+  it('verdict compares with the best other shop', () => {
+    const known = [e('Kirin', 2780), e('Opp', 3000)]
+    expect(verdict(2500, 'Mandarake', known)).toMatchObject({ kind: 'best', diff: 280 })
+    expect(verdict(2850, 'Opp', known)).toMatchObject({ kind: 'close', diff: 70 })
+    expect(verdict(4000, 'Opp', known)).toMatchObject({ kind: 'over', diff: 1220 })
+    expect(verdict(2000, 'Kirin', [e('Kirin', 2780)]).kind).toBe('none')
+  })
+})
+
+describe('card search', () => {
+  const all = [nu, show, setsuna]
+  it('reads loose card numbers', () => {
+    expect(cardNumber('gd5-17')).toBe('GD05-017')
+    expect(cardNumber('GD05 017')).toBe('GD05-017')
+    expect(cardNumber('st7-9')).toBe('ST07-009')
+    expect(cardNumber('nu')).toBeNull()
+    expect(searchCards(all, 'gd5-17')[0].id).toBe('GD05-017')
+  })
+  it('finds by name, group or series', () => {
+    expect(searchCards(all, 'show').map(c => c.id)).toEqual(['GD01-100'])
+    expect(searchCards(all, 'londo bell').map(c => c.id)).toEqual(['GD05-017'])
+    expect(searchCards(all, 'cb').map(c => c.id)).toEqual(['ST07-009'])
+    expect(searchCards(all, '00').map(c => c.id)).toEqual(['ST07-009'])
+    expect(searchCards(all, 'setsuna pilot').map(c => c.id)).toEqual(['ST07-009'])
+  })
+})

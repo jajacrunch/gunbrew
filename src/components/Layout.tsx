@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useState } from 'react'
 import { NavLink, Outlet, Link } from 'react-router-dom'
 import { store } from '../data'
+import { PRICE_TAB_USERS } from '../config'
 
 const TABS = [
   { to: '/decks', label: 'Decks', d: 'M4 6h12v14H4zM8 3h12v14' },
@@ -8,12 +9,22 @@ const TABS = [
   { to: '/meta', label: 'Meta', d: 'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4' },
   { to: '/log', label: 'Log', d: 'M5 4h14v16H5zM9 9h6M9 13h6M9 17h3' },
 ]
+const PRICES_TAB = { to: '/prices', label: 'Prices', d: 'M3 12l9-9h8v8l-9 9zM15.5 8.5h.01' }
+
+// the Prices tab is only for the accounts listed in config
+function usePricesTab() {
+  const [on, setOn] = useState(false)
+  useEffect(() => { store.me().then(p => setOn(store.mode === 'local' || PRICE_TAB_USERS.includes(p?.username ?? ''))).catch(() => {}) }, [])
+  return on
+}
 
 function Icon({ d }: { d: string }) {
   return <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round"><path d={d} /></svg>
 }
 
 export function Layout() {
+  const prices = usePricesTab()
+  const tabs = prices ? [...TABS, PRICES_TAB] : TABS
   return (
     <div className="mx-auto flex min-h-full max-w-5xl flex-col">
       <header className="sticky top-0 z-20 flex items-center justify-between border-b border-line bg-base px-4 pb-3" style={{ paddingTop: 'calc(0.75rem + env(safe-area-inset-top))' }}>
@@ -31,8 +42,8 @@ export function Layout() {
         <p className="mt-10 text-center text-xs text-muted">Card data from <a className="underline" href="https://deckodex.com/gundam" target="_blank" rel="noreferrer">Deckodex</a>. Gundam Card Game is a trademark of Bandai.</p>
       </main>
       <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-panel" style={{ paddingBottom: 'max(env(safe-area-inset-bottom), var(--overlay-bottom, 0px))' }} aria-label="Main">
-        <ul className="mx-auto grid max-w-5xl grid-cols-4">
-          {TABS.map(t => (
+        <ul className="mx-auto grid max-w-5xl" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
+          {tabs.map(t => (
             <li key={t.to}>
               <NavLink to={t.to} className={({ isActive }) => `flex flex-col items-center gap-0.5 py-2.5 text-[11px] font-medium ${isActive ? 'text-fin' : 'text-muted hover:text-ink'}`}>
                 <Icon d={t.d} />{t.label}

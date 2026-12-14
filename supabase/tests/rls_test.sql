@@ -23,6 +23,9 @@ insert into decks(name, visibility, share_slug) values ('pub','public','slugpub'
 insert into collection(card_id, owned, ordered, price_yen) values ('GD05-027', 2, 0, 30);
 select pg_temp.check((select price_yen from collection where card_id='GD05-027') = 30, 'price saved');
 insert into battles(deck_name, event_type, opponent_colours, result) values ('pub', 'NTC', '{blue,white}', 'W');
+insert into prices(card_id, art, shop, price_yen) values ('GD05-017', 'GD05-017_p1', 'Kirin', 2780);
+insert into price_targets(version, card_id, art, max_yen) values ('GD05-017_p1', 'GD05-017', 'GD05-017_p1', 2500);
+select pg_temp.check((select count(*) from prices) = 1, 'owner sees own prices');
 select pg_temp.check((select count(*) from decks) = 3, 'owner sees all own decks');
 select pg_temp.check((select owner_id from decks where name='pub') = auth.uid(), 'owner_id defaults to caller');
 select pg_temp.check((select status from decks where name='pub') = 'built', 'new decks default to built');
@@ -47,6 +50,11 @@ insert into follows(follower_id, followee_id) values (auth.uid(), '00000000-0000
 select pg_temp.check((select array_agg(name) from decks) = '{pub}', 'one-way follower sees only public');
 select pg_temp.check((select count(*) from collection) = 0, 'others cannot read collection');
 select pg_temp.check((select count(*) from battles) = 0, 'others cannot read battles');
+select pg_temp.check((select count(*) from prices) = 0 and (select count(*) from price_targets) = 0, 'others cannot read prices');
+do $$ begin
+  insert into prices(user_id, card_id, shop, price_yen) values ('00000000-0000-0000-0000-00000000000a', 'X', 'Y', 1);
+  raise exception 'FAIL: could add price for someone else';
+exception when insufficient_privilege then raise notice 'ok: cannot add prices for others'; end $$;
 do $$ begin
   insert into follows(follower_id, followee_id) values ('00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000d');
   raise exception 'FAIL: could follow on behalf of someone else';

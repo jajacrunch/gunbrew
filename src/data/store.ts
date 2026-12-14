@@ -1,5 +1,6 @@
 import type { Colour, Deck, DeckEntry, DeckStatus, DeckVersionData, Visibility } from '../lib/types'
 import type { CollectionItem } from '../lib/extras'
+import type { PriceEntry, PriceTarget } from '../lib/prices'
 
 export interface Profile { id: string; username: string; createdAt?: string }
 export type Result = 'W' | 'L' | 'D'
@@ -29,6 +30,12 @@ export interface Store {
 
   getCollection(): Promise<Record<string, CollectionItem>>
   setCollection(cardId: string, item: CollectionItem): Promise<void>
+
+  listPrices(): Promise<PriceEntry[]>
+  savePrice(p: Omit<PriceEntry, 'id'> & { id?: string }): Promise<PriceEntry>
+  deletePrice(id: string): Promise<void>
+  listPriceTargets(): Promise<PriceTarget[]>
+  setPriceTarget(t: PriceTarget): Promise<void> // maxYen 0 clears it
 
   listBattles(): Promise<Battle[]>
   addBattle(b: Omit<Battle, 'id'>): Promise<Battle>
