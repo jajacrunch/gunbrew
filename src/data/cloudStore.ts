@@ -151,7 +151,12 @@ export function createCloudStore(url: string, anonKey: string): Store {
       if (noLatLng(res.error)) res = await run(base, PRICE_COLS) as typeof res
       return toPrice(check(res) as unknown as PriceRow)
     },
-    async renameShop(ids, shop) { if (ids.length) maybe(await sb.from('prices').update({ shop: shop.trim() }).in('id', ids)) },
+    async renameShop(ids, shop, at) {
+      if (!ids.length) return
+      let res = await sb.from('prices').update({ shop: shop.trim(), ...(at ?? {}) }).in('id', ids)
+      if (at && noLatLng(res.error)) res = await sb.from('prices').update({ shop: shop.trim() }).in('id', ids)
+      maybe(res)
+    },
     async deletePrice(id) { maybe(await sb.from('prices').delete().eq('id', id)) },
     async listPriceTargets() {
       const rows = check(await sb.from('price_targets').select('card_id, art, max_yen')) as { card_id: string; art: string | null; max_yen: number }[]

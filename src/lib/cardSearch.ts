@@ -29,7 +29,10 @@ export function searchCards(cards: Iterable<Card>, q: string, limit = 40): Card[
     const rest = words(`${c.id} ${c.trait ?? ''} ${c.series ?? ''} ${c.type}`)
     const hit = (pool: string[]) => (t: string) => pool.some(w => w.startsWith(t))
     if (!qs.every(t => hit(name)(t) || hit(rest)(t))) continue
-    scored.push([c, qs.every(hit(name)) ? 2 : 1])
+    // best first: name starts with what you typed, then whole-word name matches, then partial ones
+    const exact = (t: string) => name.includes(t)
+    const score = (c.name.toLowerCase().startsWith(text.toLowerCase()) ? 4 : 0) + (qs.every(exact) ? 2 : qs.every(hit(name)) ? 1 : 0)
+    scored.push([c, score])
   }
   return scored.sort((a, b) => b[1] - a[1] || a[0].id.localeCompare(b[0].id)).slice(0, limit).map(x => x[0])
 }

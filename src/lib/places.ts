@@ -1,7 +1,7 @@
 import { shopKey, type PriceEntry } from './prices'
 
 export interface Spot { lat: number; lng: number }
-export interface ShopSuggestion { name: string; metres: number; source: 'yours' | 'map' }
+export interface ShopSuggestion { name: string; metres: number | null; source: 'yours' | 'map' | 'search'; lat: number; lng: number; address?: string }
 
 // metres between two points
 export function distance(a: Spot, b: Spot): number {
@@ -16,9 +16,15 @@ export function yourShopsNear(prices: PriceEntry[], here: Spot, within = 2000): 
   for (const p of prices) {
     if (p.lat == null || p.lng == null) continue
     const m = distance(here, { lat: p.lat, lng: p.lng }), k = shopKey(p.shop)
-    if (m <= within && (!best.has(k) || m < best.get(k)!.metres)) best.set(k, { name: p.shop.trim(), metres: m, source: 'yours' })
+    if (m <= within && (!best.has(k) || m < (best.get(k)!.metres ?? Infinity))) best.set(k, { name: p.shop.trim(), metres: m, source: 'yours', lat: p.lat, lng: p.lng })
   }
-  return [...best.values()].sort((a, b) => a.metres - b.metres)
+  return [...best.values()].sort((a, b) => a.metres! - b.metres!)
+}
+
+// where you logged a shop before (its first saved spot)
+export function savedShopSpot(prices: PriceEntry[], shop: string): Spot | null {
+  const p = prices.find(x => shopKey(x.shop) === shopKey(shop) && x.lat != null && x.lng != null)
+  return p ? { lat: p.lat!, lng: p.lng! } : null
 }
 
 // named shops on OpenStreetMap around you (free, no key)
@@ -34,9 +40,9 @@ export async function mapShopsNear(here: Spot, radius = 250): Promise<ShopSugges
     const name = t['name:en'] && t.name && t['name:en'] !== t.name ? `${t.name} (${t['name:en']})` : t.name
     if (!name || lat == null || lon == null || seen.has(name)) continue
     seen.add(name)
-    out.push({ name, metres: distance(here, { lat, lng: lon }), source: 'map' })
+    out.push({ name, metres: distance(here, { lat, lng: lon }), source: 'map', lat, lng: lon })
   }
-  return out.sort((a, b) => a.metres - b.metres)
+  return out.sort((a, b) => a.metres! - b.metres!)
 }
 
 export function getSpot(): Promise<Spot> {
@@ -51,4 +57,18 @@ export function getSpot(): Promise<Spot> {
 // true when the browser already allows location, so it can be used without a prompt
 export async function locationAllowed(): Promise<boolean> {
   try { return (await navigator.permissions?.query({ name: 'geolocation' as PermissionName }))?.state === 'granted' } catch { return false }
+}
+
+// shops in Japan by name, e.g. "Card Kingdom Shinjuku" (OpenStreetMap search, free, no key)
+export async function searchShops(q: string, near?: Spot | null): Promise<ShopSuggestion[]> {
+  const u = new URL('https://nominatim.openstreetmap.org/search')
+  u.search = new URLSearchParams({ q, format: 'jsonv2', countrycodes: 'jp', limit: '8', addressdetails: '1', 'accept-language': 'en,ja' }).toString()
+  const res = await fetch(u)
+  if (!res.ok) throw new Error('Map search failed. Try again in a moment.')
+  const rows = await res.json() as { name?: string; display_name: string; lat: string; lon: string; address?: Record<string, string> }[]
+  return rows.map(r => {
+    const lat = Number(r.lat), lng = Number(r.lon), a = r.address ?? {}
+    const area = [a.suburb ?? a.neighbourhood ?? a.quarter, a.city ?? a.town ?? a.city_district].filter(Boolean).join(', ')
+    return { name: r.name || r.display_name.split(',')[0], address: area || r.display_name.split(',').slice(1, 3).join(',').trim(), lat, lng, source: 'search' as const, metres: near ? distance(near, { lat, lng }) : null }
+  })
 }

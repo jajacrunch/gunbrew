@@ -60,7 +60,7 @@ export function createLocalStore(): Store {
       state = { ...state, prices: [...(state.prices ?? []).filter(e => e.id !== x.id), x] }; save(); return x
     },
     async deletePrice(id) { state = { ...state, prices: (state.prices ?? []).filter(e => e.id !== id) }; save() },
-    async renameShop(ids, shop) { state = { ...state, prices: (state.prices ?? []).map(e => (ids.includes(e.id) ? { ...e, shop } : e)) }; save() },
+    async renameShop(ids, shop, at) { state = { ...state, prices: (state.prices ?? []).map(e => (ids.includes(e.id) ? { ...e, shop, ...(at ?? {}) } : e)) }; save() },
     listPriceTargets: async () => [...(state.priceTargets ?? [])],
     async setPriceTarget(t) {
       const rest = (state.priceTargets ?? []).filter(x => !(x.cardId === t.cardId && x.art === t.art))

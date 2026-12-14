@@ -22,14 +22,40 @@ export function cardVersions(card: Card): CardVersion[] {
   ]
 }
 
+// your own versions the card list doesn't have (e.g. the AA without logo) are stored as "<art>~<name>"
+export function splitArt(art: string | null): { base: string | null; variant: string } {
+  if (!art) return { base: null, variant: '' }
+  const i = art.indexOf('~')
+  return i < 0 ? { base: art, variant: '' } : { base: art.slice(0, i) || null, variant: art.slice(i + 1) }
+}
+export function withVariant(base: string | null, variant: string, cardId: string): string | null {
+  const v = variant.replace(/~/g, '').trim().slice(0, 30)
+  return v ? `${base ?? cardId}~${v}` : base
+}
+const baseArt = (art: string | null, cardId?: string) => { const b = splitArt(art).base; return b === cardId ? null : b }
+
 export function versionOf(card: Card | undefined, art: string | null): CardVersion | undefined {
-  return card ? cardVersions(card).find(v => v.art === art) : undefined
+  if (!card) return undefined
+  const v = cardVersions(card).find(x => x.art === baseArt(art, card.id))
+  const variant = splitArt(art).variant
+  return v && variant ? { ...v, art, label: `${v.label} · ${variant}` } : v
 }
 
 export function versionLabel(card: Card | undefined, art: string | null): string {
   const v = versionOf(card, art)
   if (!v) return art ? 'AA' : 'Normal'
   return v.rarity ? `${v.label} · ${v.rarity}` : v.label
+}
+
+// your own version names already used for one picture of a card
+export function variantsOf(prices: { cardId: string; art: string | null }[], cardId: string, base: string | null): string[] {
+  const out = new Set<string>()
+  for (const p of prices) {
+    if (p.cardId !== cardId) continue
+    const s = splitArt(p.art)
+    if (s.variant && baseArt(p.art, cardId) === base) out.add(s.variant)
+  }
+  return [...out].sort()
 }
 
 export const versionKey = (cardId: string, art: string | null) => art ?? cardId

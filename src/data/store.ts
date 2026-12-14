@@ -34,7 +34,7 @@ export interface Store {
   listPrices(): Promise<PriceEntry[]>
   savePrice(p: Omit<PriceEntry, 'id'> & { id?: string }): Promise<PriceEntry>
   deletePrice(id: string): Promise<void>
-  renameShop(ids: string[], shop: string): Promise<void>
+  renameShop(ids: string[], shop: string, at?: { lat: number; lng: number } | null): Promise<void>
   listPriceTargets(): Promise<PriceTarget[]>
   setPriceTarget(t: PriceTarget): Promise<void> // maxYen 0 clears it
 

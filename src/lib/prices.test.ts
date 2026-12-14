@@ -58,6 +58,8 @@ describe('card search', () => {
     expect(searchCards(all, 'cb').map(c => c.id)).toEqual(['ST07-009'])
     expect(searchCards(all, '00').map(c => c.id)).toEqual(['ST07-009'])
     expect(searchCards(all, 'setsuna pilot').map(c => c.id)).toEqual(['ST07-009'])
+    const zero: Card = { ...setsuna, id: 'GD03-063', name: '0 Gundam', type: 'unit' }, red: Card = { ...setsuna, id: 'EB01-013', name: 'Red Gundam(0085)', type: 'unit' }
+    expect(searchCards([red, zero], '0 gundam')[0].id).toBe('GD03-063')
   })
 })
 
@@ -71,5 +73,25 @@ describe('shops near you', () => {
     const p = (shop: string, lat: number, lng: number): PriceEntry => ({ id: shop + lat, cardId: 'X', art: null, shop, priceYen: 1, seenOn: '2026-12-14', note: '', lat, lng })
     const list = yourShopsNear([p('Kirin', 35.6595, 139.7005), p('kirin', 35.66, 139.7005), p('Opp Kirin', 35.6597, 139.7006), p('Far', 35.7, 139.8)], kirin)
     expect(list.map(s => s.name)).toEqual(['Kirin', 'Opp Kirin'])
+  })
+})
+
+import { splitArt, withVariant, variantsOf, versionOf } from './prices'
+describe('your own versions', () => {
+  it('stores a named version on top of a picture', () => {
+    expect(withVariant('GD03-063_p2', 'No logo', 'GD03-063')).toBe('GD03-063_p2~No logo')
+    expect(withVariant(null, 'Promo', 'GD03-063')).toBe('GD03-063~Promo')
+    expect(withVariant('GD03-063_p2', '  ', 'GD03-063')).toBe('GD03-063_p2')
+    expect(splitArt('GD03-063_p2~No logo')).toEqual({ base: 'GD03-063_p2', variant: 'No logo' })
+  })
+  it('labels it with the picture it belongs to', () => {
+    expect(versionLabel(nu, 'GD05-017_p1~No logo')).toBe('AA · No logo · LR+')
+    expect(versionLabel(nu, 'GD05-017~Promo')).toBe('Normal · Promo · LR')
+    expect(versionOf(nu, 'GD05-017_p1~No logo')?.imageUrl).toBe('p1.webp')
+  })
+  it('lists names used per picture', () => {
+    const ps = [{ cardId: 'GD05-017', art: 'GD05-017_p1~No logo' }, { cardId: 'GD05-017', art: 'GD05-017~Promo' }, { cardId: 'GD05-017', art: 'GD05-017_p1' }]
+    expect(variantsOf(ps, 'GD05-017', 'GD05-017_p1')).toEqual(['No logo'])
+    expect(variantsOf(ps, 'GD05-017', null)).toEqual(['Promo'])
   })
 })
