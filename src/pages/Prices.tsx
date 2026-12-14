@@ -279,7 +279,10 @@ function ShopFinder({ prices, spot, onSpot, onPick }: { prices: PriceEntry[]; sp
     e.preventDefault()
     if (q.trim().length < 2) return
     setBusy('name'); setErr(null)
-    try { setList(await searchShops(q.trim(), spot)) } catch (x) { setErr((x as Error).message) }
+    // use where you are so the closest shops come first
+    let here = spot
+    if (!here) { here = await getSpot().catch(() => null); if (here) onSpot(here) }
+    try { setList(await searchShops(q.trim(), here)) } catch (x) { setErr((x as Error).message) }
     setBusy(null)
   }
   return (
@@ -320,7 +323,7 @@ function PriceSheet({ open, card, prices, targets, shops, conv, onClose, onArt, 
   const [saving, setSaving] = useState(false)
   const [msg, setMsg] = useState<{ text: string; undo?: PriceEntry } | null>(null)
   const lastShop = useRef('')
-  const [yyt, setYyt] = useState<{ url: string; listings: YytListing[] } | 'error' | null>(null)
+  const [yyt, setYyt] = useState<{ url: string; listings: YytListing[] } | string | null>(null)
   const [autoShop, setAutoShop] = useState(false)
   // where the chosen shop is (from search, Near me or your saved shops)
   const [shopSpot, setShopSpot] = useState<Spot | null>(null)
@@ -331,7 +334,7 @@ function PriceSheet({ open, card, prices, targets, shops, conv, onClose, onArt, 
     if (!open) return
     let live = true
     setYyt(null)
-    loadYyt(open.cardId).then(d => live && setYyt(d), () => live && setYyt('error'))
+    loadYyt(open.cardId).then(d => live && setYyt(d), (e: Error) => live && setYyt(e.message || 'error'))
     return () => { live = false }
   }, [open?.cardId])
   // if location is already allowed, fill in the shop you're standing in
@@ -498,10 +501,10 @@ function PriceSheet({ open, card, prices, targets, shops, conv, onClose, onArt, 
         <section className="mt-4 rounded-xl border border-line p-3">
           <div className="flex items-baseline justify-between gap-2">
             <h3 className="text-sm font-semibold text-muted">YUYU-TEI · online</h3>
-            {yyt && yyt !== 'error' && <a className="text-xs font-semibold text-fin" href={yyt.url} target="_blank" rel="noreferrer">Open YUYU-TEI</a>}
+            {yyt && typeof yyt !== 'string' && <a className="text-xs font-semibold text-fin" href={yyt.url} target="_blank" rel="noreferrer">Open YUYU-TEI</a>}
           </div>
           {yyt === null ? <p className="mt-1 text-sm text-muted">Checking YUYU-TEI…</p>
-            : yyt === 'error' ? <p className="mt-1 text-sm text-muted">Couldn't load YUYU-TEI right now.</p>
+            : typeof yyt === 'string' ? <p className="mt-1 text-sm text-muted">Couldn't load YUYU-TEI right now. <a className="font-semibold text-fin" href={`https://yuyu-tei.jp/sell/gcg/s/search?search_word=${encodeURIComponent(open.cardId)}`} target="_blank" rel="noreferrer">Open it</a><span className="block text-[11px]">{yyt}</span></p>
             : (() => {
               const ls = yytFor(yyt.listings, picked, v?.rarity ?? '')
               if (!ls.length) return <p className="mt-1 text-sm text-muted">Not listed for this version.</p>

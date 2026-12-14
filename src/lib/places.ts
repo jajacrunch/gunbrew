@@ -59,16 +59,29 @@ export async function locationAllowed(): Promise<boolean> {
   try { return (await navigator.permissions?.query({ name: 'geolocation' as PermissionName }))?.state === 'granted' } catch { return false }
 }
 
-// shops in Japan by name, e.g. "Card Kingdom Shinjuku" (OpenStreetMap search, free, no key)
+// shops in Japan by name, e.g. "Card Kingdom Shinjuku" (OpenStreetMap search, free, no key); closest first
 export async function searchShops(q: string, near?: Spot | null): Promise<ShopSuggestion[]> {
-  const u = new URL('https://nominatim.openstreetmap.org/search')
-  u.search = new URLSearchParams({ q, format: 'jsonv2', countrycodes: 'jp', limit: '8', addressdetails: '1', 'accept-language': 'en,ja' }).toString()
-  const res = await fetch(u)
-  if (!res.ok) throw new Error('Map search failed. Try again in a moment.')
-  const rows = await res.json() as { name?: string; display_name: string; lat: string; lon: string; address?: Record<string, string> }[]
-  return rows.map(r => {
+  const run = async (box: boolean) => {
+    const u = new URL('https://nominatim.openstreetmap.org/search')
+    const p: Record<string, string> = { q, format: 'jsonv2', countrycodes: 'jp', limit: '15', addressdetails: '1', 'accept-language': 'en,ja' }
+    // look around you first (about 25 km each way)
+    if (box && near) Object.assign(p, { viewbox: `${near.lng - 0.3},${near.lat + 0.22},${near.lng + 0.3},${near.lat - 0.22}`, bounded: '1' })
+    u.search = new URLSearchParams(p).toString()
+    const res = await fetch(u)
+    if (!res.ok) throw new Error('Map search failed. Try again in a moment.')
+    return res.json() as Promise<{ name?: string; display_name: string; lat: string; lon: string; address?: Record<string, string> }[]>
+  }
+  let rows = near ? await run(true) : []
+  if (rows.length < 3) rows = [...rows, ...await run(false)]
+  const seen = new Set<string>()
+  const out: ShopSuggestion[] = []
+  for (const r of rows) {
     const lat = Number(r.lat), lng = Number(r.lon), a = r.address ?? {}
+    const k = `${lat.toFixed(4)},${lng.toFixed(4)}`
+    if (seen.has(k)) continue
+    seen.add(k)
     const area = [a.suburb ?? a.neighbourhood ?? a.quarter, a.city ?? a.town ?? a.city_district].filter(Boolean).join(', ')
-    return { name: r.name || r.display_name.split(',')[0], address: area || r.display_name.split(',').slice(1, 3).join(',').trim(), lat, lng, source: 'search' as const, metres: near ? distance(near, { lat, lng }) : null }
-  })
+    out.push({ name: r.name || r.display_name.split(',')[0], address: area || r.display_name.split(',').slice(1, 3).join(',').trim(), lat, lng, source: 'search', metres: near ? distance(near, { lat, lng }) : null })
+  }
+  return near ? out.sort((x, y) => x.metres! - y.metres!) : out
 }
