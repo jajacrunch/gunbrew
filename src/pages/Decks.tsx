@@ -26,7 +26,7 @@ export function DeckCard({ deck, to }: { deck: Deck; to: string }) {
           <p className="truncate font-display text-xl font-bold group-hover:text-fin">{deck.name}</p>
           <p className="mt-1 flex items-center gap-3 text-xs text-muted">
             <ColourPips colours={deckColours(deck.entries, cards)} />
-            <span className="tabular-nums">{zoneCount(deck.entries, 'main')}/50, {zoneCount(deck.entries, 'resource')}/10</span>
+            <span className="tabular-nums">{zoneCount(deck.entries, 'main')}/50{zoneCount(deck.entries, 'resource') > 0 && `, ${zoneCount(deck.entries, 'resource')}/10`}</span>
             <span className={ok ? 'text-ok' : 'text-bad'}>{ok ? 'Legal' : 'Not legal yet'}</span>
             <span className="ml-auto">{VIS_LABEL[deck.visibility]}</span>
           </p>

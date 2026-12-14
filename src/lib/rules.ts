@@ -19,7 +19,8 @@ export function validateDeck(entries: DeckEntry[], cards: Map<string, Card>): Ru
   const main = zoneCount(entries, 'main')
   const res = zoneCount(entries, 'resource')
   if (main !== MAIN_SIZE) issues.push({ code: 'MAIN_SIZE', message: `Main deck has ${main}/${MAIN_SIZE} cards` })
-  if (res !== RESOURCE_SIZE) issues.push({ code: 'RESOURCE_SIZE', message: `Resource deck has ${res}/${RESOURCE_SIZE} cards` })
+  // resource deck is optional, but can't go over 10
+  if (res > RESOURCE_SIZE) issues.push({ code: 'RESOURCE_SIZE', message: `Resource deck has ${res} cards (max ${RESOURCE_SIZE})` })
 
   // copies counted across entries (alt arts share an id)
   const copies = new Map<string, number>()

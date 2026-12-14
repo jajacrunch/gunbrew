@@ -26,6 +26,10 @@ describe('validateDeck', () => {
     const m = main(); m[12].qty = 1
     expect(validateDeck([...m, ...res()], cards).map(i => i.code)).toEqual(['MAIN_SIZE'])
   })
+  it('no resource deck is fine', () => {
+    expect(validateDeck(main(), cards)).toEqual([])
+    expect(validateDeck([...main(), ...res(4)], cards)).toEqual([])
+  })
   it('11 resource → RESOURCE_SIZE', () => {
     expect(validateDeck([...main(), ...res(11)], cards).map(i => i.code)).toEqual(['RESOURCE_SIZE'])
   })

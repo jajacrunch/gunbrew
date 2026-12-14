@@ -4,7 +4,7 @@
 A simpler ExBurst-style deck manager for the Gundam Card Game (Bandai). Built first for Jadrien and his friend at shop battles, but designed so more players can sign up later and so Jadrien can keep shipping updates easily. Should feel like Ascend: clean, simple, professional, dark UI (without Ascend's RPG layer).
 
 ## Goals
-- Deck builder with rule checks (50 main + 10 resource, max 4 copies, max 2 colours)
+- Deck builder with rule checks (50 main; resource deck optional, max 10; max 4 copies, max 2 colours)
 - Collection tracker: owned vs needed per deck, to-buy list linking to YUYU-TEI (yen)
 - Meta: top-8 decklists from official BANDAI TCG+ JP results, filter by colour, copy into my decks, see missing cards
 - Deck stats: cost curve, colour split, type breakdown, "Draw 5" test hand
