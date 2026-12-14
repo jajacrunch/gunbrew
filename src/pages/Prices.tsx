@@ -326,6 +326,7 @@ function PriceSheet({ open, card, prices, targets, shops, conv, onClose, onArt, 
   const [shopSpot, setShopSpot] = useState<Spot | null>(null)
   const [naming, setNaming] = useState<string | null>(null)
   const [finding, setFinding] = useState(false)
+  const [confirmAll, setConfirmAll] = useState(false)
   useEffect(() => {
     if (!open) return
     let live = true
@@ -359,7 +360,7 @@ function PriceSheet({ open, card, prices, targets, shops, conv, onClose, onArt, 
     setPrice(open?.prefill ? String(open.prefill.priceYen) : '')
     setShop(open?.prefill?.shop ?? lastShop.current)
   }, [open?.cardId, open?.prefill])
-  useEffect(() => { setEditId(null); setMsg(null) }, [open?.art])
+  useEffect(() => { setEditId(null); setMsg(null); setConfirmAll(false) }, [open?.art])
 
   if (!open) return <dialog ref={ref} onClose={onClose} className="hidden" />
   const versions = card ? cardVersions(card) : []
@@ -397,6 +398,7 @@ function PriceSheet({ open, card, prices, targets, shops, conv, onClose, onArt, 
     if (ok) { lastShop.current = shop.trim(); setMsg({ text: editId ? 'Updated' : `Logged ${yen(n)} at ${shop.trim()}` }); reset() }
   }
   const remove = (p: PriceEntry) => { onDelete(p); setMsg({ text: `Deleted ${yen(p.priceYen)} at ${p.shop}`, undo: p }) }
+  const removeAll = () => { for (const p of mine) onDelete(p); setConfirmAll(false); setMsg({ text: `Deleted ${mine.length} price${mine.length > 1 ? 's' : ''} for this version` }) }
 
   const tone = { best: 'bg-ok/15 text-ok', close: 'bg-fin/15 text-fin', over: 'bg-bad/15 text-bad' }
 
@@ -489,6 +491,7 @@ function PriceSheet({ open, card, prices, targets, shops, conv, onClose, onArt, 
             <button className="btn-primary flex-1 py-3 text-base" disabled={saving} onClick={save}>{saving ? 'Saving…' : editId ? 'Save changes' : n > 0 && shop.trim() ? `Log ${yen(n)} at ${shop.trim()}` : 'Log this price'}</button>
             {editId && <button className="btn-ghost" onClick={reset}>Cancel</button>}
           </div>
+          {editId && <button className="btn-danger mt-2 w-full" onClick={() => { const p = prices.find(x => x.id === editId); if (p) remove(p); reset() }}>Delete this price</button>}
           {msg && <p className="mt-2 text-sm text-muted" role="status">{msg.text}{msg.undo && <button className="ml-2 font-semibold text-fin" onClick={() => { const { id: _id, ...p } = msg.undo!; onSave(p); setMsg(null) }}>Undo</button>}</p>}
         </section>
 
@@ -524,7 +527,7 @@ function PriceSheet({ open, card, prices, targets, shops, conv, onClose, onArt, 
                       <p className={`text-xs ${daysAgo(s.seenOn) > STALE_DAYS ? 'text-fin' : 'text-muted'}`}>{agoText(s.seenOn)}{s.note && ` · ${s.note}`}</p>
                     </div>
                     <div className="text-right"><p className="font-display text-lg font-bold">{yen(s.priceYen)}</p>{conv(s.priceYen) && <p className="text-[11px] text-muted">{conv(s.priceYen)}</p>}</div>
-                    <button className="btn-ghost px-2 py-1 text-xs" onClick={() => startEdit(s)}>Edit</button>
+                    <button className="btn-ghost px-2 py-1 text-xs" onClick={() => startEdit(s)}>Edit / delete</button>
                   </div>
                   <div className="mt-1.5 h-1.5 overflow-hidden rounded bg-raised"><div className={`h-full ${i === 0 ? 'bg-ok' : 'bg-muted'}`} style={{ width: `${Math.max(4, (s.priceYen / max) * 100)}%` }} /></div>
                 </li>
@@ -542,7 +545,7 @@ function PriceSheet({ open, card, prices, targets, shops, conv, onClose, onArt, 
 
         {mine.length > 0 && (
           <details className="mt-4">
-            <summary className="cursor-pointer text-sm text-muted">All {mine.length} logged prices</summary>
+            <summary className="cursor-pointer text-sm text-muted">All {mine.length} logged prices · delete</summary>
             <ul className="mt-2 text-sm">
               {[...mine].sort((a, b) => b.seenOn.localeCompare(a.seenOn)).map(p => (
                 <li key={p.id} className="flex items-center justify-between gap-2 py-1">
@@ -552,6 +555,9 @@ function PriceSheet({ open, card, prices, targets, shops, conv, onClose, onArt, 
                 </li>
               ))}
             </ul>
+            {confirmAll
+              ? <div className="mt-2 flex gap-2"><button className="btn-danger flex-1 border border-bad/40" onClick={removeAll}>Yes, delete all {mine.length}</button><button className="btn-ghost" onClick={() => setConfirmAll(false)}>Keep</button></div>
+              : <button className="btn-danger mt-2 w-full" onClick={() => setConfirmAll(true)}>Delete all prices for this version</button>}
           </details>
         )}
       </div>
