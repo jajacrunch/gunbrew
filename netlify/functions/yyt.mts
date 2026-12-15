@@ -1,32 +1,41 @@
-// GET /api/yyt?card=GD05-017 → YUYU-TEI sell prices for each version of a card (cached 6h at the edge)
+// YUYU-TEI prices. YUYU-TEI blocks servers, so the phone fetches the page (Gunbrew Shortcut) and posts it here.
+// POST /api/yyt  body: the YUYU-TEI search page → saves every card on it
+// GET  /api/yyt?card=GD05-017 → the saved prices for that card
 import type { Config } from '@netlify/functions'
-import { parseYyt, yytCardId } from '../../src/lib/yuyutei'
-// YUYU-TEI turns away obvious bots, so ask like a normal browser would
-async function fetchPage(url: string): Promise<string> {
-  const res = await fetch(url, { headers: {
-    'user-agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
-    accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8', 'accept-language': 'ja,en;q=0.8', referer: 'https://yuyu-tei.jp/',
-  } })
-  if (!res.ok) throw new Error(`YUYU-TEI answered ${res.status}`)
-  return res.text()
-}
+import { createClient } from '@supabase/supabase-js'
+import { SUPABASE_URL } from '../../src/config'
+import { parseYytPage, yytCardId, yytSearchUrl, type YytListing } from '../../src/lib/yuyutei'
 
-const json = (body: unknown, status = 200, cache = false) => new Response(JSON.stringify(body), {
-  status,
-  headers: {
-    'content-type': 'application/json',
-    ...(cache ? { 'cache-control': 'public, max-age=600', 'netlify-cdn-cache-control': 'public, s-maxage=21600, stale-while-revalidate=86400', 'netlify-vary': 'query=card' } : {}),
-  },
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
+  status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
 })
 
+function db() {
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (!key) throw new Error('SUPABASE_SERVICE_ROLE_KEY is not set on Netlify')
+  return createClient(process.env.SUPABASE_URL ?? SUPABASE_URL, key, { auth: { persistSession: false } })
+}
+
 export default async (req: Request) => {
-  const card = yytCardId(new URL(req.url).searchParams.get('card') ?? '')
-  if (!card) return json({ error: 'card number needed, e.g. GD05-017' }, 400)
-  const url = `https://yuyu-tei.jp/sell/gcg/s/search?search_word=${encodeURIComponent(card)}`
   try {
-    return json({ card, url, listings: parseYyt(await fetchPage(url), card), fetchedAt: new Date().toISOString() }, 200, true)
+    if (req.method === 'POST') {
+      const html = await req.text()
+      if (html.length > 3_000_000) return json({ error: 'Page too big' }, 413)
+      const cards = parseYytPage(html)
+      if (!cards.size) return json({ error: 'No YUYU-TEI prices found on that page' }, 422)
+      const now = new Date().toISOString()
+      const rows = [...cards].slice(0, 200).map(([card_id, listings]) => ({ card_id, listings, fetched_at: now }))
+      const { error } = await db().from('yyt_prices').upsert(rows)
+      if (error) throw new Error(error.message)
+      return json({ saved: rows.map(r => r.card_id) })
+    }
+    const card = yytCardId(new URL(req.url).searchParams.get('card') ?? '')
+    if (!card) return json({ error: 'card number needed, e.g. GD05-017' }, 400)
+    const { data, error } = await db().from('yyt_prices').select('listings, fetched_at').eq('card_id', card).maybeSingle()
+    if (error) throw new Error(error.message)
+    return json({ card, url: yytSearchUrl(card), listings: (data?.listings ?? []) as YytListing[], fetchedAt: data?.fetched_at ?? null })
   } catch (e) {
-    return json({ error: (e as Error).message, url }, 502)
+    return json({ error: (e as Error).message }, 502)
   }
 }
 

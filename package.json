@@ -20,7 +20,7 @@
     "react-router-dom": "^7.18.7"
   },
   "devDependencies": {
-    "@deckodex/tcg-data": "^0.1.1",
+    "@deckodex/tcg-data": "^0.1.2",
     "@netlify/functions": "^7.0.0",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/jest-dom": "^8.0.0",

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { parseYyt, yytCardId } from './yuyutei'
+import { parseYyt, parseYytPage, yytCardId } from './yuyutei'
 
 // shape of YUYU-TEI's search page: listings, then promo boxes that repeat cards without stock
 const page = `<html><body><script>var x = "GD05-017 LR 1 円"</script>
@@ -19,6 +19,9 @@ describe('YUYU-TEI', () => {
   })
   it('ignores other cards', () => {
     expect(parseYyt(page, 'GD01-001')).toEqual([])
+  })
+  it('reads every card in the search results, skipping promo boxes', () => {
+    expect([...parseYytPage(page).keys()]).toEqual(['GD05-017'])
   })
   it('only accepts card numbers', () => {
     expect(yytCardId('GD05-017')).toBe('GD05-017')

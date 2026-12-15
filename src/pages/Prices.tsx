@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { store } from '../data'
 import { useCards } from '../hooks/useCards'
 import { useLoad } from '../hooks/useLoad'
@@ -10,18 +10,30 @@ import { searchCards } from '../lib/cardSearch'
 import { yen } from '../lib/buyList'
 import { NOTE_LEFTOVERS, NOTE_PRICES } from '../lib/priceSeed'
 import {
-  agoText, cardVersions, splitArt, variantsOf, withVariant, daysAgo, localDate, shopKey, STALE_DAYS, summarise, verdict, versionKey, versionOf,
+  agoText, cardVersions, customId, customName, isCustom, missingArtIds, splitArt, variantsOf, withVariant, daysAgo, localDate, shopKey, STALE_DAYS, summarise, verdict, versionKey, versionOf,
   type PriceEntry, type PriceTarget, type Summary,
 } from '../lib/prices'
 import { COLOURS, type Card, type Colour } from '../lib/types'
 import { getSpot, locationAllowed, mapShopsNear, savedShopSpot, searchShops, yourShopsNear, type ShopSuggestion, type Spot } from '../lib/places'
-import { inStock, type YytListing } from '../lib/yuyutei'
+import { inStock, yytSearchUrl, type YytListing } from '../lib/yuyutei'
+
+// keeps one broken card view from blanking the whole app
+class Safe extends Component<{ children: ReactNode; onReset?: () => void }, { err: string | null }> {
+  state = { err: null as string | null }
+  static getDerivedStateFromError(e: Error) { return { err: e.message } }
+  render() {
+    if (!this.state.err) return this.props.children
+    return <div className="panel p-4 text-sm"><p className="font-semibold">Something went wrong here.</p><p className="mt-1 text-xs text-muted">{this.state.err}</p>
+      <button className="btn-ghost mt-3" onClick={() => { this.setState({ err: null }); this.props.onReset?.() }}>Close and try again</button></div>
+  }
+}
 
 type Prefill = { shop: string; priceYen: number; leftover?: number }
 type Open = { cardId: string; art: string | null; prefill?: Prefill }
 type Sort = 'recent' | 'low' | 'high' | 'gap' | 'colour' | 'number' | 'name'
-const SORTS: [Sort, string][] = [['recent', 'Recently seen'], ['low', 'Price: low to high'], ['high', 'Price: high to low'], ['gap', 'Biggest price gap'], ['colour', 'Colour'], ['number', 'Card number'], ['name', 'A–Z']]
+const SORTS: [Sort, string][] = [['recent', 'Recent'], ['low', 'Cheapest'], ['high', 'Priciest'], ['gap', 'Biggest gap'], ['colour', 'Colour'], ['number', 'Card no.'], ['name', 'A–Z']]
 
+const PRINT_PRESETS = ['Winner promo', 'Shop battle promo', 'NTC promo', 'Event promo', 'No logo', 'Pre-release', 'Signed']
 const DONE_KEY = 'gcg:price-notes-done'
 const readDone = (): number[] => { try { return JSON.parse(localStorage.getItem(DONE_KEY) ?? '[]') } catch { return [] } }
 
@@ -44,6 +56,7 @@ export function Prices() {
   const [spot, setSpot] = useState<Spot | null>(null)
 
   const all = prices.data ?? []
+  const searching = find.trim().length >= 2
   const sums = useMemo(() => summarise(all), [all])
   const shops = useMemo(() => {
     const m = new Map<string, string>()
@@ -52,7 +65,7 @@ export function Prices() {
   }, [all])
   const found = useMemo(() => (cards && find.trim().length >= 2 ? searchCards(cards.values(), find, 24) : []), [cards, find])
 
-  const nameOf = (s: Summary) => cards?.get(s.cardId)?.name ?? s.cardId
+  const nameOf = (s: Summary) => cards?.get(s.cardId)?.name ?? (isCustom(s.cardId) ? customName(s.cardId) : s.cardId)
   const list = useMemo(() => {
     let l = sums
     if (shop) l = l.filter(s => s.shops.some(x => shopKey(x.shop) === shop))
@@ -118,8 +131,8 @@ export function Prices() {
       <ErrorNote error={error ?? prices.error ?? targets.error} />
 
       <input type="search" value={find} onChange={e => setFind(e.target.value)} className="mb-1 w-full" aria-label="Find a card"
-        placeholder="Card number, name, pilot, group or series" />
-      <p className="mb-4 text-xs text-muted">Try GD05-017, gd5-17, Nu, Setsuna, CB, Londo Bell, 00</p>
+        placeholder="Search a card to check its price" />
+      <p className="mb-4 text-xs text-muted">{searching ? '' : 'Card number, name, pilot, group or series. Try GD05-017, Nu, Setsuna, CB.'}</p>
 
       {pending && (
         <p className="mb-3 rounded-lg border border-fin/40 bg-fin/10 px-3 py-2 text-sm">
@@ -143,7 +156,13 @@ export function Prices() {
           </ul>
         </section>
       )}
-      {find.trim().length >= 2 && found.length === 0 && <p className="mb-6 text-sm text-muted">No card matches “{find}”.</p>}
+      {find.trim().length >= 2 && (
+        <div className={`mb-6 rounded-lg border border-dashed border-line px-3 py-2.5 text-sm ${found.length ? '' : 'mt-1'}`}>
+          {found.length === 0 && <p className="mb-1">No card matches “{find}”.</p>}
+          <p className="text-muted">{found.length ? 'Not the card you want? ' : 'Promo or collab card not in the list? '}
+            <button className="font-semibold text-fin" onClick={() => { setOpen({ cardId: customId(find), art: null, prefill: pending ?? undefined }); setPending(null) }}>Add “{find.trim()}” as its own card</button></p>
+        </div>
+      )}
 
       {all.length === 0 && (
         <section className="panel mb-6 p-4">
@@ -153,7 +172,7 @@ export function Prices() {
         </section>
       )}
 
-      {all.length > 0 && leftovers.length > 0 && (
+      {all.length > 0 && leftovers.length > 0 && (!searching || pending) && (
         <details className="panel mb-6 p-4">
           <summary className="cursor-pointer text-sm font-semibold">From your notes: {leftovers.length} to match by picture</summary>
           <p className="mt-1 text-xs text-muted">These could be more than one card or version. Tap one, then tap the card that looks right.</p>
@@ -171,18 +190,27 @@ export function Prices() {
         </details>
       )}
 
-      {all.length > 0 && (
+      {all.length > 0 && (!searching || list.length > 0) && (
         <section>
-          <div className="mb-3 flex flex-wrap items-center gap-2">
-            <button className="chip" aria-pressed={!shop} onClick={() => setShop('')}>All shops</button>
-            {shops.map(s => <button key={s} className="chip" aria-pressed={shop === shopKey(s)} onClick={() => setShop(shopKey(s))}>{s}</button>)}
+          {searching && <h2 className="mb-2 text-sm font-semibold text-muted">Your prices for these cards</h2>}
+          <div className="-mx-4 mb-3 flex items-center gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]" aria-label="Sort and filter">
+            <select value={sort} onChange={e => setSort(e.target.value as Sort)} className="!w-[8.5rem] shrink-0 rounded-full py-1.5 pl-3 pr-8 text-sm" aria-label="Sort">
+              {SORTS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+            </select>
+            <span className="h-6 w-px shrink-0 bg-line" />
+            <button className="chip shrink-0" aria-pressed={!shop} onClick={() => setShop('')}>All shops</button>
+            {shops.map(x => <button key={x} className="chip shrink-0" aria-pressed={shop === shopKey(x)} onClick={() => { setShop(shop === shopKey(x) ? '' : shopKey(x)); setRenaming(null) }}>{x}</button>)}
+            {colours.length > 1 && <span className="h-6 w-px shrink-0 bg-line" />}
+            {colours.length > 1 && colours.map(c => (
+              <button key={c} className="chip shrink-0 px-2.5 capitalize" aria-pressed={colour === c} aria-label={`${c} cards only`} title={c} onClick={() => setColour(colour === c ? '' : c)}><ColourPip colour={c} />{colour === c && c}</button>
+            ))}
           </div>
-          {shop && (renaming !== null ? (
+          {shop && renaming !== null ? (
             <form className="mb-3 flex gap-2" onSubmit={e => { e.preventDefault(); renameShop(shop, renaming) }}>
-              <input className="flex-1" value={renaming} onChange={e => setRenaming(e.target.value)} aria-label="Shop name" autoFocus />
+              <input className="min-w-0 flex-1" value={renaming} onChange={e => setRenaming(e.target.value)} aria-label="Shop name" autoFocus />
               <button className="btn-primary">Save</button><button type="button" className="btn-ghost" onClick={() => setRenaming(null)}>Cancel</button>
             </form>
-          ) : null)}
+          ) : null}
           {shop && renaming !== null && (
             <div className="mb-3 grid grid-cols-2">
               <p className="col-span-2 mb-1 text-xs text-muted">Or find the real shop on the map. It also saves where the shop is, so it fills in when you're there.</p>
@@ -192,14 +220,6 @@ export function Prices() {
           {shop && renaming === null && (
             <p className="mb-3 text-xs text-muted">Don't know this shop's real name? <button className="font-semibold text-fin" onClick={() => setRenaming(shops.find(x => shopKey(x) === shop) ?? '')}>Rename it</button> and every price there updates.</p>
           )}
-          <div className="mb-3 flex flex-wrap items-center gap-2">
-            {colours.map(c => (
-              <button key={c} className="chip capitalize" aria-pressed={colour === c} onClick={() => setColour(colour === c ? '' : c)}><ColourPip colour={c} />{c}</button>
-            ))}
-            <select value={sort} onChange={e => setSort(e.target.value as Sort)} className="ml-auto py-1 text-sm" aria-label="Sort">
-              {SORTS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
-            </select>
-          </div>
           <ul className="grid divide-y divide-line border-y border-line sm:grid-cols-2 sm:gap-x-6 sm:divide-y-0">
             {list.map(s => {
               const card = cards.get(s.cardId), v = versionOf(card, s.art)
@@ -209,8 +229,8 @@ export function Prices() {
                   <button className="flex w-full gap-3 py-3 text-left" onClick={() => setOpen({ cardId: s.cardId, art: s.art })}>
                     <div className="w-14 shrink-0"><CardImage cardId={s.cardId} card={card} src={v?.imageUrl} /></div>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-semibold">{card?.name ?? s.cardId}</p>
-                      <p className="text-xs text-muted">{s.cardId} · <span className={s.art ? 'text-fin' : ''}>{v ? `${v.label}${v.rarity ? ` · ${v.rarity}` : ''}` : 'Normal'}</span></p>
+                      <p className="truncate font-semibold">{nameOf(s)}</p>
+                      <p className="text-xs text-muted">{isCustom(s.cardId) ? 'Not in card list' : s.cardId} · <span className={s.art ? 'text-fin' : ''}>{v ? `${v.label}${v.rarity ? ` · ${v.rarity}` : ''}` : 'Normal'}</span></p>
                       <p className="mt-1 text-xs">{s.shops.length > 1 && s.gap === 0 ? <span className="text-muted">Same price at {s.shops.length} shops</span> : s.shops.length > 1 ? <><span className="font-semibold text-ok">Save {yen(s.gap)}</span> <span className="text-muted">vs {s.worst.shop}</span></> : <span className="text-muted">Only seen at 1 shop</span>}
                         {t && s.best.priceYen <= t.maxYen && <span className="ml-1.5 rounded bg-ok/20 px-1.5 text-[11px] font-semibold text-ok">under your max</span>}</p>
                     </div>
@@ -228,9 +248,9 @@ export function Prices() {
         </section>
       )}
 
-      <PriceSheet open={open} card={open ? cards.get(open.cardId) : undefined} prices={all} targets={targets.data} shops={shops} conv={conv}
+      <Safe onReset={() => setOpen(null)}><PriceSheet open={open} card={open ? cards.get(open.cardId) : undefined} prices={all} targets={targets.data} shops={shops} conv={conv}
         onClose={() => setOpen(null)} onArt={art => setOpen(o => (o ? { ...o, art } : o))}
-        onSave={savePrice} onDelete={deletePrice} onTarget={setTarget} spot={spot} onSpot={setSpot} />
+        onSave={savePrice} onDelete={deletePrice} onTarget={setTarget} spot={spot} onSpot={setSpot} /></Safe>
     </>
   )
 }
@@ -242,16 +262,122 @@ interface SheetProps {
   spot: Spot | null; onSpot: (s: Spot) => void
 }
 
-// YUYU-TEI prices per card, fetched once per visit
-const yytCache = new Map<string, Promise<{ url: string; listings: YytListing[] }>>()
-function loadYyt(cardId: string) {
-  if (!yytCache.has(cardId)) {
-    const p = fetch(`/api/yyt?card=${encodeURIComponent(cardId)}`).then(async r => { const d = await r.json(); if (!r.ok) throw new Error(d.error ?? 'YUYU-TEI didn\'t load'); return d })
+// YUYU-TEI prices saved by the Gunbrew Shortcut (YUYU-TEI blocks servers, so your phone fetches the page)
+type YytData = { url: string; listings: YytListing[]; fetchedAt: string | null }
+const yytCache = new Map<string, Promise<YytData>>()
+function loadYyt(cardId: string, fresh = false): Promise<YytData> {
+  if (fresh || !yytCache.has(cardId)) {
+    const p = fetch(`/api/yyt?card=${encodeURIComponent(cardId)}`, { cache: 'no-store' }).then(async r => {
+      const d = await r.json().catch(() => null)
+      if (!r.ok || !d || !Array.isArray(d.listings)) throw new Error(d?.error ?? 'YUYU-TEI prices didn\'t load')
+      return { url: d.url ?? yytSearchUrl(cardId), listings: d.listings, fetchedAt: d.fetchedAt ?? null } as YytData
+    })
     p.catch(() => yytCache.delete(cardId))
     yytCache.set(cardId, p)
   }
   return yytCache.get(cardId)!
 }
+const SHORTCUT = 'Gunbrew YUYU-TEI'
+const SHORTCUT_KEY = 'gcg:yyt-shortcut'
+const shortcutReady = () => { try { return localStorage.getItem(SHORTCUT_KEY) === '1' } catch { return false } }
+const agoTime = (iso: string) => {
+  const m = Math.round((Date.now() - Date.parse(iso)) / 60000)
+  return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`
+}
+
+function CopyRow({ label, value }: { label: string; value: string }) {
+  const [done, setDone] = useState(false)
+  return (
+    <span className="mt-1 flex items-center gap-2 rounded-md bg-raised px-2 py-1.5">
+      <code className="min-w-0 flex-1 truncate text-xs">{value}</code>
+      <button type="button" className="shrink-0 text-xs font-semibold text-fin" onClick={() => navigator.clipboard?.writeText(value).then(() => { setDone(true); setTimeout(() => setDone(false), 1500) }, () => {})}>{done ? 'Copied' : `Copy ${label}`}</button>
+    </span>
+  )
+}
+
+function YytPanel({ cardId, art, rarity, priceNow, conv }: { cardId: string; art: string | null; rarity: string; priceNow: number; conv: (n: number) => string | null }) {
+  const [data, setData] = useState<YytData | string | null>(null)
+  const [waiting, setWaiting] = useState<number | null>(null) // when the Shortcut was started
+  const [setup, setSetup] = useState(false)
+  useEffect(() => {
+    let live = true
+    setData(null); setWaiting(null); setSetup(false)
+    loadYyt(cardId).then(d => live && setData(d), (e: Error) => live && setData(e.message))
+    return () => { live = false }
+  }, [cardId])
+  // when you come back from the Shortcut, pick up the new prices (retries while the save lands)
+  useEffect(() => {
+    if (waiting == null) return
+    let tries = 0, timer = 0
+    const check = () => {
+      if (document.visibilityState !== 'visible') return
+      loadYyt(cardId, true).then(d => {
+        setData(d)
+        if (d.fetchedAt && Date.parse(d.fetchedAt) >= waiting - 5000) setWaiting(null)
+        else if (++tries < 4) timer = window.setTimeout(check, 2000)
+      }, () => {})
+    }
+    document.addEventListener('visibilitychange', check)
+    return () => { document.removeEventListener('visibilitychange', check); clearTimeout(timer) }
+  }, [waiting, cardId])
+  const run = () => {
+    try { localStorage.setItem(SHORTCUT_KEY, '1') } catch { /* ignore */ }
+    setSetup(false); setWaiting(Date.now())
+    window.location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(SHORTCUT)}&input=text&text=${encodeURIComponent(yytSearchUrl(cardId))}`
+  }
+  const d = typeof data === 'object' ? data : null
+  const ls = d ? yytFor(d.listings, art, rarity) : []
+  const cheapest = ls.filter(inStock).sort((a, b) => a.priceYen - b.priceYen)[0]
+
+  return (
+    <section className="mt-4 rounded-xl border border-line p-3">
+      <div className="flex items-baseline justify-between gap-2">
+        <h3 className="text-sm font-semibold text-muted">YUYU-TEI · online</h3>
+        {d?.fetchedAt && <span className="text-xs text-muted">checked {agoTime(d.fetchedAt)}</span>}
+      </div>
+
+      {data === null ? <p className="mt-1 text-sm text-muted">Loading…</p>
+        : typeof data === 'string' ? <p className="mt-1 text-sm text-muted">Couldn't load saved prices. <span className="text-[11px]">{data}</span></p>
+        : !d!.fetchedAt ? <p className="mt-1 text-sm text-muted">No YUYU-TEI price yet for this card.</p>
+        : ls.length === 0 ? <p className="mt-1 text-sm text-muted">YUYU-TEI doesn't list this version.</p>
+        : <ul className="mt-1">{ls.map((l, i) => (
+            <li key={i} className="flex items-center justify-between gap-2 py-1">
+              <span className="min-w-0 text-sm"><span className="font-semibold">{l.rarity}</span>{ls.length > 1 && <span className="text-muted"> · {l.name}</span>}
+                <span className={`ml-1.5 text-xs ${inStock(l) ? 'text-ok' : 'text-bad'}`}>{inStock(l) ? (typeof l.stock === 'number' ? `${l.stock} left` : 'in stock') : 'sold out'}</span></span>
+              <span className="shrink-0 text-right"><span className="font-display text-lg font-bold">{yen(l.priceYen)}</span>{conv(l.priceYen) && <span className="block text-[11px] text-muted">{conv(l.priceYen)}</span>}</span>
+            </li>))}
+          </ul>}
+      {cheapest && priceNow > 0 && cheapest.priceYen < priceNow && <p className="mt-1 text-xs text-fin">YUYU-TEI is {yen(priceNow - cheapest.priceYen)} cheaper online (plus shipping).</p>}
+
+      {waiting != null && <p className="mt-2 rounded-lg bg-fin/10 px-3 py-2 text-sm">Getting prices… When the Shortcut finishes, tap <b>◀ Gunbrew</b> at the top-left to come back.</p>}
+
+      {setup ? (
+        <div className="mt-3 rounded-lg bg-base p-3 text-sm">
+          <p className="font-semibold">One-time setup (about a minute)</p>
+          <p className="mt-0.5 text-xs text-muted">YUYU-TEI blocks Gunbrew's server, so your phone fetches the page and Gunbrew reads it.</p>
+          <ol className="mt-2 list-decimal space-y-2.5 pl-5">
+            <li>Open the <b>Shortcuts</b> app and tap <b>+</b>. Rename it:<CopyRow label="name" value={SHORTCUT} /></li>
+            <li>Add <b>Get Contents of URL</b>. Tap the blue <b>URL</b> and pick <b>Shortcut Input</b>.</li>
+            <li>Add another <b>Get Contents of URL</b> and set its URL to:<CopyRow label="link" value={`${location.origin}/api/yyt`} />
+              Tap <b>›</b> to show more, then set <b>Method</b> to <b>POST</b> and <b>Request Body</b> to <b>File</b>. For the file, pick <b>Contents of URL</b>.</li>
+            <li>Tap <b>Done</b>.</li>
+          </ol>
+          <div className="mt-3 flex gap-2">
+            <button className="btn-primary flex-1" onClick={run}>I made it. Get price</button>
+            <button className="btn-ghost" onClick={() => setSetup(false)}>Later</button>
+          </div>
+        </div>
+      ) : (
+        <div className="mt-3 flex gap-2">
+          <button className="btn-ghost flex-1" onClick={() => (shortcutReady() ? run() : setSetup(true))}>{d?.fetchedAt ? 'Refresh YUYU-TEI price' : 'Get YUYU-TEI price'}</button>
+          <a className="btn-ghost shrink-0" href={yytSearchUrl(cardId)} target="_blank" rel="noreferrer">Open site</a>
+        </div>
+      )}
+      {!setup && shortcutReady() && <button className="mt-2 text-xs text-muted underline" onClick={() => setSetup(true)}>Shortcut not working? See setup again</button>}
+    </section>
+  )
+}
+
 // listings for the version on screen: normal = not parallel, AA = parallel of that rarity
 function yytFor(listings: YytListing[], art: string | null, rarity: string): YytListing[] {
   const same = listings.filter(l => l.parallel === !!art && (!rarity || l.rarity === rarity))
@@ -323,20 +449,25 @@ function PriceSheet({ open, card, prices, targets, shops, conv, onClose, onArt, 
   const [saving, setSaving] = useState(false)
   const [msg, setMsg] = useState<{ text: string; undo?: PriceEntry } | null>(null)
   const lastShop = useRef('')
-  const [yyt, setYyt] = useState<{ url: string; listings: YytListing[] } | string | null>(null)
   const [autoShop, setAutoShop] = useState(false)
   // where the chosen shop is (from search, Near me or your saved shops)
   const [shopSpot, setShopSpot] = useState<Spot | null>(null)
   const [naming, setNaming] = useState<string | null>(null)
   const [finding, setFinding] = useState(false)
   const [confirmAll, setConfirmAll] = useState(false)
+  // alt arts missing from the card list: show the ones the image server actually has
+  const [found, setFound] = useState<string[]>([])
   useEffect(() => {
-    if (!open) return
+    setFound([])
+    if (!card) return
     let live = true
-    setYyt(null)
-    loadYyt(open.cardId).then(d => live && setYyt(d), (e: Error) => live && setYyt(e.message || 'error'))
+    for (const id of missingArtIds(card)) {
+      const img = new Image()
+      img.onload = () => live && img.naturalWidth >= 200 && setFound(f => (f.includes(id) ? f : [...f, id]))
+      img.src = cardVersions(card, [id]).find(v => v.art === id)!.imageUrl
+    }
     return () => { live = false }
-  }, [open?.cardId])
+  }, [card])
   // if location is already allowed, fill in the shop you're standing in
   useEffect(() => {
     if (!open || open.prefill) return
@@ -366,7 +497,8 @@ function PriceSheet({ open, card, prices, targets, shops, conv, onClose, onArt, 
   useEffect(() => { setEditId(null); setMsg(null); setConfirmAll(false) }, [open?.art])
 
   if (!open) return <dialog ref={ref} onClose={onClose} className="hidden" />
-  const versions = card ? cardVersions(card) : []
+  const logged = prices.filter(p => p.cardId === open.cardId).map(p => splitArt(p.art).base).filter((b): b is string => !!b && b.startsWith(`${open.cardId}_p`))
+  const versions = card ? cardVersions(card, [...found, ...logged]) : []
   const { variant } = splitArt(open.art)
   const pickedRaw = splitArt(open.art).base
   const picked = pickedRaw === open.cardId ? null : pickedRaw // which picture
@@ -414,8 +546,8 @@ function PriceSheet({ open, card, prices, targets, shops, conv, onClose, onArt, 
         <div className="flex gap-3">
           <div className="w-28 shrink-0 sm:w-36"><CardImage key={key} cardId={open.cardId} card={card} src={v?.imageUrl} /></div>
           <div className="min-w-0 flex-1">
-            <p className="text-xs text-muted">{open.cardId}</p>
-            <h2 className="text-xl font-bold leading-tight">{card?.name ?? 'Unknown card'}</h2>
+            <p className="text-xs text-muted">{isCustom(open.cardId) ? 'Not in the card list' : open.cardId}</p>
+            <h2 className="text-xl font-bold leading-tight">{card?.name ?? (isCustom(open.cardId) ? customName(open.cardId) : 'Unknown card')}</h2>
             <p className="mt-1 text-sm"><span className={open.art ? 'font-semibold text-fin' : ''}>{v?.label ?? 'Normal'}</span>{v?.rarity && <span className="text-muted"> · {v.rarity}</span>}</p>
             {sum ? <>
               <p className="mt-3 text-xs text-muted">Best you've seen</p>
@@ -446,18 +578,25 @@ function PriceSheet({ open, card, prices, targets, shops, conv, onClose, onArt, 
           {(variants.length > 0 || variant) && <button className="chip" aria-pressed={!variant} onClick={() => onArt(picked)}>Standard</button>}
           {variants.map(x => <button key={x} className="chip" aria-pressed={variant === x} onClick={() => onArt(withVariant(picked, x, open.cardId))}>{x}</button>)}
           {naming === null
-            ? <button className="chip" onClick={() => setNaming('')}>+ Other print{variants.length ? '' : ' (e.g. no logo)'}</button>
-            : <form className="flex w-full gap-2" onSubmit={e => { e.preventDefault(); if (naming.trim()) onArt(withVariant(picked, naming, open.cardId)); setNaming(null) }}>
-                <input className="min-w-0 flex-1" value={naming} onChange={e => setNaming(e.target.value)} maxLength={30} placeholder="Name it, e.g. No logo, Promo, Signed" aria-label="Print name" autoFocus />
-                <button className="btn-primary">Add</button><button type="button" className="btn-ghost" onClick={() => setNaming(null)}>Cancel</button>
-              </form>}
+            ? <button className="chip" onClick={() => setNaming('')}>+ Other print{variants.length ? '' : ' (promo, no logo…)'}</button>
+            : <div className="w-full rounded-lg border border-line bg-base p-3">
+                <p className="text-sm font-semibold">Which print is it?</p>
+                <p className="text-xs text-muted">For the picture you picked above. Each print keeps its own prices.</p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {PRINT_PRESETS.filter(x => !variants.includes(x)).map(x => <button key={x} className="chip" onClick={() => { onArt(withVariant(picked, x, open.cardId)); setNaming(null) }}>{x}</button>)}
+                </div>
+                <form className="mt-2 flex gap-2" onSubmit={e => { e.preventDefault(); if (naming.trim()) onArt(withVariant(picked, naming, open.cardId)); setNaming(null) }}>
+                  <input className="min-w-0 flex-1" value={naming} onChange={e => setNaming(e.target.value)} maxLength={30} placeholder="Or type a name" aria-label="Print name" />
+                  <button className="btn-primary" disabled={!naming.trim()}>Add</button><button type="button" className="btn-ghost" onClick={() => setNaming(null)}>Cancel</button>
+                </form>
+              </div>}
         </div>
 
         <section className="mt-4 rounded-xl border border-line bg-base p-3">
           <label className="block text-sm font-semibold text-muted" htmlFor="price-now">{editId ? 'Edit price' : 'Price you see'}</label>
           <div className="mt-1 flex items-center gap-2 rounded-lg border border-line bg-panel px-3 focus-within:border-fin">
             <span className="font-display text-2xl text-muted">¥</span>
-            <input id="price-now" className="min-w-0 flex-1 border-0 bg-transparent px-0 py-2 font-display !text-3xl font-bold focus:border-0" inputMode="numeric" autoComplete="off" value={price} onChange={e => setPrice(e.target.value)} placeholder="0" />
+            <input id="price-now" className="min-w-0 flex-1 border-0 bg-transparent px-0 py-2 font-display !text-3xl font-bold placeholder:font-sans placeholder:!text-lg placeholder:font-normal focus:border-0" inputMode="numeric" autoComplete="off" value={price} onChange={e => setPrice(e.target.value)} placeholder="Type price" />
             {n > 0 && conv(n) && <span className="shrink-0 text-xs text-muted">{conv(n)}</span>}
           </div>
 
@@ -498,25 +637,9 @@ function PriceSheet({ open, card, prices, targets, shops, conv, onClose, onArt, 
           {msg && <p className="mt-2 text-sm text-muted" role="status">{msg.text}{msg.undo && <button className="ml-2 font-semibold text-fin" onClick={() => { const { id: _id, ...p } = msg.undo!; onSave(p); setMsg(null) }}>Undo</button>}</p>}
         </section>
 
-        <section className="mt-4 rounded-xl border border-line p-3">
-          <div className="flex items-baseline justify-between gap-2">
-            <h3 className="text-sm font-semibold text-muted">YUYU-TEI · online</h3>
-            {yyt && typeof yyt !== 'string' && <a className="text-xs font-semibold text-fin" href={yyt.url} target="_blank" rel="noreferrer">Open YUYU-TEI</a>}
-          </div>
-          {yyt === null ? <p className="mt-1 text-sm text-muted">Checking YUYU-TEI…</p>
-            : typeof yyt === 'string' ? <p className="mt-1 text-sm text-muted">Couldn't load YUYU-TEI right now. <a className="font-semibold text-fin" href={`https://yuyu-tei.jp/sell/gcg/s/search?search_word=${encodeURIComponent(open.cardId)}`} target="_blank" rel="noreferrer">Open it</a><span className="block text-[11px]">{yyt}</span></p>
-            : (() => {
-              const ls = yytFor(yyt.listings, picked, v?.rarity ?? '')
-              if (!ls.length) return <p className="mt-1 text-sm text-muted">Not listed for this version.</p>
-              return <ul className="mt-1">{ls.map((l, i) => (
-                <li key={i} className="flex items-center justify-between gap-2 py-1">
-                  <span className="min-w-0 truncate text-sm">{l.rarity}{ls.length > 1 ? ` · ${l.name}` : ''} <span className={inStock(l) ? 'text-ok' : 'text-bad'}>{l.stock === null ? '' : inStock(l) ? (typeof l.stock === 'number' ? `${l.stock} left` : 'in stock') : 'sold out'}</span></span>
-                  <span className="text-right"><span className="font-display text-lg font-bold">{yen(l.priceYen)}</span>{conv(l.priceYen) && <span className="block text-[11px] text-muted">{conv(l.priceYen)}</span>}</span>
-                </li>))}
-                {n > 0 && !editId && ls.some(l => inStock(l) && l.priceYen < n) && <li className="text-xs text-fin">YUYU-TEI is {yen(n - Math.min(...ls.filter(inStock).map(l => l.priceYen)))} cheaper online (plus shipping).</li>}
-              </ul>
-            })()}
-        </section>
+        {isCustom(open.cardId) ? (
+          <a className="btn-ghost mt-4 w-full" href={`https://yuyu-tei.jp/sell/gcg/s/search?search_word=${encodeURIComponent(customName(open.cardId))}`} target="_blank" rel="noreferrer">Search YUYU-TEI for it</a>
+        ) : <YytPanel cardId={open.cardId} art={picked} rarity={v?.rarity ?? ''} priceNow={editId ? 0 : n} conv={conv} />}
 
         <section className="mt-4">
           <h3 className="mb-1 text-sm font-semibold text-muted">By shop · newest price at each</h3>

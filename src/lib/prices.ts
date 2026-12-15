@@ -8,8 +8,23 @@ export interface PriceTarget { cardId: string; art: string | null; maxYen: numbe
 export interface CardVersion { art: string | null; label: string; rarity: string; imageUrl: string }
 
 // Normal first, then each alt art as AA (numbered when two share a rarity, e.g. AA 1, AA 2)
-export function cardVersions(card: Card): CardVersion[] {
-  const arts = card.arts ?? []
+// alt arts the card list is missing but the image server has (found by checking gaps, e.g. _p1 when only _p2 is listed)
+export const artNumber = (art: string) => Number(art.match(/_p(\d+)$/)?.[1] ?? 0)
+export function artImage(card: Card, art: string): string {
+  return card.imageUrl.replace(/[^/]+$/, `${art}.webp`)
+}
+export function missingArtIds(card: Card, ahead = 2): string[] {
+  const have = new Set((card.arts ?? []).map(a => artNumber(a.id)))
+  const top = Math.max(0, ...have)
+  const out: string[] = []
+  for (let k = 1; k <= top + ahead; k++) if (!have.has(k)) out.push(`${card.id}_p${k}`)
+  return out
+}
+
+export function cardVersions(card: Card, extra: string[] = []): CardVersion[] {
+  const listed = new Set((card.arts ?? []).map(a => a.id))
+  const arts = [...(card.arts ?? []), ...extra.filter(id => !listed.has(id)).map(id => ({ id, rarity: '', imageUrl: artImage(card, id) }))]
+    .sort((a, b) => artNumber(a.id) - artNumber(b.id))
   const count = (r: string) => arts.filter(a => a.rarity === r).length
   const seen = new Map<string, number>()
   return [
@@ -17,7 +32,7 @@ export function cardVersions(card: Card): CardVersion[] {
     ...arts.map(a => {
       const n = (seen.get(a.rarity) ?? 0) + 1
       seen.set(a.rarity, n)
-      return { art: a.id, label: count(a.rarity) > 1 ? `AA ${n}` : 'AA', rarity: a.rarity, imageUrl: a.imageUrl }
+      return { art: a.id, label: !a.rarity ? 'AA (unlisted)' : count(a.rarity) > 1 ? `AA ${n}` : 'AA', rarity: a.rarity, imageUrl: a.imageUrl }
     }),
   ]
 }
@@ -36,7 +51,8 @@ const baseArt = (art: string | null, cardId?: string) => { const b = splitArt(ar
 
 export function versionOf(card: Card | undefined, art: string | null): CardVersion | undefined {
   if (!card) return undefined
-  const v = cardVersions(card).find(x => x.art === baseArt(art, card.id))
+  const b = baseArt(art, card.id)
+  const v = cardVersions(card, b && b.startsWith(`${card.id}_p`) ? [b] : []).find(x => x.art === b)
   const variant = splitArt(art).variant
   return v && variant ? { ...v, art, label: `${v.label} · ${variant}` } : v
 }
@@ -117,3 +133,9 @@ export function agoText(date: string, today?: string): string {
 }
 
 export const STALE_DAYS = 30
+
+// cards the list doesn't have at all (e.g. collab promos) are saved as "X:<name>"
+export const CUSTOM = 'X:'
+export const isCustom = (cardId: string) => cardId.startsWith(CUSTOM)
+export const customName = (cardId: string) => cardId.slice(CUSTOM.length)
+export const customId = (name: string) => CUSTOM + name.replace(/\s+/g, ' ').trim().slice(0, 60)

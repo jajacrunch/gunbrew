@@ -173,3 +173,14 @@ grant all on public.prices, public.price_targets to service_role;
 -- where you saw a price (from your phone's GPS), so the shop can be filled in next time
 alter table public.prices add column if not exists lat double precision check (lat is null or lat between -90 and 90);
 alter table public.prices add column if not exists lng double precision check (lng is null or lng between -180 and 180);
+
+-- YUYU-TEI prices sent in by the Gunbrew Shortcut (fetched on the phone, since YUYU-TEI blocks servers). Public card prices, shared by everyone.
+create table if not exists public.yyt_prices (
+  card_id text primary key,
+  listings jsonb not null,
+  fetched_at timestamptz not null default now()
+);
+alter table public.yyt_prices enable row level security;
+create policy "yyt prices readable" on public.yyt_prices for select using (true);
+grant select on public.yyt_prices to anon, authenticated;
+grant all on public.yyt_prices to service_role;
