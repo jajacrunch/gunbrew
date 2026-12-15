@@ -16,10 +16,32 @@ function db() {
   return createClient(process.env.SUPABASE_URL ?? SUPABASE_URL, key, { auth: { persistSession: false } })
 }
 
+// the Shortcut may send the page as a raw file, a form or JSON: take whichever it is
+async function pageFrom(req: Request): Promise<string> {
+  const type = req.headers.get('content-type') ?? ''
+  if (type.includes('multipart/form-data') || type.includes('application/x-www-form-urlencoded')) {
+    const form = await req.formData()
+    for (const v of form.values()) {
+      const text = typeof v === 'string' ? v : await v.text()
+      if (text.includes('円')) return text
+    }
+    return ''
+  }
+  const text = await req.text()
+  if (type.includes('application/json')) {
+    try {
+      const body = JSON.parse(text) as unknown
+      const vals = typeof body === 'string' ? [body] : Object.values(body as Record<string, unknown>)
+      return (vals.find(v => typeof v === 'string' && v.includes('円')) as string | undefined) ?? ''
+    } catch { return text }
+  }
+  return text
+}
+
 export default async (req: Request) => {
   try {
     if (req.method === 'POST') {
-      const html = await req.text()
+      const html = await pageFrom(req)
       if (html.length > 3_000_000) return json({ error: 'Page too big' }, 413)
       const cards = parseYytPage(html)
       if (!cards.size) return json({ error: 'No YUYU-TEI prices found on that page' }, 422)
@@ -30,7 +52,7 @@ export default async (req: Request) => {
       return json({ saved: rows.map(r => r.card_id) })
     }
     const card = yytCardId(new URL(req.url).searchParams.get('card') ?? '')
-    if (!card) return json({ error: 'card number needed, e.g. GD05-017' }, 400)
+    if (!card) return json({ error: 'This is Gunbrew\'s YUYU-TEI link. The Shortcut should send the YUYU-TEI page here with POST (see the setup steps in Gunbrew).' }, 400)
     const { data, error } = await db().from('yyt_prices').select('listings, fetched_at').eq('card_id', card).maybeSingle()
     if (error) throw new Error(error.message)
     return json({ card, url: yytSearchUrl(card), listings: (data?.listings ?? []) as YytListing[], fetchedAt: data?.fetched_at ?? null })
