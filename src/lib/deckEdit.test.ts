@@ -90,3 +90,18 @@ describe('rarity, level and trait filters', () => {
     expect(filterCards(all, { ...f, trait: 'Zeon', rarity: 'LR' }).map(x => x.id)).toEqual(['D'])
   })
 })
+
+describe('flexible search in filters', () => {
+  const mk = (id: string, name: string, trait = '', series = ''): Card => ({ id, name, colour: 'green', type: 'unit', cost: 1, level: 1, set: id.slice(0, 4), imageUrl: '', trait, series })
+  const all = [mk('EB01-013', 'Red Gundam(0085)'), mk('GD03-063', '0 Gundam', '(CB)', 'Mobile Suit Gundam 00'), mk('GD05-017', 'Nu Gundam', '(Londo Bell)'), mk('ST07-009', 'Setsuna F. Seiei', '(CB)', 'Mobile Suit Gundam 00')]
+  const f = { colours: [], type: '', cost: '' }
+  it('reads loose card numbers', () => {
+    expect(filterCards(all, { ...f, text: 'gd5-17' }).map(c => c.id)).toEqual(['GD05-017'])
+  })
+  it('matches words in any order across name, group and series, best first', () => {
+    expect(filterCards(all, { ...f, text: '0 gundam' })[0].id).toBe('GD03-063')
+    expect(filterCards(all, { ...f, text: 'gundam nu' }).map(c => c.id)).toEqual(['GD05-017'])
+    expect(filterCards(all, { ...f, text: 'cb' }).map(c => c.id).sort()).toEqual(['GD03-063', 'ST07-009'])
+    expect(filterCards(all, { ...f, text: 'londo bell' }).map(c => c.id)).toEqual(['GD05-017'])
+  })
+})

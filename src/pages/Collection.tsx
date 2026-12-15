@@ -7,6 +7,7 @@ import { CardBrowser } from '../components/CardBrowser'
 import { CardSheet } from '../components/CardSheet'
 import { ErrorNote, PageTitle } from '../components/Layout'
 import { artUrl } from '../lib/deckEdit'
+import { cardMatchScore } from '../lib/cardSearch'
 import { toBuyList, yuyuteiSearchUrl, type CollectionItem } from '../lib/extras'
 import type { Card } from '../lib/types'
 
@@ -89,8 +90,9 @@ export function Collection() {
     const t = mineFind.trim().toLowerCase()
     return Object.entries(c).filter(([, v]) => v.owned > 0 || v.ordered > 0)
       .map(([id, v]) => ({ id, v, card: cards?.get(id) }))
-      .filter(x => !t || x.id.toLowerCase().includes(t) || (x.card?.name ?? '').toLowerCase().includes(t))
-      .sort((a, b) => a.id.localeCompare(b.id))
+      .map(x => ({ ...x, score: !t ? 1 : x.card ? cardMatchScore(x.card, t) : x.id.toLowerCase().includes(t) ? 1 : 0 }))
+      .filter(x => x.score > 0)
+      .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id))
   }, [c, cards, mineFind])
 
   if (!cards || !col.data || !decks.data) return <p className="text-muted">Loading…</p>
@@ -123,7 +125,7 @@ export function Collection() {
             </div>
           ) : <>
             <p className="mb-3 text-sm text-muted"><b className="font-display text-ink">{ownedCopies}</b> cards, {ownedKinds} different. Tap a card for details.</p>
-            <input type="search" placeholder="Filter my cards" value={mineFind} onChange={e => setMineFind(e.target.value)} className="mb-3 w-full" aria-label="Filter my cards" />
+            <input type="search" placeholder="Filter my cards: number, name, pilot, group" value={mineFind} onChange={e => setMineFind(e.target.value)} className="mb-3 w-full" aria-label="Filter my cards" />
             <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-7">
               {mine.map(x => x.card
                 ? <OwnTile key={x.id} card={x.card} item={x.v} onOpen={() => setOpen(x.id)} onSet={i => set(x.id, i)} />
