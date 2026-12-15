@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useBottomSheet } from '../hooks/useBottomSheet'
+import { useFoundArts } from '../hooks/useFoundArts'
+import { artImage } from '../lib/prices'
 import type { Card } from '../lib/types'
 import { yuyuteiSearchUrl } from '../lib/extras'
 import { CardImage, ColourPip, ZoomCard } from './CardImage'
@@ -21,7 +23,9 @@ export function CardSheet({ cardId, card, qtyInDeck, onClose, onAdd, onRemove, a
   // which version is shown big: '' is the normal art
   const [shown, setShown] = useState(art ?? '')
   useEffect(() => { setShown(art ?? '') }, [cardId, art])
-  const versions = card?.arts?.length ? [{ id: '', rarity: card.rarity ?? '', imageUrl: card.imageUrl }, ...card.arts] : []
+  const found = useFoundArts(card)
+  const arts = card ? [...(card.arts ?? []), ...found.map(id => ({ id, rarity: 'Promo/AA', imageUrl: artImage(card, id) }))].sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true })) : []
+  const versions = card && arts.length ? [{ id: '', rarity: card.rarity ?? '', imageUrl: card.imageUrl }, ...arts] : []
   const shownArt = versions.find(v => v.id === shown)
   useEffect(() => {
     const d = ref.current

@@ -45,6 +45,8 @@ export const hasRarity = (c: Card, r: string) => r === 'AA' ? !!c.arts?.length :
 export function artUrl(c: Card | undefined, art?: string, rarity?: string): string | undefined {
   if (!c) return undefined
   const a = art ? c.arts?.find(x => x.id === art) : rarity && rarity !== c.rarity ? c.arts?.find(x => rarity === 'AA' || x.rarity === rarity) : undefined
+  // an art the card list is missing (found on Bandai's image server)
+  if (!a && art && art.startsWith(`${c.id}_p`)) return `https://www.gundam-gcg.com/en/images/cards/card/${art}.webp`
   return a?.imageUrl ?? c.imageUrl
 }
 

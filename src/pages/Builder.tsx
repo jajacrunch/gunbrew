@@ -163,23 +163,31 @@ export function Builder() {
         </div>
       )}
       <div className="grid grid-cols-2 gap-2">
-        <select value={status} onChange={e => { const v = e.target.value as DeckStatus; if (v === 'built') markBuilt(); else update({ status: v }) }} aria-label="Which list this deck is in">
+        <label className="text-xs text-muted">List
+        <select className="mt-1 w-full" value={status} onChange={e => { const v = e.target.value as DeckStatus; if (v === 'built') markBuilt(); else update({ status: v }) }} aria-label="Which list this deck is in">
           <option value="built">My decks</option>
           <option value="wishlist">Want to build</option>
-        </select>
-        <select value={visibility} onChange={e => update({ visibility: e.target.value as Visibility })} aria-label="Who can see this deck">
+        </select></label>
+        <label className="text-xs text-muted">Who can see it
+        <select className="mt-1 w-full" value={visibility} onChange={e => update({ visibility: e.target.value as Visibility })} aria-label="Who can see this deck">
           {(Object.keys(VIS_LABEL) as Visibility[]).map(v => <option key={v} value={v}>{VIS_LABEL[v]}</option>)}
-        </select>
+        </select></label>
       </div>
       <ErrorNote error={auto.error} />
       <ErrorNote error={error} />
 
       <div className="flex gap-5 py-1">
         <Gauge label="Main deck" value={zoneCount(entries, 'main')} max={50} />
-        <Gauge label="Resources" value={zoneCount(entries, 'resource')} max={10} />
+        <Gauge label="Resources (optional)" value={zoneCount(entries, 'resource')} max={10} />
       </div>
       {issues.length > 0 && entries.length > 0 && (
-        <ul className="flex flex-col gap-1 text-sm text-bad">{issues.map((i, k) => <li key={k}>{i.message}</li>)}</ul>
+        <ul className="flex flex-col gap-1 text-sm">{issues.map((i, k) => {
+          // still building isn't an error: just say how many to go
+          const main = zoneCount(entries, 'main')
+          return i.code === 'MAIN_SIZE' && main < 50
+            ? <li key={k} className="text-muted">{50 - main} more card{50 - main === 1 ? '' : 's'} to reach 50</li>
+            : <li key={k} className="text-bad">{i.message}</li>
+        })}</ul>
       )}
       {msg && <p className="text-sm text-ok" role="status">{msg}</p>}
 

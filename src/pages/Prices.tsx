@@ -3,6 +3,7 @@ import { store } from '../data'
 import { useCards } from '../hooks/useCards'
 import { useLoad } from '../hooks/useLoad'
 import { useBottomSheet } from '../hooks/useBottomSheet'
+import { useFoundArts } from '../hooks/useFoundArts'
 import { useFx } from '../hooks/useFx'
 import { CardImage, ColourPip, ZoomCard } from '../components/CardImage'
 import { ErrorNote, PageTitle } from '../components/Layout'
@@ -11,7 +12,7 @@ import { searchCards } from '../lib/cardSearch'
 import { yen } from '../lib/buyList'
 import { NOTE_LEFTOVERS, NOTE_PRICES } from '../lib/priceSeed'
 import {
-  agoText, cardVersions, customId, customName, isCustom, missingArtIds, splitArt, variantsOf, withVariant, daysAgo, localDate, shopKey, STALE_DAYS, summarise, verdict, versionKey, versionOf,
+  agoText, cardVersions, customId, customName, isCustom, splitArt, variantsOf, withVariant, daysAgo, localDate, shopKey, STALE_DAYS, summarise, verdict, versionKey, versionOf,
   type PriceEntry, type PriceTarget, type Summary,
 } from '../lib/prices'
 import { COLOURS, type Card, type Colour } from '../lib/types'
@@ -460,19 +461,8 @@ function PriceSheet({ open, card, prices, targets, shops, conv, onClose, onArt, 
   const [naming, setNaming] = useState<string | null>(null)
   const [finding, setFinding] = useState(false)
   const [confirmAll, setConfirmAll] = useState(false)
-  // alt arts missing from the card list: show the ones the image server actually has
-  const [found, setFound] = useState<string[]>([])
-  useEffect(() => {
-    setFound([])
-    if (!card) return
-    let live = true
-    for (const id of missingArtIds(card)) {
-      const img = new Image()
-      img.onload = () => live && img.naturalWidth >= 200 && setFound(f => (f.includes(id) ? f : [...f, id]))
-      img.src = cardVersions(card, [id]).find(v => v.art === id)!.imageUrl
-    }
-    return () => { live = false }
-  }, [card])
+  // alt arts missing from the card list: show the ones Bandai's image server has
+  const found = useFoundArts(card)
   // if location is already allowed, fill in the shop you're standing in
   useEffect(() => {
     if (!open || open.prefill) return
