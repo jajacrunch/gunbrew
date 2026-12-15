@@ -2,6 +2,7 @@ import { Suspense, useEffect, useState } from 'react'
 import { NavLink, Outlet, Link } from 'react-router-dom'
 import { store } from '../data'
 import { PRICE_TAB_USERS } from '../config'
+import { usePullToRefresh } from '../hooks/usePullToRefresh'
 
 const TABS = [
   { to: '/decks', label: 'Decks', d: 'M4 6h12v14H4zM8 3h12v14' },
@@ -25,8 +26,14 @@ function Icon({ d }: { d: string }) {
 export function Layout() {
   const prices = usePricesTab()
   const tabs = prices ? [...TABS, PRICES_TAB] : TABS
+  const ptr = usePullToRefresh()
   return (
     <div className="mx-auto flex min-h-full max-w-5xl flex-col">
+      {ptr.pull > 0 && (
+        <div className="pointer-events-none fixed inset-x-0 z-30 flex justify-center" style={{ top: `calc(env(safe-area-inset-top) + ${ptr.pull}px)` }} aria-hidden>
+          <span className={`rounded-full px-3 py-1.5 text-xs font-semibold shadow ${ptr.ready ? 'bg-fin text-fin-ink' : 'bg-raised text-ink'}`}>{ptr.ready ? 'Release to refresh' : 'Pull to refresh'}</span>
+        </div>
+      )}
       <header className="sticky top-0 z-20 flex items-center justify-between border-b border-line bg-base px-4 pb-3" style={{ paddingTop: 'calc(0.75rem + env(safe-area-inset-top))' }}>
         <Link to="/decks" className="flex items-center gap-2 font-display text-lg font-bold tracking-wider">
           <img src="/logo-96.png" alt="" className="h-8 w-8 rounded-lg" /> Gunbrew

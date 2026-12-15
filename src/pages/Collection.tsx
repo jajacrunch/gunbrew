@@ -3,34 +3,58 @@ import { store } from '../data'
 import { useCards } from '../hooks/useCards'
 import { useLoad } from '../hooks/useLoad'
 import { CardImage } from '../components/CardImage'
+import { CardBrowser } from '../components/CardBrowser'
+import { CardSheet } from '../components/CardSheet'
 import { ErrorNote, PageTitle } from '../components/Layout'
+import { artUrl } from '../lib/deckEdit'
 import { toBuyList, yuyuteiSearchUrl, type CollectionItem } from '../lib/extras'
 import type { Card } from '../lib/types'
+
+type Tab = 'mine' | 'buy' | 'all'
+const EMPTY: CollectionItem = { owned: 0, ordered: 0 }
 
 function Stepper({ label, value, onChange }: { label: string; value: number; onChange: (n: number) => void }) {
   return (
     <div className="flex items-center gap-1">
       <span className="w-14 text-xs text-muted">{label}</span>
-      <button className="btn-ghost h-7 w-7 p-0" onClick={() => onChange(Math.max(0, value - 1))} aria-label={`${label} minus one`}>−</button>
+      <button className="btn-ghost h-8 w-8 p-0" onClick={() => onChange(Math.max(0, value - 1))} aria-label={`${label} minus one`}>−</button>
       <span className="w-6 text-center font-display tabular-nums">{value}</span>
-      <button className="btn-ghost h-7 w-7 p-0" onClick={() => onChange(value + 1)} aria-label={`${label} plus one`}>+</button>
+      <button className="btn-ghost h-8 w-8 p-0" onClick={() => onChange(value + 1)} aria-label={`${label} plus one`}>+</button>
     </div>
   )
 }
 
-function Row({ cardId, card, item, need, onSet, extra }: { cardId: string; card?: Card; item: CollectionItem; need?: number; onSet: (i: CollectionItem) => void; extra?: React.ReactNode }) {
+function Row({ cardId, card, item, need, onSet, onOpen, extra }: { cardId: string; card?: Card; item: CollectionItem; need?: number; onSet: (i: CollectionItem) => void; onOpen: () => void; extra?: React.ReactNode }) {
   return (
     <li className="flex gap-3 py-3">
-      <div className="w-16 shrink-0"><CardImage cardId={cardId} card={card} /></div>
+      <button className="w-16 shrink-0" onClick={onOpen} aria-label={`Details for ${card?.name ?? cardId}`}><CardImage cardId={cardId} card={card} /></button>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <div className="flex items-baseline justify-between gap-2">
-          <p className="truncate font-semibold">{card?.name ?? cardId}</p>
+        <button className="flex items-baseline justify-between gap-2 text-left" onClick={onOpen}>
+          <span className="truncate font-semibold">{card?.name ?? cardId}</span>
           <span className="shrink-0 text-xs text-muted">{cardId}</span>
-        </div>
+        </button>
         {need != null && <p className="text-xs text-muted">Decks need {need}</p>}
         <Stepper label="Owned" value={item.owned} onChange={owned => onSet({ ...item, owned })} />
         <Stepper label="Ordered" value={item.ordered} onChange={ordered => onSet({ ...item, ordered })} />
         {extra}
+      </div>
+    </li>
+  )
+}
+
+// a card picture with how many you own; tap for details, quick +/- under it
+function OwnTile({ card, rarity, item, onOpen, onSet }: { card: Card; rarity?: string; item: CollectionItem; onOpen: () => void; onSet: (i: CollectionItem) => void }) {
+  return (
+    <li>
+      <button className="block w-full text-left" onClick={onOpen} aria-label={`Details for ${card.name}`}>
+        <CardImage cardId={card.id} card={card} src={artUrl(card, undefined, rarity)} qty={item.owned || undefined} dim={!item.owned && !item.ordered} />
+      </button>
+      <p className="mt-1 truncate text-[11px] text-muted">{card.id}{item.ordered ? ` · ${item.ordered} on the way` : ''}</p>
+      <div className="mt-1 flex items-center justify-between rounded-md bg-panel">
+        <button className="h-9 w-10 rounded-md text-lg text-muted hover:bg-raised hover:text-ink disabled:opacity-30" disabled={!item.owned}
+          onClick={() => onSet({ ...item, owned: item.owned - 1 })} aria-label={`Own one fewer ${card.id}`}>−</button>
+        <span className={`font-display text-base font-bold tabular-nums ${item.owned ? 'text-fin' : 'text-muted'}`} aria-label={`You own ${item.owned}`}>{item.owned}</span>
+        <button className="h-9 w-10 rounded-md text-lg text-muted hover:bg-raised hover:text-ink" onClick={() => onSet({ ...item, owned: item.owned + 1 })} aria-label={`Own one more ${card.id}`}>+</button>
       </div>
     </li>
   )
@@ -41,7 +65,9 @@ export function Collection() {
   const decks = useLoad(() => store.listDecks())
   const col = useLoad(() => store.getCollection())
   const [error, setError] = useState<string | null>(null)
-  const [find, setFind] = useState('')
+  const [tab, setTab] = useState<Tab | null>(null)
+  const [open, setOpen] = useState<string | null>(null)
+  const [mineFind, setMineFind] = useState('')
 
   const set = async (cardId: string, item: CollectionItem) => {
     col.setData(c => ({ ...c, [cardId]: item }))
@@ -54,54 +80,97 @@ export function Collection() {
   const toBuy = useMemo(() => toBuyList(built, wish, c), [built, wish, c])
   const onTheWay = useMemo(() => Object.entries(c).filter(([, v]) => v.ordered > 0), [c])
   const totalToBuy = toBuy.reduce((n, r) => n + r.toBuy, 0)
-  const found = useMemo(() => {
-    const t = find.trim().toLowerCase()
-    if (!cards || t.length < 2) return []
-    return [...cards.values()].filter(x => x.id.toLowerCase().includes(t) || x.name.toLowerCase().includes(t)).slice(0, 12)
-  }, [find, cards])
+  const decksUse = useMemo(() => {
+    const m = new Map<string, number>()
+    for (const d of built) for (const e of d) if (e.zone === 'main') m.set(e.cardId, (m.get(e.cardId) ?? 0) + e.qty)
+    return m
+  }, [built])
+  const mine = useMemo(() => {
+    const t = mineFind.trim().toLowerCase()
+    return Object.entries(c).filter(([, v]) => v.owned > 0 || v.ordered > 0)
+      .map(([id, v]) => ({ id, v, card: cards?.get(id) }))
+      .filter(x => !t || x.id.toLowerCase().includes(t) || (x.card?.name ?? '').toLowerCase().includes(t))
+      .sort((a, b) => a.id.localeCompare(b.id))
+  }, [c, cards, mineFind])
 
   if (!cards || !col.data || !decks.data) return <p className="text-muted">Loading…</p>
+
+  const ownedCopies = Object.values(c).reduce((n, v) => n + v.owned, 0)
+  const ownedKinds = Object.values(c).filter(v => v.owned > 0).length
+  // pick the starting tab once, so adding your first card doesn't switch tabs on you
+  if (tab === null) { setTab(ownedKinds || onTheWay.length ? 'mine' : 'all'); return null }
+  const current: Tab = tab
+  const tabs: [Tab, string][] = [['mine', `My cards${ownedKinds ? ` (${ownedKinds})` : ''}`], ['buy', `To buy${totalToBuy ? ` (${totalToBuy})` : ''}`], ['all', 'All cards']]
 
   return (
     <>
       <PageTitle>Collection</PageTitle>
       <ErrorNote error={error ?? col.error ?? decks.error} />
 
-      <section className="mb-6">
-        <h2 className="mb-1 text-lg font-semibold">To buy <span className="font-display text-fin">{totalToBuy}</span></h2>
-        <p className="mb-3 text-sm text-muted">Cards your decks still need, cards marked missing, and single cards you added to the buy list.</p>
-        {toBuy.length === 0 ? <p className="py-6 text-sm text-muted">Nothing to buy. Tap any card and choose Add to buy list, or plan a deck in Want to build.</p> : (
-          <ul className="grid divide-y divide-line border-y border-line sm:grid-cols-2 sm:gap-x-6 sm:divide-y-0">
-            {toBuy.map(r => (
-              <Row key={r.cardId} cardId={r.cardId} card={cards.get(r.cardId)} item={c[r.cardId] ?? { owned: r.owned, ordered: r.ordered }} need={r.need}
-                onSet={i => set(r.cardId, i)}
-                extra={<div className="flex items-center justify-between"><span className="text-sm">Buy <b className="text-fin">{r.toBuy}</b></span>
-                  {(c[r.cardId]?.wanted ?? 0) > 0 && <button className="btn-ghost py-1 text-xs" onClick={() => set(r.cardId, { ...c[r.cardId], wanted: 0 })}>Remove</button>}
-                  <a className="btn-ghost py-1 text-xs" href={yuyuteiSearchUrl(r.cardId)} target="_blank" rel="noreferrer">YUYU-TEI price</a></div>} />
-            ))}
-          </ul>
-        )}
-      </section>
+      <div className="mb-4 grid grid-cols-3 gap-1 rounded-xl bg-panel p-1" role="tablist">
+        {tabs.map(([t, label]) => (
+          <button key={t} role="tab" aria-selected={current === t} onClick={() => setTab(t)}
+            className={`min-h-10 rounded-lg px-2 text-sm font-semibold ${current === t ? 'bg-raised text-ink' : 'text-muted'}`}>{label}</button>
+        ))}
+      </div>
 
-      {onTheWay.length > 0 && (
-        <section className="mb-6">
-          <h2 className="mb-3 text-lg font-semibold">On the way</h2>
-          <ul className="grid divide-y divide-line border-y border-line sm:grid-cols-2 sm:gap-x-6 sm:divide-y-0">
-            {onTheWay.map(([id, v]) => (
-              <Row key={id} cardId={id} card={cards.get(id)} item={v} onSet={i => set(id, i)}
-                extra={<button className="btn-primary self-start py-1 text-xs" onClick={() => set(id, { ...v, owned: v.owned + v.ordered, ordered: 0 })}>Mark {v.ordered} arrived</button>} />
-            ))}
-          </ul>
+      {current === 'mine' && (
+        <section>
+          {ownedKinds === 0 && onTheWay.length === 0 ? (
+            <div className="py-10 text-center">
+              <p className="text-muted">No cards marked as owned yet.</p>
+              <button className="btn-primary mt-3" onClick={() => setTab('all')}>Find cards to add</button>
+            </div>
+          ) : <>
+            <p className="mb-3 text-sm text-muted"><b className="font-display text-ink">{ownedCopies}</b> cards, {ownedKinds} different. Tap a card for details.</p>
+            <input type="search" placeholder="Filter my cards" value={mineFind} onChange={e => setMineFind(e.target.value)} className="mb-3 w-full" aria-label="Filter my cards" />
+            <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-7">
+              {mine.map(x => x.card
+                ? <OwnTile key={x.id} card={x.card} item={x.v} onOpen={() => setOpen(x.id)} onSet={i => set(x.id, i)} />
+                : <li key={x.id}><button className="block w-full" onClick={() => setOpen(x.id)}><CardImage cardId={x.id} qty={x.v.owned || undefined} /></button></li>)}
+            </ul>
+            {mine.length === 0 && <p className="py-6 text-sm text-muted">None of your cards match “{mineFind}”.</p>}
+          </>}
         </section>
       )}
 
-      <section>
-        <h2 className="mb-3 text-lg font-semibold">Add cards you own</h2>
-        <input type="search" placeholder="Search name or number" value={find} onChange={e => setFind(e.target.value)} className="mb-3 w-full" aria-label="Find a card" />
-        <ul className="grid divide-y divide-line border-y border-line sm:grid-cols-2 sm:gap-x-6 sm:divide-y-0">
-          {found.map(x => <Row key={x.id} cardId={x.id} card={x} item={c[x.id] ?? { owned: 0, ordered: 0 }} onSet={i => set(x.id, i)} />)}
-        </ul>
-      </section>
+      {current === 'buy' && <>
+        <section className="mb-6">
+          <p className="mb-3 text-sm text-muted">Cards your decks still need, cards marked missing, and single cards you added to the buy list.</p>
+          {toBuy.length === 0 ? <p className="py-6 text-sm text-muted">Nothing to buy. Tap any card and choose Add to buy list, or plan a deck in Want to build.</p> : (
+            <ul className="grid divide-y divide-line border-y border-line sm:grid-cols-2 sm:gap-x-6 sm:divide-y-0">
+              {toBuy.map(r => (
+                <Row key={r.cardId} cardId={r.cardId} card={cards.get(r.cardId)} item={c[r.cardId] ?? { owned: r.owned, ordered: r.ordered }} need={r.need}
+                  onSet={i => set(r.cardId, i)} onOpen={() => setOpen(r.cardId)}
+                  extra={<div className="flex items-center justify-between gap-2"><span className="text-sm">Buy <b className="text-fin">{r.toBuy}</b></span>
+                    <span className="flex gap-2">
+                      {(c[r.cardId]?.wanted ?? 0) > 0 && <button className="btn-ghost py-1 text-xs" onClick={() => set(r.cardId, { ...c[r.cardId], wanted: 0 })}>Remove</button>}
+                      <a className="btn-ghost py-1 text-xs" href={yuyuteiSearchUrl(r.cardId)} target="_blank" rel="noreferrer">YUYU-TEI</a>
+                    </span></div>} />
+              ))}
+            </ul>
+          )}
+        </section>
+        {onTheWay.length > 0 && (
+          <section className="mb-6">
+            <h2 className="mb-3 text-lg font-semibold">On the way</h2>
+            <ul className="grid divide-y divide-line border-y border-line sm:grid-cols-2 sm:gap-x-6 sm:divide-y-0">
+              {onTheWay.map(([id, v]) => (
+                <Row key={id} cardId={id} card={cards.get(id)} item={v} onSet={i => set(id, i)} onOpen={() => setOpen(id)}
+                  extra={<button className="btn-primary self-start py-1 text-xs" onClick={() => set(id, { ...v, owned: v.owned + v.ordered, ordered: 0 })}>Mark {v.ordered} arrived</button>} />
+              ))}
+            </ul>
+          </section>
+        )}
+      </>}
+
+      {current === 'all' && (
+        <CardBrowser cards={cards} placeholder="Search every card: name, number, trait or series" hint="Tap + under a card to add one you own. Tap the card for details."
+          tile={(card, rarity) => <OwnTile key={card.id} card={card} rarity={rarity} item={c[card.id] ?? EMPTY} onOpen={() => setOpen(card.id)} onSet={i => set(card.id, i)} />} />
+      )}
+
+      <CardSheet cardId={open} card={open ? cards.get(open) : undefined} onClose={() => setOpen(null)}
+        own={open ? { item: c[open] ?? EMPTY, set: i => set(open, i), decksUse: decksUse.get(open) ?? 0 } : undefined} />
     </>
   )
 }

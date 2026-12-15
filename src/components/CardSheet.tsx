@@ -11,9 +11,11 @@ export function effectParts(text: string): { kw: boolean; t: string }[] {
   return text.split(/(【[^】]+】|<[^>]+>)/).filter(Boolean).map(t => ({ kw: /^(【|<)/.test(t), t }))
 }
 
-interface Props { cardId: string | null; card?: Card; qtyInDeck?: number; onClose: () => void; onAdd?: () => void; onRemove?: () => void; actions?: React.ReactNode; art?: string; onPickArt?: (art: string | undefined) => void }
+// collection mode: what you own of this card, editable in the sheet
+export interface Ownership { item: CollectionItem; set: (i: CollectionItem) => void; decksUse: number }
+interface Props { cardId: string | null; card?: Card; qtyInDeck?: number; onClose: () => void; onAdd?: () => void; onRemove?: () => void; actions?: React.ReactNode; art?: string; onPickArt?: (art: string | undefined) => void; own?: Ownership }
 
-export function CardSheet({ cardId, card, qtyInDeck, onClose, onAdd, onRemove, actions, art, onPickArt }: Props) {
+export function CardSheet({ cardId, card, qtyInDeck, onClose, onAdd, onRemove, actions, art, onPickArt, own }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const panel = useBottomSheet<HTMLDivElement>(!!cardId, onClose)
   // which version is shown big: '' is the normal art
@@ -76,8 +78,9 @@ export function CardSheet({ cardId, card, qtyInDeck, onClose, onAdd, onRemove, a
               {effectParts(card.effect).map((p, i) => p.kw ? <b key={i} className="font-semibold text-fin">{p.t}</b> : <span key={i}>{p.t}</span>)}
             </p>
           ) : <p className="mt-4 text-sm text-muted">No card text.</p>}
+          {own && <OwnedPanel own={own} />}
           {actions && <div className="mt-4 flex flex-wrap gap-2">{actions}</div>}
-          <BuyListControl cardId={cardId} />
+          <BuyListControl cardId={cardId} own={own} />
           <div className="mt-4 flex flex-wrap items-center gap-2">
             {onRemove && <button className="btn-ghost w-11" onClick={onRemove} aria-label="Remove one">−</button>}
             {qtyInDeck != null && <span className="w-10 text-center font-display text-lg font-bold tabular-nums">{qtyInDeck}</span>}
@@ -92,20 +95,23 @@ export function CardSheet({ cardId, card, qtyInDeck, onClose, onAdd, onRemove, a
 }
 
 // add single copies to the buy list from any card; they drop off as you mark them owned
-function BuyListControl({ cardId }: { cardId: string }) {
-  const [item, setItem] = useState<CollectionItem | null>(null)
+function BuyListControl({ cardId, own }: { cardId: string; own?: Ownership }) {
+  const [loaded, setItem] = useState<CollectionItem | null>(null)
   const [error, setError] = useState(false)
   useEffect(() => {
+    if (own) return // the page already has it
     let live = true
     setItem(null)
     store.getCollection().then(c => { if (live) setItem(c[cardId] ?? { owned: 0, ordered: 0 }) }).catch(() => live && setError(true))
     return () => { live = false }
-  }, [cardId])
+  }, [cardId, own])
+  const item = own ? own.item : loaded
   if (!item) return error ? null : <div className="mt-4 h-11" />
   const have = item.owned + item.ordered
   const extra = Math.max(0, (item.wanted ?? 0) - have)
   const set = (n: number) => {
     const next = { ...item, wanted: n > 0 ? have + n : 0 }
+    if (own) return own.set(next)
     setItem(next)
     store.setCollection(cardId, next).catch(() => setError(true))
   }
@@ -118,5 +124,31 @@ function BuyListControl({ cardId }: { cardId: string }) {
         <button className="btn-ghost w-10 px-0" onClick={() => set(Math.min(extra + 1, 99 - have))} aria-label="One more to buy">+</button>
       </> : <button className="btn-ghost" onClick={() => set(1)}>Add to buy list</button>}
     </div>
+  )
+}
+
+function Count({ label, value, onChange }: { label: string; value: number; onChange: (n: number) => void }) {
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <span className="text-sm">{label}</span>
+      <div className="flex items-center gap-1">
+        <button className="btn-ghost h-10 w-10 px-0 text-lg" onClick={() => onChange(Math.max(0, value - 1))} disabled={value === 0} aria-label={`${label}: one fewer`}>−</button>
+        <span className="w-9 text-center font-display text-xl font-bold tabular-nums">{value}</span>
+        <button className="btn-ghost h-10 w-10 px-0 text-lg" onClick={() => onChange(Math.min(99, value + 1))} aria-label={`${label}: one more`}>+</button>
+      </div>
+    </div>
+  )
+}
+
+// how many you own and have ordered, right in the card view
+function OwnedPanel({ own: { item, set, decksUse } }: { own: Ownership }) {
+  const short = Math.max(0, decksUse - item.owned - item.ordered)
+  return (
+    <section className="mt-4 rounded-xl border border-line bg-base p-3">
+      <Count label="You own" value={item.owned} onChange={owned => set({ ...item, owned })} />
+      <div className="mt-2"><Count label="Ordered, on the way" value={item.ordered} onChange={ordered => set({ ...item, ordered })} /></div>
+      {item.ordered > 0 && <button className="btn-primary mt-3 w-full" onClick={() => set({ ...item, owned: item.owned + item.ordered, ordered: 0 })}>Mark {item.ordered} arrived</button>}
+      {decksUse > 0 && <p className="mt-3 text-sm text-muted">Your built decks use {decksUse}.{short ? <> You're <b className="text-fin">{short} short</b>.</> : ' You have enough.'}</p>}
+    </section>
   )
 }

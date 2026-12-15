@@ -94,6 +94,7 @@ export function Prices() {
       const saved = await store.savePrice(p)
       prices.setData(l => [...(l ?? []).filter(x => x.id !== saved.id), saved])
       if (open?.prefill?.leftover != null) markDone(open.prefill.leftover)
+      if (!p.id) setFind('') // ready for the next card once you close this one
       setOpen(o => (o ? { ...o, prefill: undefined } : o))
       return true
     } catch (e) { setError((e as Error).message); return false }
@@ -449,7 +450,9 @@ function PriceSheet({ open, card, prices, targets, shops, conv, onClose, onArt, 
   const [note, setNote] = useState('')
   const [editId, setEditId] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
-  const [msg, setMsg] = useState<{ text: string; undo?: PriceEntry } | null>(null)
+  const [msg, setMsg] = useState<{ text: string; undo?: PriceEntry; ok?: boolean } | null>(null)
+  // a success message fades after a few seconds
+  useEffect(() => { if (!msg?.ok) return; const t = setTimeout(() => setMsg(m => (m === msg ? null : m)), 3500); return () => clearTimeout(t) }, [msg])
   const lastShop = useRef('')
   const [autoShop, setAutoShop] = useState(false)
   // where the chosen shop is (from search, Near me or your saved shops)
@@ -532,7 +535,7 @@ function PriceSheet({ open, card, prices, targets, shops, conv, onClose, onArt, 
     const where = old ? { lat: old.lat ?? null, lng: old.lng ?? null } : at ? { lat: at.lat, lng: at.lng } : {}
     const ok = await onSave({ id: editId ?? undefined, cardId: open.cardId, art: open.art, shop: shop.trim(), priceYen: n, seenOn: date || localDate(), note, ...where })
     setSaving(false)
-    if (ok) { lastShop.current = shop.trim(); setMsg({ text: editId ? 'Updated' : `Logged ${yen(n)} at ${shop.trim()}` }); reset() }
+    if (ok) { lastShop.current = shop.trim(); setMsg({ text: editId ? 'Price updated' : `Logged ${yen(n)} at ${shop.trim()}`, ok: true }); reset() }
   }
   const remove = (p: PriceEntry) => { onDelete(p); setMsg({ text: `Deleted ${yen(p.priceYen)} at ${p.shop}`, undo: p }) }
   const removeAll = () => { for (const p of mine) onDelete(p); setConfirmAll(false); setMsg({ text: `Deleted ${mine.length} price${mine.length > 1 ? 's' : ''} for this version` }) }
@@ -631,12 +634,12 @@ function PriceSheet({ open, card, prices, targets, shops, conv, onClose, onArt, 
             </div>
           </details>
 
-          <div className="mt-3 flex gap-2">
+          <div className="sticky bottom-0 z-10 -mx-3 mt-3 flex gap-2 rounded-b-xl bg-base px-3 pb-1 pt-2">
             <button className="btn-primary flex-1 py-3 text-base" disabled={saving} onClick={save}>{saving ? 'Saving…' : editId ? 'Save changes' : n > 0 && shop.trim() ? `Log ${yen(n)} at ${shop.trim()}` : 'Log this price'}</button>
             {editId && <button className="btn-ghost" onClick={reset}>Cancel</button>}
           </div>
           {editId && <button className="btn-danger mt-2 w-full" onClick={() => { const p = prices.find(x => x.id === editId); if (p) remove(p); reset() }}>Delete this price</button>}
-          {msg && <p className="mt-2 text-sm text-muted" role="status">{msg.text}{msg.undo && <button className="ml-2 font-semibold text-fin" onClick={() => { const { id: _id, ...p } = msg.undo!; onSave(p); setMsg(null) }}>Undo</button>}</p>}
+          {msg && <p className={`mt-2 text-sm ${msg.ok ? 'rounded-lg bg-ok/15 px-3 py-2 font-semibold text-ok' : 'text-muted'}`} role="status">{msg.ok && '✓ '}{msg.text}{msg.undo && <button className="ml-2 font-semibold text-fin" onClick={() => { const { id: _id, ...p } = msg.undo!; onSave(p); setMsg(null) }}>Undo</button>}</p>}
         </section>
 
         {isCustom(open.cardId) ? (

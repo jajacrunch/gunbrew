@@ -9,6 +9,35 @@ export function useBottomSheet<T extends HTMLElement>(open: boolean, onClose: ()
 
   useFreezePage(open)
 
+  // swiping back from the screen edge closes the sheet instead of leaving the page
+  useEffect(() => {
+    if (!open) return
+    let popped = false
+    window.history.pushState({ ...window.history.state, sheet: true }, '')
+    const onPop = () => { popped = true; close.current() }
+    window.addEventListener('popstate', onPop)
+    return () => {
+      window.removeEventListener('popstate', onPop)
+      if (!popped && window.history.state?.sheet) window.history.back()
+    }
+  }, [open])
+
+  // keep the sheet above the iPhone keyboard so the main button stays reachable
+  useEffect(() => {
+    const el = panel.current, vv = window.visualViewport
+    if (!open || !el || !vv) return
+    const box = el.parentElement as HTMLElement | null
+    const fit = () => {
+      const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop)
+      el.style.maxHeight = `${Math.round(vv.height * 0.92)}px`
+      if (box) box.style.marginBottom = kb > 60 ? `${kb}px` : ''
+    }
+    fit()
+    vv.addEventListener('resize', fit)
+    vv.addEventListener('scroll', fit)
+    return () => { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); el.style.maxHeight = ''; if (box) box.style.marginBottom = '' }
+  }, [open])
+
   // swipe down to close
   useEffect(() => {
     const el = panel.current
