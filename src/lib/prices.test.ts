@@ -100,12 +100,12 @@ import { missingArtIds, customId, customName, isCustom } from './prices'
 describe('missing alt arts and unlisted cards', () => {
   const zero: Card = { ...setsuna, id: 'GD03-063', name: '0 Gundam', imageUrl: 'https://img.x/GD03-063.webp', arts: [{ id: 'GD03-063_p2', rarity: 'C+', imageUrl: 'p2' }] }
   it('looks for gaps and a couple beyond', () => {
-    expect(missingArtIds(zero)).toEqual(['GD03-063_p1', 'GD03-063_p3', 'GD03-063_p4'])
-    expect(missingArtIds({ ...zero, arts: [] })).toEqual(['GD03-063_p1', 'GD03-063_p2'])
+    expect(missingArtIds(zero)).toEqual(['GD03-063_p1', 'GD03-063_p3', 'GD03-063_p4', 'GD03-063_p5'])
+    expect(missingArtIds({ ...zero, arts: [] })).toEqual(['GD03-063_p1', 'GD03-063_p2', 'GD03-063_p3', 'GD03-063_p4'])
   })
   it('shows a found art in order with its picture', () => {
-    expect(cardVersions(zero, ['GD03-063_p1']).map(v => [v.art, v.label, v.imageUrl])).toEqual([[null, 'Normal', 'https://img.x/GD03-063.webp'], ['GD03-063_p1', 'AA (unlisted)', 'https://img.x/GD03-063_p1.webp'], ['GD03-063_p2', 'AA', 'p2']])
-    expect(versionLabel(zero, 'GD03-063_p1~No logo')).toBe('AA (unlisted) · No logo')
+    expect(cardVersions(zero, ['GD03-063_p1']).map(v => [v.art, v.label, v.imageUrl])).toEqual([[null, 'Normal', 'https://img.x/GD03-063.webp'], ['GD03-063_p1', 'Promo or AA', 'https://www.gundam-gcg.com/en/images/cards/card/GD03-063_p1.webp'], ['GD03-063_p2', 'AA', 'p2']])
+    expect(versionLabel(zero, 'GD03-063_p1~No logo')).toBe('Promo or AA · No logo')
   })
   it('keeps cards that are not in the list', () => {
     const id = customId('  Miku   EX resource ')

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Card } from '../lib/types'
 import { yuyuteiSearchUrl } from '../lib/extras'
-import { CardImage, ColourPip } from './CardImage'
+import { CardImage, ColourPip, ZoomCard } from './CardImage'
 import { store } from '../data'
 import type { CollectionItem } from '../lib/extras'
 
@@ -37,7 +37,7 @@ export function CardSheet({ cardId, card, qtyInDeck, onClose, onAdd, onRemove, a
         <div className="max-h-[88vh] overflow-y-auto rounded-t-2xl border-t border-line bg-panel p-4 pb-[calc(1rem+env(safe-area-inset-bottom)+var(--overlay-bottom,0px))] text-ink sm:rounded-2xl sm:border">
           <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-line sm:hidden" />
           <div className="flex gap-4">
-            <div className="w-36 shrink-0 sm:w-44"><CardImage key={shown} cardId={cardId} card={card} src={shownArt?.imageUrl} /></div>
+            <div className="w-36 shrink-0 sm:w-44"><ZoomCard key={shown} cardId={cardId} card={card} src={shownArt?.imageUrl} /></div>
             <div className="min-w-0 flex-1">
               <p className="text-xs text-muted">{cardId}</p>
               <h2 className="text-xl font-bold leading-tight">{card?.name ?? 'Unknown card'}</h2>

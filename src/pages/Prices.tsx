@@ -3,7 +3,7 @@ import { store } from '../data'
 import { useCards } from '../hooks/useCards'
 import { useLoad } from '../hooks/useLoad'
 import { useFx } from '../hooks/useFx'
-import { CardImage, ColourPip } from '../components/CardImage'
+import { CardImage, ColourPip, ZoomCard } from '../components/CardImage'
 import { ErrorNote, PageTitle } from '../components/Layout'
 import { formatConverted } from '../lib/currency'
 import { searchCards } from '../lib/cardSearch'
@@ -544,7 +544,7 @@ function PriceSheet({ open, card, prices, targets, shops, conv, onClose, onArt, 
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-line sm:hidden" />
         <div tabIndex={-1} autoFocus className="outline-none" />
         <div className="flex gap-3">
-          <div className="w-28 shrink-0 sm:w-36"><CardImage key={key} cardId={open.cardId} card={card} src={v?.imageUrl} /></div>
+          <div className="w-28 shrink-0 sm:w-36"><ZoomCard key={key} cardId={open.cardId} card={card} src={v?.imageUrl} /></div>
           <div className="min-w-0 flex-1">
             <p className="text-xs text-muted">{isCustom(open.cardId) ? 'Not in the card list' : open.cardId}</p>
             <h2 className="text-xl font-bold leading-tight">{card?.name ?? (isCustom(open.cardId) ? customName(open.cardId) : 'Unknown card')}</h2>
