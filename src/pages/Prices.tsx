@@ -17,7 +17,7 @@ import {
 } from '../lib/prices'
 import { COLOURS, type Card, type Colour } from '../lib/types'
 import { getSpot, locationAllowed, mapShopsNear, savedShopSpot, searchShops, yourShopsNear, type ShopSuggestion, type Spot } from '../lib/places'
-import { inStock, yytSearchUrl, type YytListing } from '../lib/yuyutei'
+import { inStock, isPromo, yytFor, yytSearchUrl, type YytListing } from '../lib/yuyutei'
 
 // keeps one broken card view from blanking the whole app
 class Safe extends Component<{ children: ReactNode; onReset?: () => void }, { err: string | null }> {
@@ -298,7 +298,7 @@ function CopyRow({ label, value }: { label: string; value: string }) {
   )
 }
 
-function YytPanel({ cardId, art, rarity, priceNow, conv }: { cardId: string; art: string | null; rarity: string; priceNow: number; conv: (n: number) => string | null }) {
+function YytPanel({ cardId, art, rarity, listed, print, priceNow, conv }: { cardId: string; art: string | null; rarity: string; listed: boolean; print: string; priceNow: number; conv: (n: number) => string | null }) {
   const [data, setData] = useState<YytData | string | null>(null)
   const [waiting, setWaiting] = useState<number | null>(null) // when the Shortcut was started
   const [setup, setSetup] = useState(false)
@@ -329,7 +329,7 @@ function YytPanel({ cardId, art, rarity, priceNow, conv }: { cardId: string; art
     window.location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(SHORTCUT)}&input=text&text=${encodeURIComponent(yytSearchUrl(cardId))}`
   }
   const d = typeof data === 'object' ? data : null
-  const ls = d ? yytFor(d.listings, art, rarity) : []
+  const ls = d ? yytFor(d.listings, { art, rarity, listed, print }) : []
   const cheapest = ls.filter(inStock).sort((a, b) => a.priceYen - b.priceYen)[0]
 
   return (
@@ -345,7 +345,7 @@ function YytPanel({ cardId, art, rarity, priceNow, conv }: { cardId: string; art
         : ls.length === 0 ? <p className="mt-1 text-sm text-muted">YUYU-TEI doesn't list this version.</p>
         : <ul className="mt-1">{ls.map((l, i) => (
             <li key={i} className="flex items-center justify-between gap-2 py-1">
-              <span className="min-w-0 text-sm"><span className="font-semibold">{l.rarity}</span>{ls.length > 1 && <span className="text-muted"> · {l.name}</span>}
+              <span className="min-w-0 text-sm"><span className="font-semibold">{l.rarity}</span>{(ls.length > 1 || isPromo(l)) && <span className="text-muted"> · {l.name}</span>}
                 <span className={`ml-1.5 text-xs ${inStock(l) ? 'text-ok' : 'text-bad'}`}>{inStock(l) ? (typeof l.stock === 'number' ? `${l.stock} left` : 'in stock') : 'sold out'}</span></span>
               <span className="shrink-0 text-right"><span className="font-display text-lg font-bold">{yen(l.priceYen)}</span>{conv(l.priceYen) && <span className="block text-[11px] text-muted">{conv(l.priceYen)}</span>}</span>
             </li>))}
@@ -382,10 +382,6 @@ function YytPanel({ cardId, art, rarity, priceNow, conv }: { cardId: string; art
 }
 
 // listings for the version on screen: normal = not parallel, AA = parallel of that rarity
-function yytFor(listings: YytListing[], art: string | null, rarity: string): YytListing[] {
-  const same = listings.filter(l => l.parallel === !!art && (!rarity || l.rarity === rarity))
-  return same.length ? same : listings.filter(l => l.parallel === !!art && !art)
-}
 
 const metres = (m: number) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`)
 
@@ -634,7 +630,7 @@ function PriceSheet({ open, card, prices, targets, shops, conv, onClose, onArt, 
 
         {isCustom(open.cardId) ? (
           <a className="btn-ghost mt-4 w-full" href={`https://yuyu-tei.jp/sell/gcg/s/search?search_word=${encodeURIComponent(customName(open.cardId))}`} target="_blank" rel="noreferrer">Search YUYU-TEI for it</a>
-        ) : <YytPanel cardId={open.cardId} art={picked} rarity={v?.rarity ?? ''} priceNow={editId ? 0 : n} conv={conv} />}
+        ) : <YytPanel cardId={open.cardId} art={picked} rarity={v?.rarity ?? ''} listed={!picked || !!card?.arts?.some(a => a.id === picked)} print={variant} priceNow={editId ? 0 : n} conv={conv} />}
 
         <section className="mt-4">
           <h3 className="mb-1 text-sm font-semibold text-muted">By shop · newest price at each</h3>

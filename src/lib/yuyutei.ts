@@ -32,3 +32,17 @@ export function parseYyt(html: string, cardId: string): YytListing[] {
 export const yytSearchUrl = (cardId: string) => `https://yuyu-tei.jp/sell/gcg/s/search?search_word=${encodeURIComponent(cardId)}`
 
 export const inStock = (l: YytListing) => l.stock === 'in' || (typeof l.stock === 'number' && l.stock > 0)
+
+// shop/event/winner promos are named like 0ガンダム(ショップバトル2025...) on YUYU-TEI
+export const isPromo = (l: YytListing) => /ショップ|プロモ|大会|イベント|優勝|入賞|参加|配布|チャンピオン|PR/.test(l.name)
+
+// the listings that match the version on screen
+export function yytFor(listings: YytListing[], v: { art: string | null; rarity: string; listed: boolean; print: string }): YytListing[] {
+  const promoView = !!v.print || (!!v.art && !v.listed)
+  if (promoView) {
+    const promos = listings.filter(isPromo)
+    return promos.length ? promos : listings
+  }
+  const pick = listings.filter(l => !isPromo(l) && l.parallel === !!v.art && (!v.rarity || l.rarity === v.rarity))
+  return pick.length ? pick : listings.filter(l => !isPromo(l) && l.parallel === !!v.art)
+}

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { parseYyt, parseYytPage, yytCardId } from './yuyutei'
+import { parseYyt, parseYytPage, yytCardId, yytFor, type YytListing } from './yuyutei'
 
 // shape of YUYU-TEI's search page: listings, then promo boxes that repeat cards without stock
 const page = `<html><body><script>var x = "GD05-017 LR 1 円"</script>
@@ -26,5 +26,20 @@ describe('YUYU-TEI', () => {
   it('only accepts card numbers', () => {
     expect(yytCardId('GD05-017')).toBe('GD05-017')
     expect(yytCardId('../x')).toBeNull()
+  })
+})
+
+describe('matching YUYU-TEI listings to a version', () => {
+  const L = (rarity: string, name: string, parallel = false): YytListing => ({ rarity, name, priceYen: 1, stock: 'in', parallel })
+  const zero = [L('C', '0ガンダム'), L('C', '0ガンダム(ショップバトル2025 vol.2)'), L('C+', '0ガンダム(パラレル)(ショップバトル優勝)', true), L('C+', '0ガンダム(パラレル)', true)]
+  it('normal shows the plain listing only', () => {
+    expect(yytFor(zero, { art: null, rarity: 'C', listed: true, print: '' }).map(l => l.name)).toEqual(['0ガンダム'])
+  })
+  it('a pack AA skips promo listings', () => {
+    expect(yytFor(zero, { art: 'GD03-063_p2', rarity: 'C+', listed: true, print: '' }).map(l => l.name)).toEqual(['0ガンダム(パラレル)'])
+  })
+  it('promo prints and unlisted versions show the promo listings', () => {
+    expect(yytFor(zero, { art: 'GD03-063_p1', rarity: '', listed: false, print: '' })).toHaveLength(2)
+    expect(yytFor(zero, { art: null, rarity: 'C', listed: true, print: 'Shop battle promo' })).toHaveLength(2)
   })
 })

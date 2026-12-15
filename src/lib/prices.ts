@@ -10,9 +10,14 @@ export interface CardVersion { art: string | null; label: string; rarity: string
 // Normal first, then each alt art as AA (numbered when two share a rarity, e.g. AA 1, AA 2)
 // alt arts the card list is missing but the image server has (found by checking gaps, e.g. _p1 when only _p2 is listed)
 export const artNumber = (art: string) => Number(art.match(/_p(\d+)$/)?.[1] ?? 0)
-// Bandai's official card site has every version, promos included
-export function artImage(_card: Card, art: string): string {
-  return `https://www.gundam-gcg.com/en/images/cards/card/${art}.webp`
+// where a version the card list is missing might be: the usual image server first, then Bandai's
+export function artImageCandidates(card: Card, art: string): string[] {
+  return [card.imageUrl.replace(/[^/]+$/, `${art}.webp`), `https://www.gundam-gcg.com/en/images/cards/card/${art}.webp`]
+}
+const foundUrls = new Map<string, string>()
+export const rememberArtImage = (art: string, url: string) => { foundUrls.set(art, url) }
+export function artImage(card: Card, art: string): string {
+  return foundUrls.get(art) ?? artImageCandidates(card, art)[0]
 }
 export function missingArtIds(card: Card, ahead = 3): string[] {
   const have = new Set((card.arts ?? []).map(a => artNumber(a.id)))

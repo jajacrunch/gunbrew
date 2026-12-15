@@ -104,7 +104,7 @@ describe('missing alt arts and unlisted cards', () => {
     expect(missingArtIds({ ...zero, arts: [] })).toEqual(['GD03-063_p1', 'GD03-063_p2', 'GD03-063_p3', 'GD03-063_p4'])
   })
   it('shows a found art in order with its picture', () => {
-    expect(cardVersions(zero, ['GD03-063_p1']).map(v => [v.art, v.label, v.imageUrl])).toEqual([[null, 'Normal', 'https://img.x/GD03-063.webp'], ['GD03-063_p1', 'Promo or AA', 'https://www.gundam-gcg.com/en/images/cards/card/GD03-063_p1.webp'], ['GD03-063_p2', 'AA', 'p2']])
+    expect(cardVersions(zero, ['GD03-063_p1']).map(v => [v.art, v.label, v.imageUrl])).toEqual([[null, 'Normal', 'https://img.x/GD03-063.webp'], ['GD03-063_p1', 'Promo or AA', 'https://img.x/GD03-063_p1.webp'], ['GD03-063_p2', 'AA', 'p2']])
     expect(versionLabel(zero, 'GD03-063_p1~No logo')).toBe('Promo or AA · No logo')
   })
   it('keeps cards that are not in the list', () => {

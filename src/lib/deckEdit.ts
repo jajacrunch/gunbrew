@@ -1,4 +1,5 @@
 import { cardMatchScore } from './cardSearch'
+import { artImage } from './prices'
 import type { Card, DeckEntry, Zone } from './types'
 
 export const zoneFor = (card: Card | undefined, cardId: string): Zone =>
@@ -46,7 +47,7 @@ export function artUrl(c: Card | undefined, art?: string, rarity?: string): stri
   if (!c) return undefined
   const a = art ? c.arts?.find(x => x.id === art) : rarity && rarity !== c.rarity ? c.arts?.find(x => rarity === 'AA' || x.rarity === rarity) : undefined
   // an art the card list is missing (found on Bandai's image server)
-  if (!a && art && art.startsWith(`${c.id}_p`)) return `https://www.gundam-gcg.com/en/images/cards/card/${art}.webp`
+  if (!a && art && art.startsWith(`${c.id}_p`)) return artImage(c, art)
   return a?.imageUrl ?? c.imageUrl
 }
 
