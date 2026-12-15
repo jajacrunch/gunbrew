@@ -7,14 +7,7 @@ export function useBottomSheet<T extends HTMLElement>(open: boolean, onClose: ()
   const close = useRef(onClose)
   close.current = onClose
 
-  // freeze the page behind (iOS ignores overflow:hidden alone)
-  useEffect(() => {
-    if (!open) return
-    const y = window.scrollY, s = document.body.style
-    const prev = { position: s.position, top: s.top, left: s.left, right: s.right, overflow: s.overflow }
-    Object.assign(s, { position: 'fixed', top: `-${y}px`, left: '0', right: '0', overflow: 'hidden' })
-    return () => { Object.assign(s, prev); window.scrollTo(0, y) }
-  }, [open])
+  useFreezePage(open)
 
   // swipe down to close
   useEffect(() => {
@@ -63,4 +56,15 @@ export function useBottomSheet<T extends HTMLElement>(open: boolean, onClose: ()
   }, [open])
 
   return panel
+}
+
+// keeps the page behind an overlay from moving (iOS ignores overflow:hidden alone)
+export function useFreezePage(on: boolean) {
+  useEffect(() => {
+    if (!on) return
+    const y = window.scrollY, s = document.body.style
+    const prev = { position: s.position, top: s.top, left: s.left, right: s.right, overflow: s.overflow }
+    Object.assign(s, { position: 'fixed', top: `-${y}px`, left: '0', right: '0', overflow: 'hidden' })
+    return () => { Object.assign(s, prev); window.scrollTo(0, y) }
+  }, [on])
 }

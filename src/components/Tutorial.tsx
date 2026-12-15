@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useFreezePage } from '../hooks/useBottomSheet'
 
 const SEEN = 'gcg:tourSeen'
 export const openTutorial = () => window.dispatchEvent(new Event('gcg:tour'))
@@ -62,6 +63,7 @@ export function Tutorial({ auto }: { auto: boolean }) {
   const [open, setOpen] = useState(() => auto && !seen())
   const [i, setI] = useState(0)
   const touch = useRef<number | null>(null)
+  useFreezePage(open)
 
   useEffect(() => {
     const show = () => { setI(0); setOpen(true) }
