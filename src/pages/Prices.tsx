@@ -2,6 +2,7 @@ import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from 
 import { store } from '../data'
 import { useCards } from '../hooks/useCards'
 import { useLoad } from '../hooks/useLoad'
+import { useBottomSheet } from '../hooks/useBottomSheet'
 import { useFx } from '../hooks/useFx'
 import { CardImage, ColourPip, ZoomCard } from '../components/CardImage'
 import { ErrorNote, PageTitle } from '../components/Layout'
@@ -441,6 +442,7 @@ function ShopFinder({ prices, spot, onSpot, onPick }: { prices: PriceEntry[]; sp
 
 function PriceSheet({ open, card, prices, targets, shops, conv, onClose, onArt, onSave, onDelete, onTarget, spot, onSpot }: SheetProps) {
   const ref = useRef<HTMLDialogElement>(null)
+  const panel = useBottomSheet<HTMLDivElement>(!!open, onClose)
   const [price, setPrice] = useState('')
   const [shop, setShop] = useState('')
   const [date, setDate] = useState(localDate())
@@ -540,7 +542,7 @@ function PriceSheet({ open, card, prices, targets, shops, conv, onClose, onArt, 
   return (
     <dialog ref={ref} onClose={onClose} onClick={e => { if (e.target === ref.current) onClose() }}
       className="m-0 mt-auto w-full max-w-none bg-transparent p-0 backdrop:bg-black/60 sm:m-auto sm:max-w-lg" aria-label={card?.name ?? open.cardId}>
-      <div className="max-h-[90vh] overflow-y-auto rounded-t-2xl border-t border-line bg-panel p-4 pb-[calc(1rem+env(safe-area-inset-bottom)+var(--overlay-bottom,0px))] text-ink sm:rounded-2xl sm:border">
+      <div ref={panel} className="max-h-[90vh] overflow-y-auto overscroll-contain rounded-t-2xl border-t border-line bg-panel p-4 pb-[calc(1rem+env(safe-area-inset-bottom)+var(--overlay-bottom,0px))] text-ink sm:rounded-2xl sm:border">
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-line sm:hidden" />
         <div tabIndex={-1} autoFocus className="outline-none" />
         <div className="flex gap-3">
@@ -559,7 +561,7 @@ function PriceSheet({ open, card, prices, targets, shops, conv, onClose, onArt, 
         </div>
 
         {versions.length > 1 && (
-          <ul className="-mx-1 mt-4 flex gap-2 overflow-x-auto px-1 pb-1" aria-label="Which version">
+          <ul data-no-swipe className="-mx-1 mt-4 flex gap-2 overflow-x-auto px-1 pb-1" aria-label="Which version">
             {versions.map(x => {
               const on = x.art === picked
               return (

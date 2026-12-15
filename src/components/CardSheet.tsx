@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useBottomSheet } from '../hooks/useBottomSheet'
 import type { Card } from '../lib/types'
 import { yuyuteiSearchUrl } from '../lib/extras'
 import { CardImage, ColourPip, ZoomCard } from './CardImage'
@@ -14,6 +15,7 @@ interface Props { cardId: string | null; card?: Card; qtyInDeck?: number; onClos
 
 export function CardSheet({ cardId, card, qtyInDeck, onClose, onAdd, onRemove, actions, art, onPickArt }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
+  const panel = useBottomSheet<HTMLDivElement>(!!cardId, onClose)
   // which version is shown big: '' is the normal art
   const [shown, setShown] = useState(art ?? '')
   useEffect(() => { setShown(art ?? '') }, [cardId, art])
@@ -34,7 +36,7 @@ export function CardSheet({ cardId, card, qtyInDeck, onClose, onAdd, onRemove, a
     <dialog ref={ref} onClose={onClose} onClick={e => { if (e.target === ref.current) onClose() }}
       className="m-0 mt-auto w-full max-w-none bg-transparent p-0 backdrop:bg-black/60 sm:m-auto sm:max-w-lg" aria-label={card?.name ?? cardId ?? 'Card'}>
       {cardId && (
-        <div className="max-h-[88vh] overflow-y-auto rounded-t-2xl border-t border-line bg-panel p-4 pb-[calc(1rem+env(safe-area-inset-bottom)+var(--overlay-bottom,0px))] text-ink sm:rounded-2xl sm:border">
+        <div ref={panel} className="max-h-[88vh] overflow-y-auto overscroll-contain rounded-t-2xl border-t border-line bg-panel p-4 pb-[calc(1rem+env(safe-area-inset-bottom)+var(--overlay-bottom,0px))] text-ink sm:rounded-2xl sm:border">
           <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-line sm:hidden" />
           <div className="flex gap-4">
             <div className="w-36 shrink-0 sm:w-44"><ZoomCard key={shown} cardId={cardId} card={card} src={shownArt?.imageUrl} /></div>
@@ -54,7 +56,7 @@ export function CardSheet({ cardId, card, qtyInDeck, onClose, onAdd, onRemove, a
           {versions.length > 0 && (
             <div className="mt-4">
               <p className="mb-1.5 text-xs text-muted">{versions.length} versions</p>
-              <ul className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" aria-label="Card versions">
+              <ul data-no-swipe className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" aria-label="Card versions">
                 {versions.map(v => (
                   <li key={v.id || 'base'} className="w-16 shrink-0">
                     <button className={`block w-full rounded-md ring-2 ${shown === v.id ? 'ring-fin' : 'ring-transparent'}`} onClick={() => setShown(v.id)} aria-label={`Show ${v.rarity || 'normal'} version`} aria-pressed={shown === v.id}>
