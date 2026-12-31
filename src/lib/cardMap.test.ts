@@ -20,6 +20,10 @@ describe('mapDeckodexCard', () => {
   })
   it.each([['RESOURCE', 'resource'], ['UNIT TOKEN', 'token'], ['UNIT・TOKEN', 'token'], ['EX BASE', 'ex'], ['EX RESOURCE', 'ex'], ['COMMAND', 'command']])(
     'type %s → %s', (t, out) => expect(mapDeckodexCard({ ...raw, type: t }).type).toBe(out))
+  it('keeps link conditions, drops "-"', () => {
+    expect(mapDeckodexCard({ ...raw, link: '[Amuro Ray]' }).link).toBe('[Amuro Ray]')
+    expect(mapDeckodexCard({ ...raw, link: '-' }).link).toBeUndefined()
+  })
   it('colour "-" → null, missing cost → null', () => {
     const c = mapDeckodexCard({ ...raw, color: '-', cost: null, lv: undefined, effect: '-', ap: undefined })
     expect([c.colour, c.cost, c.level, c.effect, c.ap]).toEqual([null, null, null, '', null])

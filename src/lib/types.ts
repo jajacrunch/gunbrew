@@ -18,6 +18,8 @@ export interface Card {
   trait?: string
   series?: string
   rarity?: string
+  // Link condition, e.g. "[Amuro Ray]" or "(G Generation) Trait"
+  link?: string
   // alternate art versions (LR+, R+ and so on); same card for deck rules
   arts?: CardArt[]
 }

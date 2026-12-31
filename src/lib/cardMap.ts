@@ -1,7 +1,7 @@
 import type { Card, CardType, Colour } from './types'
 
 interface RawPrint { cardId?: string; setCode?: string; isAltArt?: boolean; imageUrl?: string; rarity?: string }
-export interface RawCard { cardNumber: string; name: string; type: string; color: string; cost?: number | null; lv?: number | null; ap?: number | null; hp?: number | null; effect?: string; trait?: string; sourceTitle?: string; prints?: RawPrint[] }
+export interface RawCard { cardNumber: string; name: string; type: string; color: string; cost?: number | null; lv?: number | null; ap?: number | null; hp?: number | null; effect?: string; trait?: string; sourceTitle?: string; link?: string | null; prints?: RawPrint[] }
 
 function mapType(t: string): CardType {
   const s = t.toUpperCase()
@@ -30,6 +30,7 @@ export function mapDeckodexCard(r: RawCard): Card {
     trait: r.trait && r.trait !== '-' ? r.trait : '',
     series: r.sourceTitle && r.sourceTitle !== '-' ? r.sourceTitle : '',
     rarity: print?.rarity ?? '',
+    ...(r.link && r.link !== '-' ? { link: r.link } : {}),
     ...(arts.length ? { arts } : {}),
   }
 }
