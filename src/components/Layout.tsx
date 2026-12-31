@@ -1,7 +1,6 @@
 import { Suspense, useEffect, useState } from 'react'
 import { NavLink, Outlet, Link } from 'react-router-dom'
 import { store } from '../data'
-import { PRICE_TAB_USERS } from '../config'
 import { usePullToRefresh } from '../hooks/usePullToRefresh'
 
 const TABS = [
@@ -10,22 +9,13 @@ const TABS = [
   { to: '/meta', label: 'Meta', d: 'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4' },
   { to: '/log', label: 'Log', d: 'M5 4h14v16H5zM9 9h6M9 13h6M9 17h3' },
 ]
-const PRICES_TAB = { to: '/prices', label: 'Prices', d: 'M3 12l9-9h8v8l-9 9zM15.5 8.5h.01' }
-
-// the Prices tab is only for the accounts listed in config
-function usePricesTab() {
-  const [on, setOn] = useState(false)
-  useEffect(() => { store.me().then(p => setOn(store.mode === 'local' || PRICE_TAB_USERS.includes(p?.username ?? ''))).catch(() => {}) }, [])
-  return on
-}
 
 function Icon({ d }: { d: string }) {
   return <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round"><path d={d} /></svg>
 }
 
 export function Layout() {
-  const prices = usePricesTab()
-  const tabs = prices ? [...TABS, PRICES_TAB] : TABS
+  const tabs = TABS
   const ptr = usePullToRefresh()
   return (
     <div className="mx-auto flex min-h-full max-w-5xl flex-col">

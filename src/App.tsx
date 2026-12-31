@@ -2,7 +2,6 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useParams, useSearchParams } from 'react-router-dom'
 import { store, type Profile } from './data'
 import { Layout } from './components/Layout'
-import { PRICE_TAB_USERS } from './config'
 import { hideSplash } from './lib/splash'
 import { loadCards } from './hooks/useCards'
 import { Login, ChooseUsername, SetNewPassword } from './pages/Login'
@@ -12,7 +11,7 @@ import { Decks } from './pages/Decks'
 const pages = {
   builder: () => import('./pages/Builder'), collection: () => import('./pages/Collection'), meta: () => import('./pages/Meta'),
   log: () => import('./pages/Log'), friends: () => import('./pages/Friends'), shared: () => import('./pages/SharedDeck'),
-  profile: () => import('./pages/Profile'), prices: () => import('./pages/Prices'), tour: () => import('./components/Tutorial'),
+  profile: () => import('./pages/Profile'), tour: () => import('./components/Tutorial'),
 }
 const Builder = lazy(() => pages.builder().then(m => ({ default: m.Builder })))
 const Collection = lazy(() => pages.collection().then(m => ({ default: m.Collection })))
@@ -23,7 +22,6 @@ const Friends = lazy(() => pages.friends().then(m => ({ default: m.Friends })))
 const ProfilePage = lazy(() => pages.friends().then(m => ({ default: m.ProfilePage })))
 const SharedDeck = lazy(() => pages.shared().then(m => ({ default: m.SharedDeck })))
 const ProfilePageSelf = lazy(() => pages.profile().then(m => ({ default: m.ProfilePageSelf })))
-const Prices = lazy(() => pages.prices().then(m => ({ default: m.Prices })))
 const Tutorial = lazy(() => pages.tour().then(m => ({ default: m.Tutorial })))
 const preloadPages = () => { for (const load of Object.values(pages)) load().catch(() => {}) }
 
@@ -88,7 +86,6 @@ export default function App() {
             <Route path="/meta" element={<Meta />} />
             <Route path="/meta/:eventId/:rank" element={<MetaDeckPage />} />
             <Route path="/log" element={<Log />} />
-            <Route path="/prices" element={PRICE_TAB_USERS.includes(me.username) || store.mode === 'local' ? <Prices /> : <Navigate to="/decks" replace />} />
             <Route path="/friends" element={<Friends me={me} />} />
             <Route path="/profile" element={<ProfilePageSelf me={me} />} />
             <Route path="/u/:username" element={<ProfilePage />} />

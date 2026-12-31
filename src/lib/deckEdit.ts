@@ -51,7 +51,7 @@ export function artUrl(c: Card | undefined, art?: string, rarity?: string): stri
   return a?.imageUrl ?? c.imageUrl
 }
 
-// filters plus the same flexible text search as the Prices tab (best matches first)
+// filters plus flexible text search: loose numbers, any word order, best matches first
 export function filterCards(all: Card[], f: CardFilter): Card[] {
   const t = f.text.trim().toLowerCase()
   const score = new Map<Card, number>()
