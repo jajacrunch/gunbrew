@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { store } from '../data'
 import type { MetaEvent } from '../data/store'
@@ -7,11 +7,13 @@ import { useCards } from '../hooks/useCards'
 import { useLoad } from '../hooks/useLoad'
 import { validateDeck } from '../lib/rules'
 import type { Card, Deck, DeckEntry } from '../lib/types'
-import { Art, Board } from '../battle/Board'
-import { useLocalGame } from '../battle/useLocalGame'
-import type { CardDb, DeckList } from '../battle/engine'
-import type { Difficulty } from '../battle/ai'
-import type { GameState, PlayerId } from '../battle/types'
+import { Art } from '../battle/Faces'
+import { useEngineMatch } from '../battle/useEngineMatch'
+import { BoardE } from '../battle/BoardE'
+import type { EngineDeck, View } from '../battle/eng/types'
+import { engineProblems } from '../battle/eng/client'
+import type { CardDb } from '../battle/BoardE'
+import type { Difficulty } from '../battle/eng/ai'
 import { OnlineSetup } from '../battle/Online'
 
 export function toDeckList(name: string, entries: DeckEntry[]): DeckList {
@@ -40,6 +42,15 @@ function aiDeck(meta: MetaPick[], pick: string, mine: Deck): DeckList {
   return toDeckList('AI', mine.entries)
 }
 
+// engine refusal → one plain sentence
+function friendlyProblem(problems: string[], cards: Map<string, Card>): string {
+  const unknown = problems.map(p => p.match(/^([A-Z0-9]+-\d+)\S*: unknown card/)?.[1]).filter((x): x is string => !!x)
+  if (unknown.length) return `Not in battles yet: ${[...new Set(unknown)].slice(0, 2).map(n => cards.get(n)?.name ?? n).join(', ')}${unknown.length > 2 ? '…' : ''}`
+  return problems[0]
+}
+
+export interface DeckList { name: string; main: string[]; resources: string[] }
+
 const LEVELS: [Difficulty, string][] = [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']]
 
 export function Battle() {
@@ -57,7 +68,26 @@ export function Battle() {
   const [online, setOnline] = useState(!!joinCode)
 
   const built = useMemo(() => (decks ?? []).filter(d => d.status === 'built'), [decks])
-  const checked = useMemo(() => cards ? built.map(d => ({ d, issues: validateDeck(d.entries, cards) })) : [], [built, cards])
+  // the battle engine checks each deck too: it refuses cards it doesn't know yet (newest sets)
+  const [engineIssues, setEngineIssues] = useState<Map<string, string>>(new Map())
+  const [playableMeta, setPlayableMeta] = useState<Set<string> | null>(null)
+  useEffect(() => {
+    if (!cards) return
+    let off = false
+    void (async () => {
+      const out = new Map<string, string>(), ok = new Set<string>()
+      for (const d of built) { const p = await engineProblems(engineDeck(toDeckList(d.name, d.entries))); if (p.length) out.set(d.id, friendlyProblem(p, cards)) }
+      for (const d of meta) { const p = await engineProblems(engineDeck(toDeckList('AI', d.entries))); if (!p.length) ok.add(d.id) }
+      if (!off) { setEngineIssues(out); setPlayableMeta(ok) }
+    })().catch(() => { /* engine failed to load: the game screen will say so */ })
+    return () => { off = true }
+  }, [built, meta, cards])
+  const aiMeta = useMemo(() => (playableMeta ? meta.filter(d => playableMeta.has(d.id)) : meta), [meta, playableMeta])
+  const checked = useMemo(() => cards ? built.map(d => {
+    const issues = validateDeck(d.entries, cards)
+    const eng = engineIssues.get(d.id)
+    return { d, issues: issues.length ? issues : eng ? [{ code: 'ENGINE', message: eng } as unknown as (typeof issues)[0]] : [] }
+  }) : [], [built, cards, engineIssues])
   const picked = checked.find(x => x.d.id === deckId && x.issues.length === 0) ?? checked.find(x => x.issues.length === 0)
 
   useEffect(() => { try { localStorage.setItem('gcg:ai', level) } catch { /* ignore */ } }, [level])
@@ -65,12 +95,12 @@ export function Battle() {
 
   if (error) return <ErrorNote error={error} />
   if (!cards || !decks) return <p className="text-muted">Loading…</p>
-  if (game) return <LocalGame key={game.round} db={cards} {...game} level={level} onExit={() => setGame(null)} onRematch={() => setGame({ ...game, theirs: aiDeck(meta, aiPick, game.deck), round: game.round + 1 })} />
+  if (game) return <LocalGame key={game.round} db={cards} {...game} level={level} onExit={() => setGame(null)} onRematch={() => setGame({ ...game, theirs: aiDeck(aiMeta, aiPick, game.deck), round: game.round + 1 })} />
   if (online && picked) return <OnlineSetup db={cards} deck={picked.d} joinCode={joinCode} onExit={() => { setOnline(false); if (joinCode) setParams({}) }} />
 
   const startAi = () => {
     if (!picked) return
-    const theirs = aiDeck(meta, aiPick, picked.d)
+    const theirs = aiDeck(aiMeta, aiPick, picked.d)
     setGame({ mine: toDeckList('You', picked.d.entries), theirs, deck: picked.d, round: 1 })
   }
 
@@ -91,11 +121,11 @@ export function Battle() {
           </div>
           <label className="flex flex-col gap-1 text-xs text-muted">
             AI's deck
-            <select value={meta.some(d => d.id === aiPick) || aiPick === 'mirror' ? aiPick : 'random'} onChange={e => setAiPick(e.target.value)}
+            <select value={aiMeta.some(d => d.id === aiPick) || aiPick === 'mirror' ? aiPick : 'random'} onChange={e => setAiPick(e.target.value)}
               className="h-11 rounded-lg border border-white/10 bg-base px-3 text-sm text-ink">
               <option value="random">Random top-8 deck</option>
               <option value="mirror">Same as my deck</option>
-              {meta.length > 0 && <optgroup label="Top-8 decks">{meta.map(d => <option key={d.id} value={d.id}>{d.label}</option>)}</optgroup>}
+              {aiMeta.length > 0 && <optgroup label="Top-8 decks">{aiMeta.map(d => <option key={d.id} value={d.id}>{d.label}</option>)}</optgroup>}
             </select>
           </label>
           <button className="btn-primary h-12" disabled={!picked} onClick={startAi}>Play vs AI</button>
@@ -135,37 +165,85 @@ export function Battle() {
             })}
           </ul>
         </section>
+        <p className="px-1 text-[11px] leading-relaxed text-muted">
+          Battles run on <a className="underline" href="https://github.com/fpfrankma/gundam-engine-public" target="_blank" rel="noreferrer">gundam-engine</a> by F. Martin (AGPL-3.0).
+          Gunbrew's <a className="underline" href="https://github.com/jajacrunch/gunbrew" target="_blank" rel="noreferrer">source code</a> is available under the same licence.
+        </p>
       </div>
     </>
   )
 }
 
+// Gunbrew deck list → engine deck: the resource deck is always 10 (6-1-1-2), empty slots are plain Resources
+export function engineDeck(d: DeckList): EngineDeck {
+  const resources = d.resources.map(id => (/^R-\d+$/.test(id) ? id : 'R-001')).slice(0, 10)
+  while (resources.length < 10) resources.push('R-001')
+  return { main: d.main, resources }
+}
+
 function LocalGame({ db, mine, theirs, deck, level, onExit, onRematch }: { db: CardDb; mine: DeckList; theirs: DeckList; deck: Deck; level: Difficulty; onExit: () => void; onRematch: () => void }) {
-  const g = useLocalGame(db, mine, theirs, level)
-  const s = g.state
-  const leave = () => { if (s.phase === 'over' || confirm('Leave this game? It counts as a loss if you leave.')) { if (s.phase !== 'over') g.act({ type: 'concede', player: 0 }); onExit() } }
-  if (s.phase === 'setup') return <OpeningHand db={db} s={s} me={0} oppName={`AI (${level})`} onRedraw={r => g.act({ type: 'redraw', player: 0, redraw: r })} />
+  const decks = useMemo<[EngineDeck, EngineDeck]>(() => [engineDeck(mine), engineDeck(theirs)], [mine, theirs])
+  const [seed] = useState(() => Math.floor(Math.random() * 2 ** 31))
+  const names = useCallback((n: string) => db.get(n)?.name ?? n, [db])
+  const g = useEngineMatch(decks, level, seed, names)
+  const label = `AI · ${level[0].toUpperCase()}${level.slice(1)}`
+  const send = g.send
+  const concede = () => { const c = g.actions.find(a => a.act === 'Concede'); if (c) send(c) }
+  const leave = () => { if (g.view?.outcome || confirm('Leave this game? It counts as a loss if you leave.')) { if (!g.view?.outcome) concede(); onExit() } }
+  if (g.failed) return <EngineFailed message={g.failed} onExit={onExit} />
+  if (!g.view) return <Loading />
+  const v = g.view
+  if (v.ask?.why === 'GoFirst' && g.actions.some(a => a.act !== 'Concede')) return <GoFirst actions={g.actions} send={send} />
+  if (v.ask?.why === 'Redraw' && g.actions.some(a => a.act !== 'Concede')) return <OpeningHandE db={db} view={v} me={0} oppName={`AI (${level})`} actions={g.actions} send={send} />
   return (
     <>
-      <Board db={db} s={s} me={0} act={g.act} error={g.error} clearError={g.clearError} oppLabel={`AI · ${level[0].toUpperCase()}${level.slice(1)}`}
-        undo={{ label: 'Undo', enabled: g.canUndo, run: g.undo }} onLeave={leave} />
-      {s.phase === 'over' && <GameOver db={db} s={s} me={0} deck={deck} eventType="Gunbrew vs AI" oppName="AI" onDone={onExit} next={onRematch} nextLabel="Play again" />}
+      <BoardE db={db} view={v} actions={g.actions} me={0} send={send} log={g.log} error={g.error} clearError={g.clearError} oppLabel={label} thinking={g.thinking}
+        undo={{ label: 'Undo', enabled: g.canUndo, run: () => { void g.undo() } }} onLeave={leave} />
+      {v.outcome && <GameOverE db={db} view={v} me={0} log={g.log} deck={deck} eventType="Gunbrew vs AI" oppName="AI" onDone={onExit} next={onRematch} nextLabel="Play again" />}
     </>
   )
 }
 
-export function OpeningHand({ db, s, me, oppName, onRedraw }: { db: CardDb; s: GameState; me: PlayerId; oppName: string; onRedraw: (redraw: boolean) => void }) {
-  const p = s.players[me]
-  const second = s.first !== me
-  const n = p.hand.length, mid = (n - 1) / 2
+// the coin toss winner picks (6-2-5): Yes = go first
+export function GoFirst({ actions, send }: { actions: import('../battle/eng/types').Action[]; send: (a: import('../battle/eng/types').Action) => void }) {
+  const pick = (o: 'Yes' | 'No') => actions.find(a => typeof a.act === 'object' && 'Pick' in a.act && a.act.Pick === o)
+  return (
+    <div className="gb-table fixed inset-0 z-30 flex flex-col items-center justify-center gap-5 px-6 text-center text-ink">
+      <span className="gb-pop grid h-24 w-24 place-items-center rounded-full border-4 border-fin bg-[#2a2006] font-display text-3xl font-bold text-fin shadow-[0_0_40px_#f2c23055]">GO</span>
+      <div><b className="font-display text-2xl">You won the toss</b><p className="mt-1 text-sm text-muted">Going second gives you 1 EX Resource.</p></div>
+      <div className="grid w-full max-w-xs gap-2">
+        <button className="h-12 rounded-full bg-fin font-display text-base font-bold text-fin-ink" onClick={() => { const a = pick('Yes'); if (a) send(a) }}>Go first</button>
+        <button className="h-12 rounded-full bg-white/5 font-semibold" onClick={() => { const a = pick('No'); if (a) send(a) }}>Go second</button>
+      </div>
+    </div>
+  )
+}
+
+function Loading() {
+  return <div className="gb-table fixed inset-0 z-30 grid place-items-center text-sm text-[#c9d0e4]">Shuffling up…</div>
+}
+function EngineFailed({ message, onExit }: { message: string; onExit: () => void }) {
+  return (
+    <div className="gb-table fixed inset-0 z-30 flex flex-col items-center justify-center gap-3 px-6 text-center text-ink">
+      <b className="font-display text-lg">This game couldn't start</b>
+      <p className="max-w-sm whitespace-pre-line text-sm text-[#c9d0e4]">{message}</p>
+      <button className="btn-primary h-11 px-6" onClick={onExit}>Back</button>
+    </div>
+  )
+}
+
+export function OpeningHandE({ db, view, me, oppName, actions, send }: { db: CardDb; view: View; me: number; oppName: string; actions: import('../battle/eng/types').Action[]; send: (a: import('../battle/eng/types').Action) => void }) {
+  const p = view.players[me]
+  const second = view.active !== p.side
+  const hand = p.hand.own, n = hand.length, mid = (n - 1) / 2
+  const pick = (o: 'Yes' | 'No') => actions.find(a => typeof a.act === 'object' && 'Pick' in a.act && a.act.Pick === o)
   return (
     <div className="gb-table fixed inset-0 z-30 flex flex-col items-center px-5 text-ink" style={{ paddingTop: 'calc(1.5rem + env(safe-area-inset-top))', paddingBottom: 'calc(1.25rem + env(safe-area-inset-bottom))' }}>
       <span className={`rounded-full border px-3 py-1 font-display text-xs font-bold tracking-[.2em] ${second ? 'border-white/15 text-[#c9d0e4]' : 'border-fin/60 text-fin'}`}>{second ? 'YOU GO SECOND' : 'YOU GO FIRST'}</span>
       <p className="mt-2 text-center text-[13px] text-muted">{second ? `${oppName} starts. You get 1 EX Resource.` : `${oppName} gets 1 EX Resource.`}</p>
       <div className="relative my-auto flex h-56 w-full justify-center">
-        {p.hand.map((id, i) => (
-          <span key={`${id}-${i}`} className="absolute bottom-0 block w-[118px] origin-bottom"
-            style={{ transform: `translateX(${(i - mid) * 52}px) rotate(${(i - mid) * 6}deg) translateY(${Math.abs(i - mid) * 8}px)`, zIndex: i }}>
+        {hand.map(([obj, id], i) => (
+          <span key={obj} className="absolute bottom-0 block w-[118px] origin-bottom" style={{ transform: `translateX(${(i - mid) * 52}px) rotate(${(i - mid) * 6}deg) translateY(${Math.abs(i - mid) * 8}px)`, zIndex: i }}>
             <span className="gb-pop relative block aspect-[63/88] rounded-[9px] shadow-[0_14px_30px_#000c]" style={{ animationDelay: `${i * 70}ms` }}>
               <Art card={db.get(id)} cardId={id} />
               <span className="absolute -left-1.5 -top-1.5 grid h-7 w-7 place-items-center rounded-full border-2 border-white/40 bg-[#0b0f1d] font-display text-sm font-bold">{db.get(id)?.cost ?? 0}</span>
@@ -174,40 +252,35 @@ export function OpeningHand({ db, s, me, oppName, onRedraw }: { db: CardDb; s: G
         ))}
       </div>
       <div className="flex w-full max-w-sm flex-col gap-2">
-        {p.redrawDone ? (
-          <p className="text-center text-sm text-muted">Waiting for {oppName}…</p>
-        ) : (
-          <>
-            <p className="mb-1 text-center text-xs text-muted">Redraw once: your 5 go to the bottom, you draw 5 new ones.</p>
-            <div className="grid grid-cols-[1fr_2fr] gap-2">
-              <button className="h-12 rounded-full bg-white/5 font-semibold text-[#c9d0e4]" onClick={() => onRedraw(true)}>Redraw</button>
-              <button className="h-12 rounded-full bg-fin font-display text-base font-bold text-fin-ink shadow-[0_6px_20px_#f2c23055]" onClick={() => onRedraw(false)}>Keep hand</button>
-            </div>
-          </>
-        )}
+        <p className="mb-1 text-center text-xs text-muted">Redraw once: your 5 go to the bottom, you draw 5 new ones.</p>
+        <div className="grid grid-cols-[1fr_2fr] gap-2">
+          <button className="h-12 rounded-full bg-white/5 font-semibold text-[#c9d0e4]" onClick={() => { const a = pick('Yes'); if (a) send(a) }}>Redraw</button>
+          <button className="h-12 rounded-full bg-fin font-display text-base font-bold text-fin-ink shadow-[0_6px_20px_#f2c23055]" onClick={() => { const a = pick('No'); if (a) send(a) }}>Keep hand</button>
+        </div>
       </div>
     </div>
   )
 }
 
-export function GameOver({ db, s, me, deck, eventType, oppName, onDone, next, nextLabel = 'Next game' }: { db: CardDb; s: GameState; me: PlayerId; deck: Deck; eventType: string; oppName: string; onDone: () => void; next?: () => void; nextLabel?: string }) {
-  const won = s.winner === me
+export function GameOverE({ db, view, me, log, deck, eventType, oppName, onDone, next, nextLabel = 'Next game' }: { db: CardDb; view: View; me: number; log: string[]; deck: Deck; eventType: string; oppName: string; onDone: () => void; next?: () => void; nextLabel?: string }) {
+  const won = !!view.outcome?.winners.includes(me)
   const [saved, setSaved] = useState<'no' | 'yes' | 'error'>('no')
-  const opp = s.players[me === 0 ? 1 : 0]
+  const opp = view.players[1 - me]
   useEffect(() => {
-    // save the result to the Log once
-    const colours = [...new Set([...opp.trash, ...opp.units.map(u => u.cardId)].map(id => db.get(id)?.colour).filter((c): c is NonNullable<Card['colour']> => !!c))]
+    const colours = [...new Set([...opp.trash, ...opp.battle].map(c => db.get(c.number)?.colour).filter((c): c is NonNullable<Card['colour']> => !!c))]
     store.addBattle({ deckId: deck.id, deckName: deck.name, eventType, opponentColours: colours.slice(0, 2), opponentNote: oppName, result: won ? 'W' : 'L', playedOn: new Date().toISOString().slice(0, 10) })
       .then(() => setSaved('yes')).catch(() => setSaved('error'))
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const rev = [...log].reverse()
+  const reason = rev.find(l => /took \d+ battle damage|conceded|deck/.test(l)) ?? rev.find(l => / lost$/.test(l)) ?? ''
   return (
     <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-[#070a14]/95 px-6 text-center text-ink">
       <div className="relative w-full overflow-hidden py-6">
         <span className={`gb-sweep absolute inset-0 ${won ? 'bg-gradient-to-r from-transparent via-[#f2c230]/35 to-transparent' : 'bg-gradient-to-r from-transparent via-[#ef6a5a]/25 to-transparent'}`} aria-hidden />
         <h1 className={`relative font-display text-6xl font-bold tracking-[.12em] ${won ? 'text-fin drop-shadow-[0_0_24px_#f2c23088]' : 'text-[#e8ecf7]'}`}>{won ? 'VICTORY' : 'DEFEAT'}</h1>
       </div>
-      <p className="max-w-xs text-sm text-[#c9d0e4]">{s.endReason}</p>
-      <p className="text-xs text-muted">{s.turn} turns{saved === 'yes' ? ' · Saved to your Log' : saved === 'error' ? " · Couldn't save to your Log" : ''}</p>
+      <p className="max-w-xs text-sm text-[#c9d0e4]">{reason}</p>
+      <p className="text-xs text-muted">{view.turn} turns{saved === 'yes' ? ' · Saved to your Log' : saved === 'error' ? " · Couldn't save to your Log" : ''}</p>
       <div className="mt-6 grid w-full max-w-xs gap-2">
         {next && <button className="h-12 rounded-full bg-fin font-display text-base font-bold text-fin-ink" onClick={next}>{nextLabel}</button>}
         <button className={next ? 'h-12 rounded-full bg-white/5 font-semibold' : 'h-12 rounded-full bg-fin font-display text-base font-bold text-fin-ink'} onClick={onDone}>Back to Battle</button>
@@ -215,3 +288,4 @@ export function GameOver({ db, s, me, deck, eventType, oppName, onDone, next, ne
     </div>
   )
 }
+
