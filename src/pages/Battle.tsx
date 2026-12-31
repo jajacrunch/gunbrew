@@ -182,7 +182,7 @@ export function GameOver({ db, s, me, deck, eventType, oppName, onDone, next, ne
       .then(() => setSaved('yes')).catch(() => setSaved('error'))
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-[#070a14]/90 px-6 text-center text-ink backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-[#070a14]/95 px-6 text-center text-ink">
       <div className="relative w-full overflow-hidden py-6">
         <span className={`gb-sweep absolute inset-0 ${won ? 'bg-gradient-to-r from-transparent via-[#f2c230]/35 to-transparent' : 'bg-gradient-to-r from-transparent via-[#ef6a5a]/25 to-transparent'}`} aria-hidden />
         <h1 className={`relative font-display text-6xl font-bold tracking-[.12em] ${won ? 'text-fin drop-shadow-[0_0_24px_#f2c23088]' : 'text-[#e8ecf7]'}`}>{won ? 'VICTORY' : 'DEFEAT'}</h1>

@@ -1,17 +1,49 @@
 /* Battle table look and motion */
 .gb-table {
   background:
-    radial-gradient(120% 60% at 50% 0%, #2a1d4a 0%, transparent 60%),
-    radial-gradient(120% 60% at 50% 100%, #3a2c0c 0%, transparent 55%),
-    linear-gradient(#0b0f1d, #0b0f1d);
+    radial-gradient(90% 45% at 50% 22%, #3b2a6e55 0%, transparent 70%),
+    radial-gradient(90% 45% at 50% 80%, #6b4a1240 0%, transparent 70%),
+    radial-gradient(60% 30% at 50% 50%, #1c3a7a33 0%, transparent 70%),
+    linear-gradient(180deg, #0a0c1c 0%, #0d1226 50%, #0c0d1a 100%);
 }
-/* faint hex mat */
-.gb-mat {
+/* far stars: static dots, painted once */
+.gb-table::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .55;
   background-image:
-    linear-gradient(30deg, #ffffff06 12%, transparent 12.5%, transparent 87%, #ffffff06 87.5%),
-    linear-gradient(150deg, #ffffff06 12%, transparent 12.5%, transparent 87%, #ffffff06 87.5%),
-    linear-gradient(90deg, #ffffff04 2%, transparent 2.5%, transparent 97%, #ffffff04 97.5%);
-  background-size: 28px 48px;
+    radial-gradient(1px 1px at 12% 18%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 78% 9%, #cfd8ff 50%, transparent 51%),
+    radial-gradient(1.4px 1.4px at 44% 31%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 91% 37%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 6% 58%, #cfd8ff 50%, transparent 51%),
+    radial-gradient(1.4px 1.4px at 63% 66%, #ffe9b0 50%, transparent 51%),
+    radial-gradient(1px 1px at 27% 79%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 86% 88%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 35% 6%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 55% 47%, #cfd8ff 50%, transparent 51%);
+}
+.gb-mat { position: relative }
+/* each side is its own play zone: tinted, with a fine tactical grid that fades out */
+.gb-zone { position: relative; isolation: isolate }
+.gb-zone::before {
+  content: ''; position: absolute; inset: 0 6px; z-index: -1; border-radius: 18px; pointer-events: none;
+  background:
+    linear-gradient(#ffffff08 1px, transparent 1px) 0 0 / 100% 22px,
+    linear-gradient(90deg, #ffffff08 1px, transparent 1px) 0 0 / 22px 100%;
+  -webkit-mask-image: radial-gradient(80% 90% at 50% 50%, #000 30%, transparent 85%);
+  mask-image: radial-gradient(80% 90% at 50% 50%, #000 30%, transparent 85%);
+}
+.gb-zone::after {
+  content: ''; position: absolute; inset: 0 6px; z-index: -1; border-radius: 18px; pointer-events: none;
+  border: 1px solid var(--zone-line);
+  background: linear-gradient(var(--zone-dir), var(--zone-tint), transparent 75%);
+}
+.gb-zone-opp { --zone-tint: #6a4fd022; --zone-line: #8f7bff22; --zone-dir: 180deg }
+.gb-zone-me { --zone-tint: #f2c23018; --zone-line: #f2c23026; --zone-dir: 0deg }
+/* the frontline between both sides */
+.gb-front {
+  position: absolute; inset-inline: 8%; top: 50%; height: 2px; transform: translateY(-50%);
+  background: linear-gradient(90deg, transparent, #8f7bff66 30%, #ffffffaa 50%, #f2c23066 70%, transparent);
+  box-shadow: 0 0 12px #8f7bff55, 0 0 22px #f2c23033;
 }
 .gb-back {
   background:
@@ -37,8 +69,15 @@
 .gb-pop { animation: gb-pop .38s cubic-bezier(.2, .9, .3, 1.2) both }
 .gb-lunge { animation: gb-lunge .5s ease-out }
 .gb-shake { animation: gb-shake .35s ease-out }
-.gb-ready { animation: gb-glow 1.6s ease-in-out infinite }
-.gb-target { animation: gb-target 1s ease-in-out infinite }
+@keyframes gb-pulse { 0%, 100% { opacity: .35 } 50% { opacity: 1 } }
+.gb-ready { box-shadow: 0 0 0 2px #f2c230 }
+.gb-target { box-shadow: 0 0 0 2.5px #ef6a5a }
+.gb-ready::after, .gb-target::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 2;
+  animation: gb-pulse 1.4s ease-in-out infinite; will-change: opacity;
+}
+.gb-ready::after { box-shadow: 0 0 16px 2px #f2c230aa }
+.gb-target::after { box-shadow: 0 0 18px 3px #ef6a5abb; animation-duration: 1s }
 .gb-sweep { animation: gb-sweep 1.3s cubic-bezier(.3, .7, .3, 1) both }
 .gb-flip { animation: gb-flip .4s ease-out both }
 .gb-rise { animation: gb-rise .22s ease-out both }
@@ -46,9 +85,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .gb-pop, .gb-lunge, .gb-shake, .gb-sweep, .gb-flip, .gb-rise, .gb-tick { animation-duration: .01ms !important }
-  .gb-ready, .gb-target { animation: none }
-  .gb-ready { box-shadow: 0 0 0 2px #f2c230 }
-  .gb-target { box-shadow: 0 0 0 3px #ef6a5a }
+  .gb-ready::after, .gb-target::after { animation: none; opacity: .6 }
 }
 
 /* effects layer */
@@ -64,6 +101,7 @@
 .gb-beam-line { animation: gb-beam .22s ease-out both, gb-beam-fade .7s ease-out both }
 .gb-impact { animation: gb-impact .55s ease-out .18s both }
 .gb-float { animation: gb-float 1s ease-out both }
+.gb-spark, .gb-shard, .gb-flash, .gb-impact, .gb-float { will-change: transform, opacity }
 .gb-spark { animation: gb-spark .7s cubic-bezier(.15, .7, .3, 1) both }
 .gb-flash { animation: gb-flash .45s ease-out both }
 .gb-shard { animation: gb-shard .8s cubic-bezier(.2, .6, .3, 1) both }

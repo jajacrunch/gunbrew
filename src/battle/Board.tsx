@@ -121,7 +121,7 @@ function Defences({ db, p, target, onTarget, shake, side }: { db: CardDb; p: Gam
       </span>
     </>
   )
-  const cls = `flex items-center gap-1 rounded-xl px-1.5 py-1 ${target ? 'gb-target bg-bad/10' : ''}`
+  const cls = `relative flex items-center gap-1 rounded-xl px-1.5 py-1 ${target ? 'gb-target bg-bad/10' : ''}`
   return onTarget && target
     ? <button type="button" onClick={onTarget} className={cls} aria-label="Attack the player" data-fx={`def-${side}`}>{inner}</button>
     : <div className={cls} data-fx={`def-${side}`}>{inner}</div>
@@ -145,7 +145,7 @@ function Sheet({ open, onClose, children, label }: { open: boolean; onClose: () 
   const panel = useBottomSheet<HTMLDivElement>(open, onClose)
   if (!open) return null
   return (
-    <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/70 backdrop-blur-[2px]" onClick={onClose}>
+    <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/75" onClick={onClose}>
       <div ref={panel} role="dialog" aria-label={label} onClick={e => e.stopPropagation()}
         className="gb-rise flex max-h-[92vh] w-full max-w-lg flex-col gap-3 overflow-y-auto rounded-t-[22px] border-t border-white/10 bg-[#121830] px-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-2 shadow-2xl">
         <span aria-hidden className="mx-auto h-1 w-9 shrink-0 rounded-full bg-white/20" />
@@ -371,7 +371,7 @@ export function Board({ db, s, me, act, error, clearError, undo, oppLabel, oppSt
         </header>
 
         {/* opponent side */}
-        <section aria-label="Opponent" className="flex flex-col gap-1.5 pb-2 pt-1">
+        <section aria-label="Opponent" className="gb-zone gb-zone-opp mx-0 flex flex-col gap-1.5 pb-2.5 pt-1.5">
           <div className="flex items-center justify-between px-2">
             <Defences db={db} p={opp} side={other(me)} shake={hits.current.opp} target={targeting} onTarget={() => setAiming({ kind: 'player' })} />
             <Gems p={opp} />
@@ -382,7 +382,7 @@ export function Board({ db, s, me, act, error, clearError, undo, oppLabel, oppSt
         <div className="max-h-12 min-h-1 flex-1" />
         {/* center line */}
         <div className="relative flex h-9 shrink-0 items-center justify-center">
-          <span className="absolute inset-x-6 top-1/2 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent" />
+          <span className="gb-front" />
           <span className={`relative flex items-center gap-2 rounded-full border px-3.5 py-1 font-display text-[13px] font-bold tracking-wide ${myTurn && s.phase !== 'over' ? 'border-fin/60 bg-[#2a2006] text-fin' : 'border-white/15 bg-[#151a30] text-[#c9d0e4]'}`}>
             {status}
             {timer && <span className="font-normal tabular-nums text-white/70">{timer}</span>}
@@ -392,7 +392,7 @@ export function Board({ db, s, me, act, error, clearError, undo, oppLabel, oppSt
 
         <div className="max-h-12 min-h-1 flex-1" />
         {/* your side */}
-        <section aria-label="You" className="flex flex-col gap-1.5 pt-2">
+        <section aria-label="You" className="gb-zone gb-zone-me flex flex-col gap-1.5 pb-1.5 pt-2.5">
           <Row count={my.units.length}>{my.units.map(u => <Unit key={u.uid} db={db} s={s} u={u} mine state={unitState(u, true)} onTap={() => tapMine(u)} />)}</Row>
           <div className="flex items-center justify-between px-2">
             <Defences db={db} p={my} side={me} shake={hits.current.me} target={false} />
@@ -410,7 +410,7 @@ export function Board({ db, s, me, act, error, clearError, undo, oppLabel, oppSt
 
       {/* tray + hand + controls */}
       <div className="relative flex flex-col landscape:w-[300px] landscape:justify-end">
-        {tray && <div className="gb-rise absolute inset-x-2 bottom-full z-20 mb-1 rounded-2xl border border-white/10 bg-[#121830]/95 p-3 shadow-[0_-8px_30px_#000a] backdrop-blur">{tray}</div>}
+        {tray && <div className="gb-rise absolute inset-x-2 bottom-full z-20 mb-1 rounded-2xl border border-white/10 bg-[#121830] p-3 shadow-[0_-8px_30px_#000a]">{tray}</div>}
 
         <section aria-label={`Your hand, ${my.hand.length} cards`} className="relative h-[126px] overflow-x-auto px-3 pt-3 landscape:h-[112px]">
           <div className="mx-auto flex w-max items-end pb-1">
@@ -619,7 +619,7 @@ function Prompt({ db, s, me, act, onCard, hidden }: { db: CardDb; s: GameState; 
   if (!p || !('player' in p) || p.player !== me || hidden) return null
   const name = (id: string) => db.get(id)?.name ?? id
   const wrap = (children: ReactNode, tone: string, label: string) => (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 p-5 backdrop-blur-[2px]">
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 p-5">
       <section role="alertdialog" aria-label={label} className={`gb-rise flex w-full max-w-sm flex-col gap-4 rounded-3xl border bg-[#121830] p-5 shadow-2xl ${tone}`}>{children}</section>
     </div>
   )
