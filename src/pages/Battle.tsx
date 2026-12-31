@@ -271,16 +271,48 @@ export function GameOverE({ db, view, me, log, deck, eventType, oppName, onDone,
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const rev = [...log].reverse()
   const reason = rev.find(l => /took \d+ battle damage|conceded|deck/.test(l)) ?? rev.find(l => / lost$/.test(l)) ?? ''
+  const word = won ? 'VICTORY' : 'DEFEAT'
+  const done = 0.3 + word.length * 0.09 // when the last letter lands
+  // drain the board behind a defeat
+  useEffect(() => {
+    if (won) return
+    const t = document.querySelector('.gb-table')
+    t?.classList.add('gb-drain')
+    return () => t?.classList.remove('gb-drain')
+  }, [won])
+  const shards = useMemo(() => Array.from({ length: 18 }, (_, i) => {
+    const g = (i / 18) * Math.PI * 2 + (i % 3) * 0.2, d = 140 + (i % 5) * 45
+    return { dx: Math.cos(g) * d, dy: Math.sin(g) * d, rot: (i % 2 ? 1 : -1) * (180 + i * 37), w: 6 + (i % 3) * 5 }
+  }), [])
+  const accent = won ? '#f2c230' : '#d8392f'
   return (
-    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-[#070a14]/95 px-6 text-center text-ink" style={{ paddingBottom: 'calc(1rem + max(env(safe-area-inset-bottom), var(--overlay-bottom, 0px)))' }}>
-      <div className="relative w-full overflow-hidden py-6">
-        <span className="gb-hazard absolute inset-x-0 top-0 h-2 opacity-70" style={{ ['--hz' as string]: won ? '#f2c230' : '#d8392f' }} aria-hidden />
-        <span className="gb-hazard absolute inset-x-0 bottom-0 h-2 opacity-70" style={{ ['--hz' as string]: won ? '#f2c230' : '#d8392f' }} aria-hidden />
-        <h1 className={`gb-pop relative font-display text-6xl font-bold tracking-[.12em] ${won ? 'text-fin' : 'text-[#e8ecf7]'}`}>{won ? 'VICTORY' : 'DEFEAT'}</h1>
+    <div className="gb-fin-bg fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 overflow-hidden bg-[#0d1117]/92 px-6 text-center text-ink" style={{ paddingBottom: 'calc(1rem + max(env(safe-area-inset-bottom), var(--overlay-bottom, 0px)))' }}>
+      {won ? (<>
+        <span className="gb-fin-flash pointer-events-none absolute inset-0 bg-white" aria-hidden />
+        <span className="gb-fin-ring pointer-events-none absolute left-1/2 top-[40%] block h-[90vmin] w-[90vmin] rounded-full border-[3px]" style={{ borderColor: accent, boxShadow: `0 0 40px ${accent}55` }} aria-hidden />
+        {shards.map((sh, i) => (
+          <span key={i} className="gb-fin-shard pointer-events-none absolute left-1/2 top-[40%] block" aria-hidden
+            style={{ width: sh.w, height: sh.w * 2.4, background: i % 3 ? 'linear-gradient(135deg,#e8ebef,#6b7480)' : accent, clipPath: 'polygon(50% 0,100% 100%,0 75%)', ['--dx' as string]: `${sh.dx}px`, ['--dy' as string]: `${sh.dy}px`, ['--rot' as string]: `${sh.rot}deg` }} />
+        ))}
+      </>) : <span className="gb-static pointer-events-none absolute inset-0" aria-hidden />}
+
+      <div className="relative w-full py-7">
+        <span className="gb-hazard gb-rise-late absolute inset-x-0 top-0 h-2" style={{ ['--hz' as string]: accent, ['--at' as string]: '0.15s' }} aria-hidden />
+        <span className="gb-hazard gb-rise-late absolute inset-x-0 bottom-0 h-2" style={{ ['--hz' as string]: accent, ['--at' as string]: '0.15s' }} aria-hidden />
+        <h1 aria-label={word} className={`relative overflow-hidden font-display text-[56px] font-bold leading-none tracking-[.1em] ${won ? '' : 'gb-glitch text-[#e8ebef]'}`}>
+          {won
+            ? word.split('').map((ch, i) => (
+              <span key={i} className="gb-hitshake inline-block" style={{ ['--n' as string]: i }}>
+                <span className="gb-stamp-gild" style={{ ['--d' as string]: `${0.3 + i * 0.09}s`, ['--at' as string]: `${done + 0.45}s` }}>{ch}</span>
+              </span>
+            ))
+            : <span className="gb-flicker inline-block" style={{ color: '#ff5a4d', textShadow: '3px 0 #2f63e0, -3px 0 #d8392f' }}>{word}</span>}
+          {won && <span className="gb-slash pointer-events-none absolute inset-y-0 left-0 block w-1/3" style={{ ['--at' as string]: `${done}s`, background: 'linear-gradient(90deg, transparent, #fff 45%, #f2c230 55%, transparent)' }} aria-hidden />}
+        </h1>
       </div>
-      <p className="max-w-xs text-sm text-[#c9d0e4]">{reason}</p>
-      <p className="text-xs text-muted">{view.turn} turns{saved === 'yes' ? ' · Saved to your Log' : saved === 'error' ? " · Couldn't save to your Log" : ''}</p>
-      <div className="mt-6 grid w-full max-w-xs gap-2">
+      <p className="gb-rise-late max-w-xs text-sm text-[#c9d0e4]" style={{ ['--at' as string]: `${done + 0.7}s` }}>{reason}</p>
+      <p className="gb-rise-late text-xs text-muted" style={{ ['--at' as string]: `${done + 0.8}s` }}>{view.turn} turns{saved === 'yes' ? ' · Saved to your Log' : saved === 'error' ? " · Couldn't save to your Log" : ''}</p>
+      <div className="gb-rise-late mt-6 grid w-full max-w-xs gap-2" style={{ ['--at' as string]: `${done + 0.95}s` }}>
         {next && <button className="gb-plate h-12 bg-fin font-display text-base font-bold text-fin-ink" onClick={next}>{nextLabel}</button>}
         <button className={next ? 'gb-plate h-12 bg-white/5 font-semibold' : 'gb-plate h-12 bg-fin font-display text-base font-bold text-fin-ink'} onClick={onDone}>Back to Battle</button>
       </div>
