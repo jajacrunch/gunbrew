@@ -21,26 +21,46 @@ export function toDeckList(name: string, entries: DeckEntry[]): DeckList {
   return { name, main: expand('main'), resources: expand('resource') }
 }
 
-// a legal top-8 deck from the meta for the AI, or a copy of yours if there are none
-type MetaPick = { id: string; label: string; entries: Deck['entries'] }
+// a legal top-8 deck from the meta for the AI
+type MetaPick = { id: string; label: string; rank: number; colours: string[]; entries: Deck['entries'] }
 
 // legal top-8 decks from Meta, newest event first
 function legalMeta(events: MetaEvent[], cards: Map<string, Card>): MetaPick[] {
-  const cap = (c: string) => c[0].toUpperCase() + c.slice(1)
   return events.flatMap(e => e.decks
     .filter(d => validateDeck(d.entries, cards).length === 0)
     .sort((x, y) => x.rank - y.rank)
-    .map(d => ({ id: d.id, label: `${d.colours.map(cap).join(' ') || 'Deck'} · #${d.rank} ${d.player}${e.eventDate ? ` · ${e.eventDate}` : ''}`, entries: d.entries })))
+    .map(d => ({ id: d.id, rank: d.rank, colours: [...d.colours].sort(), entries: d.entries,
+      label: `#${d.rank} ${d.player}${e.eventDate ? ` · ${e.eventDate}` : ''}` })))
 }
 
-// 'random' = any legal meta deck, 'mirror' = your own deck, otherwise a meta deck id
-function aiDeck(meta: MetaPick[], pick: string, mine: Deck): DeckList {
-  if (pick !== 'mirror') {
-    const chosen = meta.find(d => d.id === pick) ?? (meta.length ? meta[Math.floor(Math.random() * meta.length)] : null)
-    if (chosen) return toDeckList(chosen.label, chosen.entries)
+// one choice per kind of deck: colour pair, named after its key card, using the best-placing list of that kind
+export type DeckType = { key: string; colours: string[]; name: string; deck: MetaPick; lists: number; why?: string }
+function deckTypes(meta: MetaPick[], why: Map<string, string>, cards: Map<string, Card>): DeckType[] {
+  const cap = (c: string) => c[0].toUpperCase() + c.slice(1)
+  const groups = new Map<string, MetaPick[]>()
+  for (const d of meta) { const k = d.colours.join('-') || 'deck'; groups.set(k, [...(groups.get(k) ?? []), d]) }
+  const out: DeckType[] = []
+  for (const [key, list] of groups) {
+    const playable = list.filter(d => !why.has(d.id)).sort((x, y) => x.rank - y.rank)
+    const deck = playable[0] ?? [...list].sort((x, y) => x.rank - y.rank)[0]
+    // key card: the highest-level unit the lists play most
+    const count = new Map<string, number>()
+    for (const d of list) for (const e of d.entries) { const c = cards.get(e.cardId); if (c?.type === 'unit' && e.zone === 'main') count.set(c.name, (count.get(c.name) ?? 0) + e.qty * (1 + (c.level ?? 0) / 4)) }
+    const keyCard = [...count].sort((x, y) => y[1] - x[1])[0]?.[0]
+    out.push({ key, colours: deck.colours, name: `${deck.colours.map(cap).join(' ')}${keyCard ? ` · ${keyCard}` : ''}`, deck, lists: list.length, why: playable.length ? undefined : why.get(deck.id) })
   }
+  // playable kinds first, then the most played
+  return out.sort((x, y) => Number(!!x.why) - Number(!!y.why) || y.lists - x.lists).slice(0, 8)
+}
+
+// 'mirror' = your own deck, otherwise a deck type key
+function aiDeck(types: DeckType[], pick: string, mine: Deck): DeckList {
+  const t = types.find(x => x.key === pick && !x.why) ?? types.find(x => !x.why)
+  if (pick !== 'mirror' && t) return toDeckList(`${t.name} (${t.deck.label})`, t.deck.entries)
   return toDeckList(`Copy of ${mine.name}`, mine.entries)
 }
+
+const DOT: Record<string, string> = { blue: '#4c7df0', green: '#3fae6a', red: '#e0503f', white: '#d9d3c2', purple: '#9a6be0' }
 
 // engine refusal → one plain sentence
 function friendlyProblem(problems: string[], cards: Map<string, Card>): string {
@@ -84,7 +104,8 @@ export function Battle() {
     })().catch(() => { /* engine failed to load: the game screen will say so */ })
     return () => { off = true }
   }, [built, meta, cards])
-  const aiMeta = useMemo(() => (playableMeta ? meta.filter(d => playableMeta.has(d.id)) : meta), [meta, playableMeta])
+  const types = useMemo(() => (cards ? deckTypes(meta, metaWhy, cards) : []), [meta, metaWhy, cards])
+  const playableTypes = types.filter(t => !t.why)
   const checked = useMemo(() => cards ? built.map(d => {
     const issues = validateDeck(d.entries, cards)
     const eng = engineIssues.get(d.id)
@@ -97,12 +118,12 @@ export function Battle() {
 
   if (error) return <ErrorNote error={error} />
   if (!cards || !decks) return <p className="text-muted">Loading…</p>
-  if (game) return <LocalGame key={game.round} db={cards} {...game} level={level} onExit={() => setGame(null)} onRematch={() => setGame({ ...game, theirs: aiDeck(aiMeta, aiPick, game.deck), round: game.round + 1 })} />
+  if (game) return <LocalGame key={game.round} db={cards} {...game} level={level} onExit={() => setGame(null)} onRematch={() => setGame({ ...game, theirs: aiDeck(types, aiPick, game.deck), round: game.round + 1 })} />
   if (online && picked) return <OnlineSetup db={cards} deck={picked.d} joinCode={joinCode} onExit={() => { setOnline(false); if (joinCode) setParams({}) }} />
 
   const startAi = () => {
     if (!picked) return
-    const theirs = aiDeck(aiMeta, aiPick, picked.d)
+    const theirs = aiDeck(types, aiPick, picked.d)
     setGame({ mine: toDeckList('You', picked.d.entries), theirs, deck: picked.d, round: 1 })
   }
 
@@ -113,7 +134,7 @@ export function Battle() {
         <section className="flex flex-col gap-3 rounded-2xl border-2 border-fin bg-panel p-4">
           <div>
             <b className="font-display text-lg">Vs AI</b>
-            <p className="text-xs text-muted">Play any time. Pick the AI's deck from tournament top-8 lists, or let it surprise you.</p>
+            <p className="text-xs text-muted">Play any time. Pick what kind of deck the AI plays. Each one is the best-placing tournament list of that kind.</p>
           </div>
           <div role="radiogroup" aria-label="AI difficulty" className="grid grid-cols-3 gap-1 rounded-lg bg-base p-1">
             {LEVELS.map(([l, label]) => (
@@ -121,26 +142,34 @@ export function Battle() {
                 className={`h-9 rounded-md text-sm ${level === l ? 'bg-raised font-semibold text-ink' : 'text-muted'}`}>{label}</button>
             ))}
           </div>
-          <label className="flex flex-col gap-1 text-xs text-muted">
-            AI's deck
-            <select value={aiMeta.some(d => d.id === aiPick) || aiPick === 'mirror' ? aiPick : 'random'} onChange={e => setAiPick(e.target.value)}
-              className="h-11 rounded-lg border border-white/10 bg-base px-3 text-sm text-ink">
-              <option value="random">Random top-8 deck</option>
-              <option value="mirror">Same as my deck</option>
-              {meta.length > 0 && <optgroup label="Top-8 decks">{meta.map(d => {
-                const why = metaWhy.get(d.id)
-                return <option key={d.id} value={d.id} disabled={!!why}>{d.label}{why ? ' (not in battles yet)' : ''}</option>
-              })}</optgroup>}
-            </select>
-          </label>
-          {playableMeta && aiMeta.length === 0 && aiPick !== 'mirror' && (
+          <div className="flex flex-col gap-1.5">
+            <span className="text-xs text-muted">AI's deck</span>
+            <div role="radiogroup" aria-label="AI's deck" className="grid grid-cols-2 gap-1.5">
+              {types.map(t => {
+                const on = (playableTypes.some(t => t.key === aiPick) || aiPick === 'mirror' ? aiPick : playableTypes[0]?.key ?? 'mirror') === t.key
+                return (
+                  <button key={t.key} role="radio" aria-checked={on} disabled={!!t.why} onClick={() => setAiPick(t.key)}
+                    className={`flex min-h-[64px] flex-col items-start justify-center gap-0.5 rounded-xl border px-2.5 py-2 text-left transition-colors disabled:opacity-40 ${on ? 'border-fin bg-fin/10' : 'border-white/10 bg-base'}`}>
+                    <span className="flex gap-1">{t.colours.map(c => <span key={c} className="h-2.5 w-2.5 rounded-full" style={{ background: DOT[c] ?? '#888' }} />)}</span>
+                    <b className="line-clamp-2 text-[13px] leading-tight">{t.name}</b>
+                    <span className="text-[10px] text-muted">{t.why ? 'Not in battles yet' : `${t.deck.label.split(' · ')[0]} · ${t.lists} list${t.lists === 1 ? '' : 's'}`}</span>
+                  </button>
+                )
+              })}
+              <button role="radio" aria-checked={(playableTypes.some(t => t.key === aiPick) || aiPick === 'mirror' ? aiPick : playableTypes[0]?.key ?? 'mirror') === 'mirror'} onClick={() => setAiPick('mirror')}
+                className={`flex min-h-[64px] flex-col items-start justify-center gap-0.5 rounded-xl border px-2.5 py-2 text-left ${(playableTypes.some(t => t.key === aiPick) || aiPick === 'mirror' ? aiPick : playableTypes[0]?.key ?? 'mirror') === 'mirror' ? 'border-fin bg-fin/10' : 'border-white/10 bg-base'}`}>
+                <b className="text-[13px] leading-tight">Copy of my deck</b>
+                <span className="text-[10px] text-muted">Mirror match</span>
+              </button>
+            </div>
+          </div>
+          {playableMeta && playableTypes.length === 0 && (
             <p className="rounded-lg bg-fin/10 px-3 py-2 text-xs text-[#e8d9a8]">
               {meta.length
-                ? `None of the ${meta.length} top-8 decks work in battles yet: they use cards the battle engine doesn't have yet (like GD07). The AI will use a copy of your deck until the engine adds them.`
-                : 'No top-8 decks are loaded, so the AI will use a copy of your deck.'}
+                ? `None of the top-8 decks work in battles yet: they use cards the battle engine doesn't have yet (like GD07). The AI plays a copy of your deck until the engine adds them.`
+                : 'No top-8 decks are loaded, so the AI plays a copy of your deck.'}
             </p>
           )}
-          {playableMeta && aiMeta.length > 0 && metaWhy.size > 0 && <p className="text-[11px] text-muted">{aiMeta.length} of {meta.length} top-8 decks can battle. The rest use cards that aren't in battles yet.</p>}
           <button className="btn-primary h-12" disabled={!picked} onClick={startAi}>Play vs AI</button>
         </section>
 
