@@ -38,13 +38,19 @@ export function aiAction(db: CardDb, s: GameState, me: PlayerId, level: Difficul
       case 'effect': return { type: 'effectDone', player: me }
       case 'choose': {
         const st = pend.step
+        if (st.kind === 'mayDiscard') {
+          // worth it when the hand is big enough to spare a card
+          if (p.hand.length < 3) return { type: 'choose', player: me, handIndexes: [] }
+          const order = p.hand.map((id, i) => ({ i, lv: db.get(id)?.level ?? 0 })).sort((a, b) => b.lv - a.lv)
+          return { type: 'choose', player: me, handIndexes: order.slice(0, st.n).map(x => x.i) }
+        }
         if (st.kind === 'discard') {
           const order = p.hand.map((id, i) => ({ i, lv: db.get(id)?.level ?? 0 })).sort((a, b) => b.lv - a.lv)
           return { type: 'choose', player: me, handIndexes: order.slice(0, st.n).map(x => x.i) }
         }
         if (st.kind !== 'target') return { type: 'choose', player: me }
         // hurt their best units, help ours
-        const good = st.action.kind === 'recover' || st.action.kind === 'setActive' || (st.action.kind === 'ap' && st.action.n > 0)
+        const good = st.action.kind === 'recover' || st.action.kind === 'setActive' || st.action.kind === 'keyword' || (st.action.kind === 'ap' && st.action.n > 0)
         const cands = targetsFor(db, s, me, st)
           .map(u => ({ u, mine: p.units.includes(u), v: value(db, u) }))
           .filter(x => (good ? x.mine : !x.mine) || st.side !== 'any')

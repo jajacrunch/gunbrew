@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useBottomSheet } from '../hooks/useBottomSheet'
 import type { Card } from '../lib/types'
 import { canAttack, canPlay, isLinked, level, MAX_UNITS, other, readyResources, targetsFor, unitKeywords, unitStats, type CardDb } from './engine'
-import { describeTarget } from './effects'
+import { describeTarget, drawAllowance } from './effects'
 import { canPairAsPilot, hasTrigger } from './cardText'
 import { attackPreview, fight } from './preview'
 import type { Action, GameState, ManualOp, PlayerId, Target, UnitInPlay } from './types'
@@ -252,7 +252,7 @@ export function Board({ db, s, me, act, error, clearError, undo, oppLabel, oppSt
   }
   const handTap = (i: number) => {
     if (discarding) return send({ type: 'discard', player: me, handIndex: i })
-    if (choosing?.step.kind === 'discard') {
+    if (choosing?.step.kind === 'discard' || choosing?.step.kind === 'mayDiscard') {
       const n = choosing.step.n
       return setPickedHand(p => p.includes(i) ? p.filter(x => x !== i) : n === 1 ? [i] : p.length < n ? [...p, i] : p)
     }
@@ -281,7 +281,7 @@ export function Board({ db, s, me, act, error, clearError, undo, oppLabel, oppSt
           <p className="mt-0.5 text-[11px] text-muted">Tap units to apply it</p>
         </div>
         <div className="flex flex-col gap-1">
-          <button className="btn-ghost h-9 px-3 text-xs" onClick={() => act({ type: 'manual', player: me, op: 'draw', amount: 1 })}>Draw 1</button>
+          {drawAllowance(myPrompt.text) > (myPrompt.drawn ?? 0) && <button className="btn-ghost h-9 px-3 text-xs" onClick={() => act({ type: 'manual', player: me, op: 'draw', amount: 1 })}>Draw 1 ({drawAllowance(myPrompt.text) - (myPrompt.drawn ?? 0)} left)</button>}
           <button className="btn-primary h-9 px-4" onClick={() => send({ type: 'effectDone', player: me })}>Done</button>
         </div>
       </div>
@@ -292,6 +292,16 @@ export function Board({ db, s, me, act, error, clearError, undo, oppLabel, oppSt
         <div className="flex items-center gap-3">
           <p className="flex-1 text-sm"><b>Discard {st.n}</b><span className="block text-xs text-muted">Tap {st.n === 1 ? 'a card' : `${st.n} cards`} in your hand</span></p>
           <button className="btn-primary h-10 px-5" disabled={pickedHand.length !== st.n} onClick={() => send({ type: 'choose', player: me, handIndexes: pickedHand })}>Discard</button>
+        </div>
+      )
+      if (st.kind === 'mayDiscard') return (
+        <div className="flex items-center gap-3">
+          <button className="gb-cast relative aspect-[63/88] w-10 shrink-0 rounded-[4px]" onClick={() => setSheet({ kind: 'card', cardId: choosing.cardId })} aria-label="See card"><Art card={db.get(choosing.cardId)} cardId={choosing.cardId} /></button>
+          <p className="min-w-0 flex-1 text-sm leading-snug"><b>Discard {st.n} to use this?</b><span className="line-clamp-2 block text-xs text-[#c9d0e4]">{choosing.text.replace(/^(?:【[^】]+】|\/)+/, '')}</span></p>
+          <div className="flex flex-col gap-1">
+            <button className="btn-ghost h-9 px-3 text-xs" onClick={() => send({ type: 'choose', player: me, handIndexes: [] })}>Skip</button>
+            <button className="btn-primary h-9 px-4" disabled={pickedHand.length !== st.n} onClick={() => send({ type: 'choose', player: me, handIndexes: pickedHand })}>Discard</button>
+          </div>
         </div>
       )
       if (st.kind !== 'target') return null
@@ -424,7 +434,7 @@ export function Board({ db, s, me, act, error, clearError, undo, oppLabel, oppSt
                   className={`relative block w-[76px] shrink-0 origin-bottom landscape:w-[58px] ${i ? '-ml-6' : ''}`}
                   style={{ transform: `rotate(${rot}deg) translateY(${Math.abs(i - mid) * 2}px)` }}>
                   <span className="gb-pop block">
-                    <span className={`relative block aspect-[63/88] rounded-[7px] ${ok ? 'gb-ready' : ''} ${discarding || choosing?.step.kind === 'discard' ? 'ring-2 ring-bad' : ''} ${pickedHand.includes(i) ? '-translate-y-3 ring-[3px] ring-fin' : ''}`}
+                    <span className={`relative block aspect-[63/88] rounded-[7px] ${ok ? 'gb-ready' : ''} ${discarding || choosing?.step.kind === 'discard' || choosing?.step.kind === 'mayDiscard' ? 'ring-2 ring-bad' : ''} ${pickedHand.includes(i) ? '-translate-y-3 ring-[3px] ring-fin' : ''}`}
                       style={{ boxShadow: ok || discarding || pickedHand.includes(i) ? undefined : `0 0 0 1.5px ${FRAME[c?.colour ?? 'white']}88, -4px 4px 10px #000a` }}>
                       <Art card={c} cardId={id} />
                       <span className={`absolute -left-1 -top-1 grid h-6 w-6 place-items-center rounded-full border-2 font-display text-[13px] font-bold ${ok ? 'border-fin bg-[#2a2006] text-fin' : 'border-white/30 bg-[#0b0f1d] text-white/80'}`}>{c?.cost ?? 0}</span>
@@ -488,7 +498,7 @@ export function Board({ db, s, me, act, error, clearError, undo, oppLabel, oppSt
                 {inAction && mine && [u.cardId, u.pilotId].some(id => id && hasTrigger(db.get(id), 'Activate･Action')) && (
                   <button className="btn-primary h-11" onClick={() => send({ type: 'activate', player: me, uid: u.uid })}>Activate ability</button>
                 )}
-                {(resolving || free) && <ManualTools open={resolving} onOp={(op, n) => send({ type: 'manual', player: me, op, uid: u.uid, amount: n })} />}
+                {resolving && <ManualTools open={resolving} onOp={(op, n) => send({ type: 'manual', player: me, op, uid: u.uid, amount: n })} />}
               </>
             )
           })()}

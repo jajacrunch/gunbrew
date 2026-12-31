@@ -1,9 +1,9 @@
 // GCG rules engine. Rule numbers refer to the Comprehensive Rules v1.10.
 import type { Card } from '../lib/types'
-import { canPairAsPilot, hasTrigger, isSimpleBurst, keywords, meetsLink, triggerText } from './cardText'
-import type { Action, Battle, Continuation, GameState, ManualOp, PlayerId, PlayerState, Target, UnitInPlay } from './types'
+import { canPairAsPilot, hasTrigger, isSimpleBurst, keywords, meetsLink, triggerLines, triggerText } from './cardText'
+import type { Action, Battle, Continuation, GameState, Pending, ManualOp, PlayerId, PlayerState, Target, UnitInPlay } from './types'
 import { IllegalMove } from './types'
-import { parseEffect, triggerBody, type Filter, type Step, type UnitAction } from './effects'
+import { drawAllowance, parseEffect, triggerBody, type Cond, type Filter, type Step, type UnitAction } from './effects'
 
 export type CardDb = Map<string, Card>
 
@@ -41,16 +41,38 @@ const says = (name: string, verb: string) => `${name} ${name === 'You' ? verb : 
 export function level(p: PlayerState): number { return p.resources + p.ex }
 export function readyResources(p: PlayerState): number { return p.resources - p.restedResources + (p.ex - p.restedEx) }
 
+export const isLinked = (db: CardDb, u: UnitInPlay) => !!u.pilotId && meetsLink(db.get(u.cardId), db.get(u.pilotId))
+
+// 【During Pair】/【During Link】 lines that simply boost the unit, e.g. "This Unit gets AP+1." or "This Unit gains <Breach 2>."
+function staticBoosts(db: CardDb, u: UnitInPlay): { ap: number; kw: string[] } {
+  const out = { ap: 0, kw: [] as string[] }
+  if (!u.pilotId) return out
+  const linked = isLinked(db, u)
+  for (const line of (db.get(u.cardId)?.effect ?? '').split('\n')) {
+    const m = line.match(/^【(During Pair|During Link)】(.*)$/)
+    if (!m || (m[1] === 'During Link' && !linked)) continue
+    const body = m[2].trim()
+    const ap = body.match(/^This Unit gets AP\+(\d+)\.$/)
+    if (ap) out.ap += Number(ap[1])
+    const kw = body.match(/^This Unit gains <([A-Za-z\- ]+?(?: \d+)?)>\.$/)
+    if (kw) out.kw.push(kw[1])
+  }
+  return out
+}
+
 export function unitStats(db: CardDb, u: UnitInPlay): { ap: number; hp: number } {
   const c = db.get(u.cardId), pl = u.pilotId ? db.get(u.pilotId) : undefined
-  return { ap: Math.max(0, (c?.ap ?? 0) + (pl?.ap ?? 0) + u.apMod), hp: (c?.hp ?? 0) + (pl?.hp ?? 0) }
+  return { ap: Math.max(0, (c?.ap ?? 0) + (pl?.ap ?? 0) + u.apMod + staticBoosts(db, u).ap), hp: (c?.hp ?? 0) + (pl?.hp ?? 0) }
 }
-export const unitKeywords = (db: CardDb, u: UnitInPlay) => keywords(db.get(u.cardId), u.pilotId ? db.get(u.pilotId) : undefined)
-export const isLinked = (db: CardDb, u: UnitInPlay) => !!u.pilotId && meetsLink(db.get(u.cardId), db.get(u.pilotId))
+export const unitKeywords = (db: CardDb, u: UnitInPlay) => {
+  const extra = [...(u.kw ?? []), ...staticBoosts(db, u).kw]
+  const gained = extra.length ? ({ effect: extra.map(k => `<${k}>`).join(' ') } as Card) : undefined
+  return keywords(db.get(u.cardId), u.pilotId ? db.get(u.pilotId) : undefined, gained)
+}
 
 // a unit can attack if active and not deployed this turn, unless it's a Link Unit (3-2-4, 3-2-6-3)
 export function canAttack(db: CardDb, s: GameState, u: UnitInPlay): boolean {
-  return !u.rested && (u.deployedTurn !== s.turn || isLinked(db, u))
+  return !u.rested && !u.noAttack && (u.deployedTurn !== s.turn || isLinked(db, u))
 }
 
 export function canPlay(db: CardDb, p: PlayerState, cardId: string): boolean {
@@ -107,7 +129,14 @@ function draw(s: GameState, pl: PlayerId) {
 
 // queue a printed trigger: run it if the text is understood, otherwise the players resolve it by hand
 function trigger(db: CardDb, s: GameState, player: PlayerId, cardId: string, name: string, next: Continuation): boolean {
-  const text = triggerText(db.get(cardId), name)
+  // 【During Link】/【During Pair】 lines only count while the unit is linked or paired
+  const u = sourceUnit(s, player, cardId)
+  const text = triggerLines(db.get(cardId), name).find(l => {
+    const tags = l.match(/^(?:【[^】]+】|\/)+/)?.[0] ?? ''
+    if (tags.includes('【During Link】') && !(u && isLinked(db, u))) return false
+    if (tags.includes('【During Pair】') && !u?.pilotId) return false
+    return true
+  })
   if (!text) return false
   startEffect(db, s, player, cardId, name, text, next)
   return true
@@ -127,6 +156,9 @@ const MAX_TOKEN_SEARCH = (db: CardDb, name: string, ap: number, hp: number) =>
 export function matches(db: CardDb, u: UnitInPlay, f: Filter): boolean {
   const c = db.get(u.cardId), st = unitStats(db, u), hpLeft = st.hp - u.damage
   if (f.rested && !u.rested) return false
+  if (f.active && u.rested) return false
+  if (f.trait && !(c?.trait ?? '').includes(f.trait)) return false
+  if (f.link && !isLinked(db, u)) return false
   if (f.damaged && u.damage === 0) return false
   if (f.maxHp != null && hpLeft > f.maxHp) return false
   if (f.hpEq != null && hpLeft !== f.hpEq) return false
@@ -139,8 +171,62 @@ export function matches(db: CardDb, u: UnitInPlay, f: Filter): boolean {
 
 export function targetsFor(db: CardDb, s: GameState, player: PlayerId, step: Extract<Step, { kind: 'target' }>): UnitInPlay[] {
   const pools = step.side === 'enemy' ? [s.players[other(player)].units] : step.side === 'friendly' ? [s.players[player].units] : [s.players[player].units, s.players[other(player)].units]
-  return pools.flat().filter(u => matches(db, u, step.filter))
+  return pools.flat().filter(u => u.uid !== step.exclude && matches(db, u, step.filter))
 }
+
+// 【Activate･Main】Rest this Base：Draw 1. → cost + body; cost null when it's one we can't pay automatically
+export type ActCost = { kind: 'restSelf' } | { kind: 'pay'; n: number } | { kind: 'destroySelf' }
+export function activations(db: CardDb, cardId: string) {
+  return (db.get(cardId)?.effect ?? '').split('\n').flatMap((line, index) => {
+    const tags = line.match(/^(?:【[^】]+】|\/)+/)?.[0] ?? ''
+    const tag = tags.includes('【Activate･Main】') ? 'Activate･Main' as const : tags.includes('【Activate･Action】') ? 'Activate･Action' as const : null
+    if (!tag) return []
+    const rest = line.slice(tags.length).trim()
+    const m = rest.match(/^([^：:]{1,40})[：:]\s*(.+)$/)
+    const costText = m?.[1].trim() ?? ''
+    const circled = '①②③④⑤⑥⑦⑧⑨'.indexOf(costText)
+    const cost: ActCost | null = !m ? null
+      : /^Rest this (Base|Unit)$/.test(costText) ? { kind: 'restSelf' }
+      : circled >= 0 ? { kind: 'pay', n: circled + 1 }
+      : costText === 'Destroy this Unit' ? { kind: 'destroySelf' } : null
+    return [{ tag, line, index, body: m ? m[2].trim() : rest, cost, once: tags.includes('【Once per Turn】'), linkOnly: tags.includes('【During Link】') }]
+  })
+}
+
+// the unit a card's ability belongs to: the attacker during its 【Attack】, else the newest unit carrying that card
+export function sourceUnit(s: GameState, player: PlayerId, cardId: string): UnitInPlay | undefined {
+  const p = s.players[player]
+  const has = (u: UnitInPlay) => u.cardId === cardId || u.pilotId === cardId
+  const atk = s.battle && p.units.find(u => u.uid === s.battle!.attacker)
+  if (atk && has(atk)) return atk
+  return [...p.units].reverse().find(has)
+}
+
+function condHolds(db: CardDb, s: GameState, player: PlayerId, cardId: string, c: Cond): boolean {
+  const me = s.players[player], them = s.players[other(player)], src = sourceUnit(s, player, cardId)
+  const b = s.battle && src && b0(s, src.uid)
+  switch (c.kind) {
+    case 'selfDamaged': return !!src && src.damage > 0
+    case 'attackingPlayer': return !!b && s.battle!.target.kind === 'player'
+    case 'attackingUnit': return !!b && s.battle!.target.kind === 'unit'
+    case 'selfApAtLeast': return !!src && unitStats(db, src).ap >= c.n
+    case 'otherRested': return [...me.units, ...(c.friendly ? [] : them.units)].filter(u => u.rested && u.uid !== src?.uid).length >= c.n
+    case 'otherTrait': return me.units.some(u => u.uid !== src?.uid && (db.get(u.cardId)?.trait ?? '').includes(c.trait))
+    case 'enemyHandAtLeast': return them.hand.length >= c.n
+    case 'friendlyBlocker': return me.units.some(u => unitKeywords(db, u).blocker)
+    case 'enemyUnitsAtLeast': return them.units.length >= c.n
+    case 'myTurn': return s.active === player
+    case 'oppTurn': return s.active !== player
+    case 'otherUnitsAtLeast': return me.units.filter(u => u.uid !== src?.uid && (!c.trait || (db.get(u.cardId)?.trait ?? '').includes(c.trait))).length >= c.n
+    case 'haveInPlay': return me.units.some(u => {
+      const id = c.what === 'pilot' ? u.pilotId : u.cardId
+      if (!id || (c.what === 'link' && !isLinked(db, u))) return false
+      return !c.trait || (db.get(id)?.trait ?? '').includes(c.trait)
+    })
+    case 'restedAtLeast': return [...me.units, ...them.units].filter(u => u.rested).length >= c.n
+  }
+}
+const b0 = (s: GameState, uid: string) => s.battle?.attacker === uid
 
 function applyToUnit(db: CardDb, s: GameState, by: PlayerId, uid: string, a: UnitAction) {
   const f = findUnit(s, uid)
@@ -154,6 +240,9 @@ function applyToUnit(db: CardDb, s: GameState, by: PlayerId, uid: string, a: Uni
     case 'damage': u.damage += a.n; log(s, by, `${name} took ${a.n} damage`); if (u.damage >= unitStats(db, u).hp) destroyUnit(db, s, f.owner, uid); break
     case 'recover': u.damage = Math.max(0, u.damage - a.n); log(s, by, `${name} recovered ${a.n} HP`); break
     case 'ap': u.apMod += a.n; log(s, by, `${name} got AP${a.n > 0 ? '+' : ''}${a.n} this turn`); break
+    case 'keyword': u.kw = [...(u.kw ?? []), a.kw]; log(s, by, `${name} gained <${a.kw}> this turn`); break
+    case 'noAttack': u.noAttack = true; log(s, by, `${name} can't attack this turn`); break
+    case 'freeze': u.frozen = true; log(s, by, `${name} won't be set active next turn`); break
   }
 }
 
@@ -204,7 +293,29 @@ function runSteps(db: CardDb, s: GameState, player: PlayerId, cardId: string, te
         log(s, player, `${p.name} deployed ${st.count} ${st.name} token${st.count === 1 ? '' : 's'}`)
         break
       }
+      case 'self': {
+        const u = sourceUnit(s, player, cardId)
+        if (u) applyToUnit(db, s, player, u.uid, st.action)
+        break
+      }
+      case 'all': {
+        const pools = st.side === 'enemy' ? [s.players[other(player)].units] : st.side === 'friendly' ? [p.units] : [p.units, s.players[other(player)].units]
+        const hit = pools.flat().filter(u => matches(db, u, st.filter)).map(u => u.uid)
+        if (!hit.length) log(s, player, 'No units were affected')
+        for (const uid of hit) applyToUnit(db, s, player, uid, st.action)
+        break
+      }
+      case 'allDraw': for (const pl of [player, other(player)]) for (let k = 0; k < st.n && (s.phase as string) !== 'over'; k++) draw(s, pl); s.reveals++; break
+      case 'mill': { const got = p.deck.splice(0, st.n); p.trash.push(...got); s.reveals++; log(s, player, `${p.name} put ${got.length} card${got.length === 1 ? '' : 's'} from the deck into the trash`); if (!p.deck.length) lose(s, player, `${p.name}'s deck ran out`); break }
+      case 'readyResources': { const n = Math.min(st.n, p.restedResources); p.restedResources -= n; log(s, player, `${p.name} set ${n} resource${n === 1 ? '' : 's'} active`); break }
+      case 'cond':
+        if (condHolds(db, s, player, cardId, st.cond)) steps.splice(i + 1, 0, ...st.steps)
+        break
+      case 'mayDiscard':
+        if (p.hand.length >= st.n) { s.pending = { kind: 'choose', player, cardId, text, step: st, rest, next, deployed }; return }
+        break
       case 'target': {
+        if (st.other) { const src = sourceUnit(s, player, cardId); if (src) st.exclude = src.uid }
         const cands = targetsFor(db, s, player, st)
         if (!cands.length) { log(s, player, 'No units could be chosen'); break }
         s.pending = { kind: 'choose', player, cardId, text, step: st, rest, next, deployed }
@@ -268,7 +379,7 @@ function startGame(s: GameState) {
 function startTurn(s: GameState) {
   const p = s.players[s.active]
   // start phase: set everything active (7-2)
-  for (const u of p.units) u.rested = false
+  for (const u of p.units) { if (u.frozen) { u.frozen = false; continue } u.rested = false }
   p.restedResources = 0
   p.restedEx = 0
   if (p.base) p.base.rested = false
@@ -288,7 +399,8 @@ function endTurn(db: CardDb, s: GameState) {
     if (r > 0 && u.damage > 0) { u.damage = Math.max(0, u.damage - r); log(s, pl, `${nm(db, u.cardId)} recovered ${r} HP`) }
   }
   if (p.hand.length > HAND_LIMIT) { s.pending = { kind: 'discard', player: pl, count: p.hand.length - HAND_LIMIT }; return }
-  for (const pp of s.players) for (const u of pp.units) u.apMod = 0
+  for (const pp of s.players) for (const u of pp.units) { u.apMod = 0; delete u.kw; delete u.noAttack }
+  delete s.usedOnce
   s.active = other(pl)
   s.turn++
   startTurn(s)
@@ -509,16 +621,37 @@ export function apply(db: CardDb, prev: GameState, a: Action): GameState {
       break
     }
     case 'activate': {
-      const u = me.units.find(x => x.uid === a.uid)
-      if (!u) fail('No such unit')
-      const card = [db.get(u.cardId), u.pilotId ? db.get(u.pilotId) : undefined].find(x => hasTrigger(x, 'Activate･Main') || hasTrigger(x, 'Activate･Action'))
-      if (!card) fail('This unit has no ability to activate')
-      const tag = hasTrigger(card, 'Activate･Main') && myTurn && free ? 'Activate･Main' : 'Activate･Action'
-      if (tag === 'Activate･Main') needMain()
-      else if (!(s.pending?.kind === 'action' && s.pending.player === a.player)) fail("You can't do that right now")
-      const next: Continuation = s.pending?.kind === 'action' ? { kind: 'block', battle: { ...s.pending.battle, blocked: true } } : { kind: 'none' }
-      s.pending = { kind: 'effect', player: a.player, cardId: card.id, trigger: tag, text: triggerText(card, tag) ?? '', next }
-      log(s, a.player, `${me.name} activated ${card.name}`)
+      const isBase = a.uid === 'base'
+      const u = isBase ? undefined : me.units.find(x => x.uid === a.uid)
+      if (!isBase && !u) fail('No such unit')
+      if (isBase && (!me.base || me.base.cardId === 'EX')) fail('Your Base has no ability')
+      const inAction = s.pending?.kind === 'action' && s.pending.player === a.player
+      const ids = isBase ? [me.base!.cardId] : [u!.cardId, u!.pilotId].filter(Boolean) as string[]
+      const opts = ids.flatMap(id => activations(db, id).map(x => ({ ...x, id })))
+        .filter(x => x.tag === 'Activate･Main' ? myTurn && free : inAction || (myTurn && free))
+        .filter(x => !x.linkOnly || (u && isLinked(db, u)))
+      if (!opts.length) fail("You can't use that ability right now")
+      const key = (o: typeof opts[0]) => `${a.uid}:${o.id}:${o.index}`
+      const o = opts.find(x => !(x.once && s.usedOnce?.includes(key(x)))) ?? fail('Already used this turn')
+      const card = db.get(o.id)!
+      const next: Continuation = inAction ? { kind: 'block', battle: { ...(s.pending as Extract<Pending, { kind: 'action' }>).battle, blocked: true } } : { kind: 'none' }
+      const steps = o.cost ? parseEffect(o.body) : null
+      if (!o.cost || !steps) {
+        s.pending = { kind: 'effect', player: a.player, cardId: card.id, trigger: o.tag, text: o.line, next }
+        log(s, a.player, `${me.name} activated ${card.name}`)
+        break
+      }
+      // pay the cost
+      const c = o.cost
+      if (c.kind === 'restSelf') {
+        if (isBase) { if (me.base!.rested) fail('Your Base is already rested'); me.base!.rested = true }
+        else { if (u!.rested) fail('This unit is already rested'); u!.rested = true }
+      } else if (c.kind === 'pay') pay(me, c.n)
+      if (o.once) s.usedOnce = [...(s.usedOnce ?? []), key(o)]
+      s.pending = null
+      log(s, a.player, `${card.name}: ${o.body}`)
+      if (c.kind === 'destroySelf' && u) destroyUnit(db, s, a.player, u.uid)
+      runSteps(db, s, a.player, card.id, o.line, steps, next, [])
       break
     }
     case 'support': {
@@ -585,20 +718,23 @@ export function apply(db: CardDb, prev: GameState, a: Action): GameState {
       const p = s.pending
       if (p?.kind !== 'choose' || p.player !== a.player) fail('Nothing to choose')
       const st = p.step
-      if (st.kind === 'discard') {
+      let rest = p.rest
+      if (st.kind === 'discard' || st.kind === 'mayDiscard') {
         const idx = [...new Set(a.handIndexes ?? [])].sort((x, y) => y - x)
-        if (idx.length !== st.n || idx.some(i => !me.hand[i])) fail(`Pick ${st.n} card${st.n === 1 ? '' : 's'} to discard`)
+        const skip = st.kind === 'mayDiscard' && idx.length === 0
+        if (!skip && (idx.length !== st.n || idx.some(i => !me.hand[i]))) fail(`Pick ${st.n} card${st.n === 1 ? '' : 's'} to discard`)
         for (const i of idx) me.trash.push(...me.hand.splice(i, 1))
-        log(s, a.player, `${me.name} discarded ${st.n}`)
+        if (!skip) log(s, a.player, `${me.name} discarded ${st.n}`)
+        if (st.kind === 'mayDiscard' && !skip) rest = [...st.then, ...rest]
       } else if (st.kind === 'target') {
         const ok = new Set(targetsFor(db, s, a.player, st).map(u => u.uid))
         const picks = [...new Set(a.uids ?? [])]
         const need = Math.min(st.min, ok.size)
         if (picks.length < need || picks.length > st.max || picks.some(u => !ok.has(u))) fail(need === st.max ? `Pick ${st.max}` : `Pick ${need === 0 ? 'up to' : `${need} to`} ${st.max}`)
-        for (const uid of picks) applyToUnit(db, s, a.player, uid, st.action)
+        for (const uid of picks) for (const act of [st.action, ...(st.more ?? [])]) applyToUnit(db, s, a.player, uid, act)
       } else fail('Nothing to choose')
       s.pending = null
-      runSteps(db, s, a.player, p.cardId, p.text, p.rest, p.next, p.deployed)
+      runSteps(db, s, a.player, p.cardId, p.text, rest, p.next, p.deployed)
       break
     }
     case 'effectDone': {
@@ -609,8 +745,14 @@ export function apply(db: CardDb, prev: GameState, a: Action): GameState {
     }
     case 'manual': {
       // allowed on your own turn or while you're resolving an effect
-      const resolving = s.pending?.kind === 'effect' && s.pending.player === a.player
-      if (!resolving && !(myTurn && free)) fail("You can't do that right now")
+      // only while resolving a card's text by hand
+      const pend = s.pending
+      if (pend?.kind !== 'effect' || pend.player !== a.player) fail('Use these while a card effect is being resolved')
+      if (a.op === 'draw') {
+        const left = drawAllowance(pend.text) - (pend.drawn ?? 0)
+        if ((a.amount ?? 1) > left) fail(left > 0 ? `This card lets you draw ${left} more` : "This card doesn't let you draw")
+        pend.drawn = (pend.drawn ?? 0) + (a.amount ?? 1)
+      }
       manual(db, s, a.player, a.op, a.uid, a.amount ?? 1)
       break
     }

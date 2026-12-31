@@ -42,6 +42,9 @@ const startsWith = (line: string, trigger: string) => {
   const tags = line.match(/^(?:【[^】]+】|\/)+/)?.[0] ?? ''
   return tags.includes(`【${trigger}】`)
 }
+export function triggerLines(card: Card | undefined, trigger: string): string[] {
+  return (card?.effect ?? '').split('\n').filter(l => startsWith(l, trigger))
+}
 export function triggerText(card: Card | undefined, trigger: string): string | null {
   return (card?.effect ?? '').split('\n').find(l => startsWith(l, trigger)) ?? null
 }

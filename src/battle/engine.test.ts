@@ -258,7 +258,9 @@ describe('other', () => {
     expect(act(s, { type: 'endTurn', player: 0 }).players[0].units[1].apMod).toBe(0)
   })
   it('manual tools are logged for both players', () => {
-    const s = act(board({ theirs: ['SMALL'] }), { type: 'manual', player: 0, op: 'rest', uid: 't0' })
+    const b = board({ theirs: ['SMALL'] })
+    b.pending = { kind: 'effect', player: 0, cardId: 'SMALL', trigger: 'Main', text: 'Rest it.', next: { kind: 'none' } }
+    const s = act(b, { type: 'manual', player: 0, op: 'rest', uid: 't0' })
     expect(s.players[1].units[0].rested).toBe(true)
     expect(s.log.at(-1)?.text).toMatch(/card effect/)
   })

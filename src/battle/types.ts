@@ -9,6 +9,9 @@ export interface UnitInPlay {
   damage: number
   deployedTurn: number
   apMod: number // until end of turn
+  kw?: string[] // keywords gained until end of turn, e.g. 'Breach 2'
+  noAttack?: boolean // can't attack this turn
+  frozen?: boolean // stays rested through its owner's next start phase
 }
 
 export interface BaseInPlay { cardId: string; damage: number; rested: boolean } // cardId 'EX' = EX Base
@@ -38,7 +41,7 @@ export type Pending =
   | { kind: 'block'; player: PlayerId; battle: Battle }
   | { kind: 'action'; player: PlayerId; passes: number; battle: Battle }
   | { kind: 'burst'; player: PlayerId; cards: string[]; next: Continuation }
-  | { kind: 'effect'; player: PlayerId; cardId: string; trigger: string; text: string; next: Continuation }
+  | { kind: 'effect'; player: PlayerId; cardId: string; trigger: string; text: string; next: Continuation; drawn?: number }
   | { kind: 'discard'; player: PlayerId; count: number }
   | { kind: 'choose'; player: PlayerId; cardId: string; text: string; step: import('./effects').Step; rest: import('./effects').Step[]; next: Continuation; deployed: string[] }
 
@@ -67,7 +70,8 @@ export interface GameState {
   endReason: string
   nextUid: number
   log: LogEntry[]
-  takebacks?: [number, number] // used per player, online
+  takebacks?: [number, number]
+  usedOnce?: string[] // 【Once per Turn】 abilities used this turn, as 'uid:line' // used per player, online
 }
 
 export type Action =
@@ -76,7 +80,7 @@ export type Action =
   | { type: 'pair'; player: PlayerId; handIndex: number; unitUid: string }
   | { type: 'command'; player: PlayerId; handIndex: number }
   | { type: 'base'; player: PlayerId; handIndex: number }
-  | { type: 'activate'; player: PlayerId; uid: string }
+  | { type: 'activate'; player: PlayerId; uid: string } // uid 'base' = your Base
   | { type: 'support'; player: PlayerId; uid: string; targetUid: string }
   | { type: 'attack'; player: PlayerId; uid: string; target: Target }
   | { type: 'block'; player: PlayerId; uid: string | null }

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { store } from '../data'
+import type { MetaEvent } from '../data/store'
 import { ErrorNote, PageTitle } from '../components/Layout'
 import { useCards } from '../hooks/useCards'
 import { useLoad } from '../hooks/useLoad'
@@ -19,16 +20,24 @@ export function toDeckList(name: string, entries: DeckEntry[]): DeckList {
 }
 
 // a legal top-8 deck from the meta for the AI, or a copy of yours if there are none
-async function aiDeck(cards: Map<string, Card>, fallback: Deck): Promise<DeckList> {
-  try {
-    const events = await store.listMeta()
-    const legal = events.flatMap(e => e.decks).filter(d => validateDeck(d.entries, cards).length === 0)
-    if (legal.length) {
-      const d = legal[Math.floor(Math.random() * legal.length)]
-      return toDeckList('AI', d.entries)
-    }
-  } catch { /* offline: use the fallback */ }
-  return toDeckList('AI', fallback.entries)
+type MetaPick = { id: string; label: string; entries: Deck['entries'] }
+
+// legal top-8 decks from Meta, newest event first
+function legalMeta(events: MetaEvent[], cards: Map<string, Card>): MetaPick[] {
+  const cap = (c: string) => c[0].toUpperCase() + c.slice(1)
+  return events.flatMap(e => e.decks
+    .filter(d => validateDeck(d.entries, cards).length === 0)
+    .sort((x, y) => x.rank - y.rank)
+    .map(d => ({ id: d.id, label: `${d.colours.map(cap).join(' ') || 'Deck'} · #${d.rank} ${d.player}${e.eventDate ? ` · ${e.eventDate}` : ''}`, entries: d.entries })))
+}
+
+// 'random' = any legal meta deck, 'mirror' = your own deck, otherwise a meta deck id
+function aiDeck(meta: MetaPick[], pick: string, mine: Deck): DeckList {
+  if (pick !== 'mirror') {
+    const chosen = meta.find(d => d.id === pick) ?? (meta.length ? meta[Math.floor(Math.random() * meta.length)] : null)
+    if (chosen) return toDeckList('AI', chosen.entries)
+  }
+  return toDeckList('AI', mine.entries)
 }
 
 const LEVELS: [Difficulty, string][] = [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']]
@@ -38,11 +47,14 @@ export function Battle() {
   const { data: decks, error } = useLoad(() => store.listDecks())
   const [level, setLevel] = useState<Difficulty>(() => { try { return (localStorage.getItem('gcg:ai') as Difficulty) || 'normal' } catch { return 'normal' } })
   const [deckId, setDeckId] = useState<string>(() => { try { return localStorage.getItem('gcg:battleDeck') ?? '' } catch { return '' } })
+  const { data: events } = useLoad(() => store.listMeta().catch(() => [] as MetaEvent[]))
+  const meta = useMemo(() => (events && cards?.size ? legalMeta(events, cards) : []), [events, cards])
+  const [aiPick, setAiPick] = useState<string>(() => { try { return localStorage.getItem('gcg:aiDeck') ?? 'random' } catch { return 'random' } })
+  useEffect(() => { try { localStorage.setItem('gcg:aiDeck', aiPick) } catch { /* ignore */ } }, [aiPick])
   const [game, setGame] = useState<{ mine: DeckList; theirs: DeckList; deck: Deck; round: number } | null>(null)
   const [params, setParams] = useSearchParams()
   const joinCode = (params.get('join') ?? '').toUpperCase().slice(0, 6)
   const [online, setOnline] = useState(!!joinCode)
-  const [loading, setLoading] = useState(false)
 
   const built = useMemo(() => (decks ?? []).filter(d => d.status === 'built'), [decks])
   const checked = useMemo(() => cards ? built.map(d => ({ d, issues: validateDeck(d.entries, cards) })) : [], [built, cards])
@@ -53,14 +65,12 @@ export function Battle() {
 
   if (error) return <ErrorNote error={error} />
   if (!cards || !decks) return <p className="text-muted">Loading…</p>
-  if (game) return <LocalGame key={game.round} db={cards} {...game} level={level} onExit={() => setGame(null)} onRematch={async () => setGame({ ...game, theirs: await aiDeck(cards, game.deck), round: game.round + 1 })} />
+  if (game) return <LocalGame key={game.round} db={cards} {...game} level={level} onExit={() => setGame(null)} onRematch={() => setGame({ ...game, theirs: aiDeck(meta, aiPick, game.deck), round: game.round + 1 })} />
   if (online && picked) return <OnlineSetup db={cards} deck={picked.d} joinCode={joinCode} onExit={() => { setOnline(false); if (joinCode) setParams({}) }} />
 
-  const startAi = async () => {
+  const startAi = () => {
     if (!picked) return
-    setLoading(true)
-    const theirs = await aiDeck(cards, picked.d)
-    setLoading(false)
+    const theirs = aiDeck(meta, aiPick, picked.d)
     setGame({ mine: toDeckList('You', picked.d.entries), theirs, deck: picked.d, round: 1 })
   }
 
@@ -71,7 +81,7 @@ export function Battle() {
         <section className="flex flex-col gap-3 rounded-2xl border-2 border-fin bg-panel p-4">
           <div>
             <b className="font-display text-lg">Vs AI</b>
-            <p className="text-xs text-muted">Play any time. The AI uses a legal top-8 deck from Meta. It plays from stats and keywords, so it won't use special card text.</p>
+            <p className="text-xs text-muted">Play any time. Pick the AI's deck from tournament top-8 lists, or let it surprise you.</p>
           </div>
           <div role="radiogroup" aria-label="AI difficulty" className="grid grid-cols-3 gap-1 rounded-lg bg-base p-1">
             {LEVELS.map(([l, label]) => (
@@ -79,7 +89,16 @@ export function Battle() {
                 className={`h-9 rounded-md text-sm ${level === l ? 'bg-raised font-semibold text-ink' : 'text-muted'}`}>{label}</button>
             ))}
           </div>
-          <button className="btn-primary h-12" disabled={!picked || loading} onClick={startAi}>{loading ? 'Finding a deck…' : 'Play vs AI'}</button>
+          <label className="flex flex-col gap-1 text-xs text-muted">
+            AI's deck
+            <select value={meta.some(d => d.id === aiPick) || aiPick === 'mirror' ? aiPick : 'random'} onChange={e => setAiPick(e.target.value)}
+              className="h-11 rounded-lg border border-white/10 bg-base px-3 text-sm text-ink">
+              <option value="random">Random top-8 deck</option>
+              <option value="mirror">Same as my deck</option>
+              {meta.length > 0 && <optgroup label="Top-8 decks">{meta.map(d => <option key={d.id} value={d.id}>{d.label}</option>)}</optgroup>}
+            </select>
+          </label>
+          <button className="btn-primary h-12" disabled={!picked} onClick={startAi}>Play vs AI</button>
         </section>
 
         <section className="flex flex-col gap-2 rounded-2xl border border-line bg-panel p-4">
