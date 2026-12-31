@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { store } from '../data'
 import { useCards } from '../hooks/useCards'
 import { useLoad } from '../hooks/useLoad'
-import { CardImage, ColourPip, ColourPips } from '../components/CardImage'
+import { ColourPip, ColourPips } from '../components/CardImage'
 import { DeckGrid } from '../components/DeckGrid'
 import { ExportPanel } from '../components/ExportPanel'
 import { BuyPanel } from '../components/BuyPanel'
@@ -11,57 +11,10 @@ import { useCardSheet } from '../hooks/useCardSheet'
 import { ErrorNote, PageTitle } from '../components/Layout'
 import { missingCards } from '../lib/stats'
 import { eventTypeFromName } from '../lib/extras'
-import { archetypeCard, colourSummary, titleCase, type MetaSnapshot } from '../lib/metaStats'
+import { colourSummary } from '../lib/metaStats'
 import { COLOURS, type Colour } from '../lib/types'
 
 const RANK = (r: number) => (r === 1 ? '1st' : r === 2 ? '2nd' : r === 3 ? '3rd' : `${r}th`)
-
-const TIER_STYLE: Record<string, string> = { S: 'bg-fin text-fin-ink', A: 'bg-c-blue/80 text-white', B: 'bg-raised text-ink', Fringe: 'bg-panel text-muted' }
-
-function TopDecks() {
-  const cards = useCards()
-  const [snap, setSnap] = useState<MetaSnapshot | null>(null)
-  useEffect(() => { fetch('/meta.json').then(r => r.json()).then(setSnap).catch(() => setSnap(null)) }, [])
-  if (!snap) return null
-  const max = Math.max(...snap.archetypes.map(a => a.metaSharePct), 1)
-  return (
-    <section className="mb-8">
-      <div className="mb-1 flex items-baseline justify-between gap-3">
-        <h2 className="text-lg font-semibold">Top decks right now</h2>
-        <span className="text-xs text-muted">{snap.format} format</span>
-      </div>
-      <p className="mb-3 text-xs text-muted">From {snap.deckTotal} top-8 decks at recent tournaments, updated {new Date(snap.snapshotDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}.</p>
-      <ol className="flex flex-col">
-        {snap.archetypes.map((a, i) => {
-          const card = cards ? archetypeCard(a.name, cards.values()) : undefined
-          return (
-          <li key={a.slug} className="border-t border-line py-2.5">
-            <a href={a.url} target="_blank" rel="noreferrer" className="flex items-center gap-3">
-              <span className="w-4 text-right font-display text-sm text-muted">{i + 1}</span>
-              <div className="w-10 shrink-0">{card ? <CardImage cardId={card.id} card={card} /> : <div className="aspect-[63/88] rounded-md bg-raised" />}</div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <span className="truncate font-medium">{card?.name ?? titleCase(a.name)}</span>
-                  <span className={`shrink-0 whitespace-nowrap rounded px-1.5 text-[10px] font-bold ${TIER_STYLE[a.tier] ?? TIER_STYLE.B}`}>{a.tier === 'Fringe' ? 'Fringe' : `Tier ${a.tier}`}</span>
-                </div>
-                <div className="mt-1 flex items-center gap-2">
-                  <ColourPips colours={a.colors.map(c => c.toLowerCase())} />
-                  <div className="h-1.5 flex-1 rounded bg-raised"><div className="h-1.5 rounded bg-fin" style={{ width: `${(a.metaSharePct / max) * 100}%` }} /></div>
-                </div>
-              </div>
-              <div className="shrink-0 text-right">
-                <p className="font-display text-lg font-bold tabular-nums">{Math.round(a.metaSharePct)}%</p>
-                <p className="whitespace-nowrap text-[11px] text-muted">{a.firstPlaceCount ? `${a.firstPlaceCount}W ` : ''}{a.top8Count} top 8</p>
-              </div>
-            </a>
-          </li>
-          )
-        })}
-      </ol>
-      <p className="mt-2 text-[11px] text-muted">Tap a deck to see its lists on <a className="underline" href={snap.url} target="_blank" rel="noreferrer">Deckodex</a>.</p>
-    </section>
-  )
-}
 
 export function Meta() {
   const { data: events, error } = useLoad(() => store.listMeta())
@@ -76,13 +29,12 @@ export function Meta() {
   return (
     <>
       <PageTitle>Meta</PageTitle>
-      <TopDecks />
-      {/* filled in automatically each night; hidden until there's something to show */}
+      {/* official results only: top 8 lists from BANDAI TCG+, synced each night */}
       <ErrorNote error={error} />
       {store.mode !== 'local' && (events?.length ?? 0) > 0 && (
         <>
-          <h2 className="mb-1 text-lg font-semibold">Japan tournament results</h2>
-          <p className="mb-3 text-xs text-muted">Top 8 decklists from BANDAI TCG+ events, added every night.</p>
+          <h2 className="mb-1 text-lg font-semibold">Official tournament results</h2>
+          <p className="mb-3 text-xs text-muted">Top 8 decklists from official BANDAI TCG+ events in Japan, added every night. Japan gets new sets first, so some lists use cards not out in English yet.</p>
           {summary.length > 0 && (
             <div className="mb-5">
               <p className="mb-2 text-xs text-muted">Most played colours in these results</p>

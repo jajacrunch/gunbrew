@@ -446,7 +446,7 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
     )
     if (actionStep && !sel) return (
       <div className="flex items-center gap-3">
-        <p className="flex-1 text-sm"><b>Before damage</b><span className="block text-xs text-muted">Play an 【Action】 card or ability, or continue</span></p>
+        <p className="flex-1 text-sm"><b>{view.battles.length ? 'Before damage' : 'Your chance to respond'}</b><span className="block text-xs text-muted">Play an 【Action】 card or ability, or continue</span></p>
         <button className="btn-primary h-10 px-5" onClick={() => idx.pass && send(idx.pass)}>Continue</button>
       </div>
     )

@@ -27,7 +27,7 @@ describe('Tutorial', () => {
   })
   it('covers every main feature', () => {
     const text = STEPS.map(s => s.title + ' ' + s.lines.join(' ')).join(' ')
-    for (const word of ['Want to build', 'Import', '1 2 3 4', 'trait', 'Sets', 'Considering', 'versions', 'Export', 'YUYU-TEI', 'currency', 'I already own these', 'Collection', 'Top decks', 'Battle log', 'NTC', 'Friends', 'Profile'])
+    for (const word of ['Want to build', 'Import', '1 2 3 4', 'trait', 'Sets', 'Considering', 'versions', 'Export', 'YUYU-TEI', 'currency', 'I already own these', 'Collection', 'BANDAI TCG+', 'Battle log', 'NTC', 'Friends', 'Profile'])
       expect(text).toContain(word)
   })
 })

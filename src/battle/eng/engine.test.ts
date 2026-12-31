@@ -77,3 +77,22 @@ describe('rules engine in the app', () => {
     expect(lines.at(-1)).toBe('You win!')
   })
 })
+
+describe('built-in AI decks', () => {
+  it('are 50 cards, legal, and playable by the engine', async () => {
+    const { AI_DECKS, expand } = await import('../aiDecks')
+    const { validateDeck } = await import('../../lib/rules')
+    const db = new Map(cards.map(c => [c.id, c])) as unknown as Parameters<typeof validateDeck>[1]
+    for (const d of AI_DECKS) {
+      const main = expand(d.main)
+      expect(main.length, d.name).toBe(50)
+      const entries = [...d.main.map(([qty, cardId]) => ({ cardId, qty, zone: 'main' as const })), ...(d.resources ?? [[10, 'R-001']] as [number, string][]).map(([qty, cardId]) => ({ cardId, qty, zone: 'resource' as const }))]
+      expect(validateDeck(entries, db).map(i => i.message), d.name).toEqual([])
+      const resources = expand(d.resources ?? [[10, 'R-001']])
+      expect(await engineProblems({ main, resources }), d.name).toEqual([])
+      // colours match the name
+      const cols = new Set(main.map(id => byId.get(id)?.colour).filter(Boolean))
+      expect([...cols].sort(), d.name).toEqual([...d.colours].sort())
+    }
+  })
+})
