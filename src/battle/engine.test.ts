@@ -12,6 +12,14 @@ const db: CardDb = new Map([
   u('REP', 1, 4, '<Repair 2>'), u('BRE', 5, 5, '<Breach 3>'), u('SPT', 1, 1, '【Activate･Main】<Support 2>'),
   u('SPT2', 1, 1, '<Support 2>'), u('CONDBLK', 1, 3, 'While you have another Unit in play, this Unit gains <Blocker>.'),
   u('LINK', 3, 3, '', { link: '[Amuro Ray]' }), u('DEP', 2, 2, '【Deploy】Draw 1.'),
+  u('ODD', 2, 2, '【Deploy】If you have 3 or more Command cards in your trash, look at the top card of your deck.'),
+  u('RESTER', 2, 2, '【Deploy】Choose 1 enemy Unit with 3 or less HP. Rest it.'),
+  u('PING', 2, 2, '【Deploy】Choose 1 enemy Unit. Deal 2 damage to it.'),
+  u('BOUNCE', 2, 2, "【Deploy】You may choose 1 enemy Unit that is Lv.2 or lower. Return it to its owner's hand."),
+  { id: 'TOKMAKER', name: 'Token Maker', colour: 'green', type: 'command', cost: 1, level: 1, set: 'T', imageUrl: '', effect: '【Main】Deploy 2 [Zaku Ⅱ]((Zeon)･AP1･HP1) Unit tokens.' },
+  { id: 'T-ZAKU', name: 'Zaku Ⅱ', colour: null, type: 'token', cost: null, level: null, set: 'T', imageUrl: '', ap: 1, hp: 1 },
+  { id: 'LOOT', name: 'Loot', colour: 'green', type: 'command', cost: 1, level: 1, set: 'T', imageUrl: '', effect: '【Main】Draw 2. Then, discard 1.' },
+  { id: 'MIOBASE', name: 'Academy Ship', colour: 'green', type: 'base', cost: 1, level: 1, set: 'T', imageUrl: '', hp: 5, effect: '【Burst】Deploy this card.\n【Deploy】Add 1 of your Shields to your hand.' },
   { id: 'AMURO', name: 'Amuro Ray', colour: 'green', type: 'pilot', cost: 1, level: 1, set: 'T', imageUrl: '', effect: '【Burst】Add this card to your hand.', ap: 1, hp: 2 },
   { id: 'CBURST', name: 'Draw Burst', colour: 'green', type: 'command', cost: 1, level: 1, set: 'T', imageUrl: '', effect: '【Burst】Draw 1.\n【Main】Draw 1.' },
   { id: 'R', name: 'Resource', colour: null, type: 'resource', cost: null, level: null, set: 'R', imageUrl: '' },
@@ -86,9 +94,15 @@ describe('playing cards (2-9, 2-10)', () => {
     expect(t.players[0].units.length).toBe(6)
     expect(t.players[0].trash).toEqual(['SMALL', 'AMURO'])
   })
-  it('【Deploy】 text becomes a prompt for the player', () => {
-    const t = act(board({ hand: ['DEP'] }), { type: 'deploy', player: 0, handIndex: 0 })
-    expect(t.pending).toMatchObject({ kind: 'effect', trigger: 'Deploy', text: '【Deploy】Draw 1.' })
+  it('【Deploy】 text the engine understands runs by itself', () => {
+    const s = board({ hand: ['DEP'] })
+    const t = act(s, { type: 'deploy', player: 0, handIndex: 0 })
+    expect(t.pending).toBeNull()
+    expect(t.players[0].hand.length).toBe(1) // played 1, drew 1
+  })
+  it('text it can\'t read becomes a prompt the player finishes by hand', () => {
+    const t = act(board({ hand: ['ODD'] }), { type: 'deploy', player: 0, handIndex: 0 })
+    expect(t.pending).toMatchObject({ kind: 'effect', trigger: 'Deploy' })
     expect(() => act(t, { type: 'endTurn', player: 0 })).toThrow()
     expect(act(t, { type: 'effectDone', player: 0 }).pending).toBeNull()
   })
@@ -193,9 +207,9 @@ describe('Burst (13-2-5)', () => {
     const used = act(s, { type: 'burst', player: 1, use: true })
     expect(used.players[1].hand).toContain('AMURO')
     s = act(board({ mine: ['SUP'], theirBase: false, theirShields: ['CBURST', 'AMURO'] }), attack('m0', { kind: 'player' }))
+    const handBefore = s.players[1].hand.length
     s = act(s, { type: 'burst', player: 1, use: true })
-    expect(s.pending).toMatchObject({ kind: 'effect', trigger: 'Burst', text: '【Burst】Draw 1.' })
-    s = act(s, { type: 'effectDone', player: 1 })
+    expect(s.players[1].hand.length).toBe(handBefore + 1) // Draw 1 ran by itself
     expect(s.pending).toMatchObject({ kind: 'burst', cards: ['AMURO'] })
     s = act(s, { type: 'burst', player: 1, use: false })
     expect(s.pending).toBeNull()
@@ -266,5 +280,47 @@ describe('log wording', () => {
     expect(newGame(db, deck('You'), deck('kenji'), 1, 1).log[0].text).toBe('kenji goes first')
     const t = act(board({}), { type: 'concede', player: 1 })
     expect(t.log.at(-1)?.text).toMatch(/^A wins/)
+  })
+})
+
+describe('card effects the engine runs', () => {
+  it('Choose an enemy unit with a filter: only matching units can be picked', () => {
+    let s = board({ hand: ['RESTER'], theirs: ['SMALL', 'HUGE'] })
+    s = act(s, { type: 'deploy', player: 0, handIndex: 0 })
+    expect(s.pending).toMatchObject({ kind: 'choose' })
+    expect(() => act(s, { type: 'choose', player: 0, uids: ['t1'] })).toThrow() // HUGE has 5 HP
+    expect(() => act(s, { type: 'choose', player: 0, uids: [] })).toThrow() // must choose
+    s = act(s, { type: 'choose', player: 0, uids: ['t0'] })
+    expect(s.players[1].units[0].rested).toBe(true)
+    expect(s.pending).toBeNull()
+  })
+  it('damage destroys when HP runs out', () => {
+    let s = act(board({ hand: ['PING'], theirs: ['SMALL'] }), { type: 'deploy', player: 0, handIndex: 0 })
+    s = act(s, { type: 'choose', player: 0, uids: ['t0'] })
+    expect(s.players[1].units).toEqual([])
+    expect(s.players[1].trash).toContain('SMALL')
+  })
+  it('"You may choose" can be skipped; no valid target means nothing happens', () => {
+    let s = act(board({ hand: ['BOUNCE'], theirs: ['BIG'] }), { type: 'deploy', player: 0, handIndex: 0 })
+    expect(s.pending).toBeNull() // BIG is Lv.3
+    s = act(board({ hand: ['BOUNCE'], theirs: ['SMALL'] }), { type: 'deploy', player: 0, handIndex: 0 })
+    expect(act(s, { type: 'choose', player: 0, uids: [] }).players[1].units.length).toBe(1)
+    expect(act(s, { type: 'choose', player: 0, uids: ['t0'] }).players[1].hand).toContain('SMALL')
+  })
+  it('tokens come out as real units; draw then discard asks for the discard', () => {
+    let s = act(board({ hand: ['TOKMAKER'] }), { type: 'command', player: 0, handIndex: 0 })
+    expect(s.players[0].units.map(u => u.cardId)).toEqual(['T-ZAKU', 'T-ZAKU'])
+    s = act(board({ hand: ['LOOT', 'SMALL'] }), { type: 'command', player: 0, handIndex: 0 })
+    expect(s.players[0].hand.length).toBe(3)
+    expect(s.pending).toMatchObject({ kind: 'choose' })
+    s = act(s, { type: 'choose', player: 0, handIndexes: [0] })
+    expect(s.players[0].hand.length).toBe(2)
+  })
+  it('Burst "Deploy this card" puts the Base in play and runs its 【Deploy】', () => {
+    let s = act(board({ mine: ['SMALL'], theirShields: ['MIOBASE', 'SMALL', 'SMALL'], theirBase: false }), attack('m0', { kind: 'player' }))
+    s = act(s, { type: 'burst', player: 1, use: true })
+    expect(s.players[1].base?.cardId).toBe('MIOBASE')
+    expect(s.players[1].shields.length).toBe(1) // one broken, one added to hand
+    expect(s.pending).toBeNull()
   })
 })

@@ -3,6 +3,7 @@ import type { Card } from '../lib/types'
 import { canPairAsPilot, hasTrigger, isSimpleBurst, keywords, meetsLink, triggerText } from './cardText'
 import type { Action, Battle, Continuation, GameState, ManualOp, PlayerId, PlayerState, Target, UnitInPlay } from './types'
 import { IllegalMove } from './types'
+import { parseEffect, triggerBody, type Filter, type Step, type UnitAction } from './effects'
 
 export type CardDb = Map<string, Card>
 
@@ -104,12 +105,129 @@ function draw(s: GameState, pl: PlayerId) {
   if (p.deck.length === 0) lose(s, pl, `${p.name}'s deck ran out`)
 }
 
-// queue a printed trigger for the players to resolve, then carry on with `next`
+// queue a printed trigger: run it if the text is understood, otherwise the players resolve it by hand
 function trigger(db: CardDb, s: GameState, player: PlayerId, cardId: string, name: string, next: Continuation): boolean {
   const text = triggerText(db.get(cardId), name)
   if (!text) return false
-  s.pending = { kind: 'effect', player, cardId, trigger: name, text, next }
+  startEffect(db, s, player, cardId, name, text, next)
   return true
+}
+
+function startEffect(db: CardDb, s: GameState, player: PlayerId, cardId: string, name: string, text: string, next: Continuation) {
+  const steps = parseEffect(triggerBody(text))
+  if (!steps) { s.pending = { kind: 'effect', player, cardId, trigger: name, text, next }; return }
+  log(s, player, `${nm(db, cardId)}: ${triggerBody(text)}`)
+  runSteps(db, s, player, cardId, text, steps, next, [])
+}
+
+const MAX_TOKEN_SEARCH = (db: CardDb, name: string, ap: number, hp: number) =>
+  [...db.values()].find(c => c.type === 'token' && c.name === name && c.ap === ap && c.hp === hp) ??
+  [...db.values()].find(c => c.type === 'token' && c.name === name)
+
+export function matches(db: CardDb, u: UnitInPlay, f: Filter): boolean {
+  const c = db.get(u.cardId), st = unitStats(db, u), hpLeft = st.hp - u.damage
+  if (f.rested && !u.rested) return false
+  if (f.damaged && u.damage === 0) return false
+  if (f.maxHp != null && hpLeft > f.maxHp) return false
+  if (f.hpEq != null && hpLeft !== f.hpEq) return false
+  if (f.maxAp != null && st.ap > f.maxAp) return false
+  if (f.maxLv != null && (c?.level ?? 0) > f.maxLv) return false
+  if (f.minLv != null && (c?.level ?? 0) < f.minLv) return false
+  if (f.blocker && !unitKeywords(db, u).blocker) return false
+  return true
+}
+
+export function targetsFor(db: CardDb, s: GameState, player: PlayerId, step: Extract<Step, { kind: 'target' }>): UnitInPlay[] {
+  const pools = step.side === 'enemy' ? [s.players[other(player)].units] : step.side === 'friendly' ? [s.players[player].units] : [s.players[player].units, s.players[other(player)].units]
+  return pools.flat().filter(u => matches(db, u, step.filter))
+}
+
+function applyToUnit(db: CardDb, s: GameState, by: PlayerId, uid: string, a: UnitAction) {
+  const f = findUnit(s, uid)
+  if (!f) return
+  const u = f.unit, name = nm(db, u.cardId)
+  switch (a.kind) {
+    case 'rest': u.rested = true; log(s, by, `${name} was rested`); break
+    case 'setActive': u.rested = false; log(s, by, `${name} was set active`); break
+    case 'destroy': destroyUnit(db, s, f.owner, uid); break
+    case 'toHand': log(s, by, `${name} returned to its owner's hand`); removeUnit(s, f.owner, uid, 'hand'); break
+    case 'damage': u.damage += a.n; log(s, by, `${name} took ${a.n} damage`); if (u.damage >= unitStats(db, u).hp) destroyUnit(db, s, f.owner, uid); break
+    case 'recover': u.damage = Math.max(0, u.damage - a.n); log(s, by, `${name} recovered ${a.n} HP`); break
+    case 'ap': u.apMod += a.n; log(s, by, `${name} got AP${a.n > 0 ? '+' : ''}${a.n} this turn`); break
+  }
+}
+
+// run steps until one needs a choice; then wait for the player
+function runSteps(db: CardDb, s: GameState, player: PlayerId, cardId: string, text: string, steps: Step[], next: Continuation, deployed: string[]) {
+  const p = s.players[player]
+  for (let i = 0; i < steps.length; i++) {
+    if (s.phase === 'over') return
+    const st = steps[i]
+    const rest = steps.slice(i + 1)
+    switch (st.kind) {
+      case 'draw': for (let k = 0; k < st.n && (s.phase as string) !== 'over'; k++) draw(s, player); s.reveals++; break
+      case 'discard':
+        if (p.hand.length) { s.pending = { kind: 'choose', player, cardId, text, step: { ...st, n: Math.min(st.n, p.hand.length) }, rest, next, deployed }; return }
+        break
+      case 'shieldsToHand': { const got = p.shields.splice(0, st.n); p.hand.push(...got); s.reveals++; log(s, player, `${p.name} added ${got.length} shield${got.length === 1 ? '' : 's'} to hand`); break }
+      case 'placeEx': { const n = Math.max(0, Math.min(st.n, MAX_EX - p.ex, MAX_RESOURCES - p.resources - p.ex)); p.ex += n; if (st.rested) p.restedEx += n; log(s, player, `${p.name} placed ${n} EX Resource${n === 1 ? '' : 's'}`); break }
+      case 'placeResource': { const n = Math.max(0, Math.min(st.n, MAX_RESOURCES - p.resources - p.ex)); p.resources += n; if (st.rested) p.restedResources += n; break }
+      case 'toHandSelf': { const i2 = p.trash.lastIndexOf(cardId); if (i2 >= 0) { p.trash.splice(i2, 1); p.hand.push(cardId) } break }
+      case 'deploySelf': {
+        const c = db.get(cardId), i2 = p.trash.lastIndexOf(cardId)
+        if (i2 < 0 || !c) break
+        if (c.type === 'base') {
+          p.trash.splice(i2, 1)
+          if (p.base && p.base.cardId !== 'EX') p.trash.push(p.base.cardId)
+          p.base = { cardId, damage: 0, rested: false }
+          log(s, player, `${p.name} deployed ${c.name}`); deployed.push(cardId)
+        } else if (c.type === 'unit' && p.units.length < MAX_UNITS) {
+          p.trash.splice(i2, 1)
+          p.units.push({ uid: `u${s.nextUid++}`, cardId, rested: false, damage: 0, deployedTurn: s.turn, apMod: 0 })
+          log(s, player, `${p.name} deployed ${c.name}`); deployed.push(cardId)
+        }
+        break
+      }
+      case 'activate': {
+        // the line that starts with that tag (a Burst line can mention 【Main】 too)
+        const line = (db.get(cardId)?.effect ?? '').split('\n').find(l => new RegExp(`^(?:【[^】]+】|/)*【${st.tag}】`).test(l) && !l.startsWith('【Burst】'))
+        const more = line ? parseEffect(triggerBody(line)) : null
+        if (!more || steps.length > 40) { s.pending = { kind: 'effect', player, cardId, trigger: st.tag, text: line ?? text, next }; return }
+        steps.splice(i + 1, 0, ...more)
+        break
+      }
+      case 'token': {
+        const tc = MAX_TOKEN_SEARCH(db, st.name, st.ap, st.hp)
+        if (!tc) { s.pending = { kind: 'effect', player, cardId, trigger: 'Token', text, next }; return }
+        for (let k = 0; k < st.count && p.units.length < MAX_UNITS; k++)
+          p.units.push({ uid: `u${s.nextUid++}`, cardId: tc.id, rested: st.rested, damage: 0, deployedTurn: s.turn, apMod: 0 })
+        log(s, player, `${p.name} deployed ${st.count} ${st.name} token${st.count === 1 ? '' : 's'}`)
+        break
+      }
+      case 'target': {
+        const cands = targetsFor(db, s, player, st)
+        if (!cands.length) { log(s, player, 'No units could be chosen'); break }
+        s.pending = { kind: 'choose', player, cardId, text, step: st, rest, next, deployed }
+        return
+      }
+    }
+  }
+  finishSteps(db, s, player, next, deployed)
+}
+
+// cards deployed by an effect get their own 【Deploy】 next
+function finishSteps(db: CardDb, s: GameState, player: PlayerId, next: Continuation, deployed: string[]) {
+  if (s.phase === 'over') return
+  const [first, ...more] = deployed
+  if (first && triggerText(db.get(first), 'Deploy')) {
+    s.pending = null
+    const text = triggerText(db.get(first), 'Deploy')!
+    const steps = parseEffect(triggerBody(text))
+    if (!steps) { s.pending = { kind: 'effect', player, cardId: first, trigger: 'Deploy', text, next }; return }
+    log(s, player, `${nm(db, first)}: ${triggerBody(text)}`)
+    return runSteps(db, s, player, first, text, steps, next, more)
+  }
+  resume(db, s, next)
 }
 
 // ---------- setup ----------
@@ -372,8 +490,9 @@ export function apply(db: CardDb, prev: GameState, a: Action): GameState {
       me.trash.push(id)
       log(s, a.player, `${me.name} played ${c.name}`)
       const next: Continuation = inAction && s.pending?.kind === 'action' ? { kind: 'block', battle: { ...s.pending.battle, blocked: true } } : { kind: 'none' }
-      const text = (c.effect ?? '').split('\n').find(l => l.includes(`【${tag}】`)) ?? c.effect ?? ''
-      s.pending = { kind: 'effect', player: a.player, cardId: id, trigger: tag, text, next }
+      const text = triggerText(c, tag) ?? c.effect ?? ''
+      s.pending = null
+      startEffect(db, s, a.player, id, tag, text, next)
       break
     }
     case 'base': {
@@ -458,7 +577,28 @@ export function apply(db: CardDb, prev: GameState, a: Action): GameState {
       log(s, a.player, `${me.name} used the Burst on ${nm(db, card)}`)
       if (isSimpleBurst(c)) { me.hand.push(card); resume(db, s, after); break }
       me.trash.push(card)
-      s.pending = { kind: 'effect', player: a.player, cardId: card, trigger: 'Burst', text: triggerText(c, 'Burst') ?? '', next: after }
+      s.pending = null
+      startEffect(db, s, a.player, card, 'Burst', triggerText(c, 'Burst') ?? '', after)
+      break
+    }
+    case 'choose': {
+      const p = s.pending
+      if (p?.kind !== 'choose' || p.player !== a.player) fail('Nothing to choose')
+      const st = p.step
+      if (st.kind === 'discard') {
+        const idx = [...new Set(a.handIndexes ?? [])].sort((x, y) => y - x)
+        if (idx.length !== st.n || idx.some(i => !me.hand[i])) fail(`Pick ${st.n} card${st.n === 1 ? '' : 's'} to discard`)
+        for (const i of idx) me.trash.push(...me.hand.splice(i, 1))
+        log(s, a.player, `${me.name} discarded ${st.n}`)
+      } else if (st.kind === 'target') {
+        const ok = new Set(targetsFor(db, s, a.player, st).map(u => u.uid))
+        const picks = [...new Set(a.uids ?? [])]
+        const need = Math.min(st.min, ok.size)
+        if (picks.length < need || picks.length > st.max || picks.some(u => !ok.has(u))) fail(need === st.max ? `Pick ${st.max}` : `Pick ${need === 0 ? 'up to' : `${need} to`} ${st.max}`)
+        for (const uid of picks) applyToUnit(db, s, a.player, uid, st.action)
+      } else fail('Nothing to choose')
+      s.pending = null
+      runSteps(db, s, a.player, p.cardId, p.text, p.rest, p.next, p.deployed)
       break
     }
     case 'effectDone': {

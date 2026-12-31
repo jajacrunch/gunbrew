@@ -1,5 +1,5 @@
 // Simple AI opponent: plays from card stats and keywords. It can't read special card text, so it skips those prompts.
-import { canAttack, canPlay, isLinked, MAX_UNITS, other, unitKeywords, unitStats, type CardDb } from './engine'
+import { canAttack, canPlay, isLinked, MAX_UNITS, other, targetsFor, unitKeywords, unitStats, type CardDb } from './engine'
 import { canPairAsPilot, meetsLink } from './cardText'
 import type { Action, GameState, PlayerId, UnitInPlay } from './types'
 
@@ -36,6 +36,22 @@ export function aiAction(db: CardDb, s: GameState, me: PlayerId, level: Difficul
       case 'action': return { type: 'pass', player: me }
       case 'burst': return { type: 'burst', player: me, use: true }
       case 'effect': return { type: 'effectDone', player: me }
+      case 'choose': {
+        const st = pend.step
+        if (st.kind === 'discard') {
+          const order = p.hand.map((id, i) => ({ i, lv: db.get(id)?.level ?? 0 })).sort((a, b) => b.lv - a.lv)
+          return { type: 'choose', player: me, handIndexes: order.slice(0, st.n).map(x => x.i) }
+        }
+        if (st.kind !== 'target') return { type: 'choose', player: me }
+        // hurt their best units, help ours
+        const good = st.action.kind === 'recover' || st.action.kind === 'setActive' || (st.action.kind === 'ap' && st.action.n > 0)
+        const cands = targetsFor(db, s, me, st)
+          .map(u => ({ u, mine: p.units.includes(u), v: value(db, u) }))
+          .filter(x => (good ? x.mine : !x.mine) || st.side !== 'any')
+          .sort((a, b) => b.v - a.v)
+        const n = Math.max(Math.min(st.min, cands.length), Math.min(st.max, cands.length))
+        return { type: 'choose', player: me, uids: cands.slice(0, n).map(x => x.u.uid) }
+      }
       case 'discard': {
         let worst = 0
         p.hand.forEach((id, i) => { if ((db.get(id)?.level ?? 0) > (db.get(p.hand[worst])?.level ?? 0)) worst = i })

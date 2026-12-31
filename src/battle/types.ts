@@ -40,6 +40,7 @@ export type Pending =
   | { kind: 'burst'; player: PlayerId; cards: string[]; next: Continuation }
   | { kind: 'effect'; player: PlayerId; cardId: string; trigger: string; text: string; next: Continuation }
   | { kind: 'discard'; player: PlayerId; count: number }
+  | { kind: 'choose'; player: PlayerId; cardId: string; text: string; step: import('./effects').Step; rest: import('./effects').Step[]; next: Continuation; deployed: string[] }
 
 // what happens after a prompt is answered
 export type Continuation =
@@ -82,6 +83,7 @@ export type Action =
   | { type: 'pass'; player: PlayerId }
   | { type: 'burst'; player: PlayerId; use: boolean }
   | { type: 'effectDone'; player: PlayerId }
+  | { type: 'choose'; player: PlayerId; uids?: string[]; handIndexes?: number[] }
   | { type: 'manual'; player: PlayerId; op: ManualOp; uid?: string; amount?: number }
   | { type: 'discard'; player: PlayerId; handIndex: number }
   | { type: 'endTurn'; player: PlayerId }

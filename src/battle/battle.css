@@ -50,3 +50,26 @@
   .gb-ready { box-shadow: 0 0 0 2px #f2c230 }
   .gb-target { box-shadow: 0 0 0 3px #ef6a5a }
 }
+
+/* effects layer */
+@keyframes gb-beam { from { stroke-dashoffset: var(--len) } to { stroke-dashoffset: 0 } }
+@keyframes gb-beam-fade { 0%, 60% { opacity: 1 } to { opacity: 0 } }
+@keyframes gb-impact { from { transform: translate(-50%, -50%) scale(.2); opacity: 1 } to { transform: translate(-50%, -50%) scale(2.4); opacity: 0 } }
+@keyframes gb-float { 0% { transform: translate(-50%, 0) scale(.6); opacity: 0 } 15% { transform: translate(-50%, -10px) scale(1.25); opacity: 1 } 100% { transform: translate(-50%, -46px) scale(1); opacity: 0 } }
+@keyframes gb-spark { from { transform: translate(-50%, -50%); opacity: 1 } to { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(.3); opacity: 0 } }
+@keyframes gb-flash { from { transform: translate(-50%, -50%) scale(.3); opacity: .95 } to { transform: translate(-50%, -50%) scale(1.8); opacity: 0 } }
+@keyframes gb-shard { from { transform: translate(-50%, -50%) rotate(0); opacity: 1 } to { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(var(--rot)); opacity: 0 } }
+@keyframes gb-cast { 0% { box-shadow: 0 0 0 0 #f2c230aa } 100% { box-shadow: 0 0 0 18px #f2c23000 } }
+
+.gb-beam-line { animation: gb-beam .22s ease-out both, gb-beam-fade .7s ease-out both }
+.gb-impact { animation: gb-impact .55s ease-out .18s both }
+.gb-float { animation: gb-float 1s ease-out both }
+.gb-spark { animation: gb-spark .7s cubic-bezier(.15, .7, .3, 1) both }
+.gb-flash { animation: gb-flash .45s ease-out both }
+.gb-shard { animation: gb-shard .8s cubic-bezier(.2, .6, .3, 1) both }
+.gb-cast { animation: gb-cast .9s ease-out 2 }
+
+@media (prefers-reduced-motion: reduce) {
+  .gb-beam-line, .gb-impact, .gb-spark, .gb-flash, .gb-shard, .gb-cast { animation: none; opacity: 0 }
+  .gb-float { animation-duration: 1.2s; animation-timing-function: steps(1, end) }
+}

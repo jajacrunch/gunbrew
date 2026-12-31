@@ -38,7 +38,7 @@ export function Battle() {
   const { data: decks, error } = useLoad(() => store.listDecks())
   const [level, setLevel] = useState<Difficulty>(() => { try { return (localStorage.getItem('gcg:ai') as Difficulty) || 'normal' } catch { return 'normal' } })
   const [deckId, setDeckId] = useState<string>(() => { try { return localStorage.getItem('gcg:battleDeck') ?? '' } catch { return '' } })
-  const [game, setGame] = useState<{ mine: DeckList; theirs: DeckList; deck: Deck } | null>(null)
+  const [game, setGame] = useState<{ mine: DeckList; theirs: DeckList; deck: Deck; round: number } | null>(null)
   const [params, setParams] = useSearchParams()
   const joinCode = (params.get('join') ?? '').toUpperCase().slice(0, 6)
   const [online, setOnline] = useState(!!joinCode)
@@ -53,7 +53,7 @@ export function Battle() {
 
   if (error) return <ErrorNote error={error} />
   if (!cards || !decks) return <p className="text-muted">Loading…</p>
-  if (game) return <LocalGame db={cards} {...game} level={level} onExit={() => setGame(null)} />
+  if (game) return <LocalGame key={game.round} db={cards} {...game} level={level} onExit={() => setGame(null)} onRematch={async () => setGame({ ...game, theirs: await aiDeck(cards, game.deck), round: game.round + 1 })} />
   if (online && picked) return <OnlineSetup db={cards} deck={picked.d} joinCode={joinCode} onExit={() => { setOnline(false); if (joinCode) setParams({}) }} />
 
   const startAi = async () => {
@@ -61,7 +61,7 @@ export function Battle() {
     setLoading(true)
     const theirs = await aiDeck(cards, picked.d)
     setLoading(false)
-    setGame({ mine: toDeckList('You', picked.d.entries), theirs, deck: picked.d })
+    setGame({ mine: toDeckList('You', picked.d.entries), theirs, deck: picked.d, round: 1 })
   }
 
   return (
@@ -121,7 +121,7 @@ export function Battle() {
   )
 }
 
-function LocalGame({ db, mine, theirs, deck, level, onExit }: { db: CardDb; mine: DeckList; theirs: DeckList; deck: Deck; level: Difficulty; onExit: () => void }) {
+function LocalGame({ db, mine, theirs, deck, level, onExit, onRematch }: { db: CardDb; mine: DeckList; theirs: DeckList; deck: Deck; level: Difficulty; onExit: () => void; onRematch: () => void }) {
   const g = useLocalGame(db, mine, theirs, level)
   const s = g.state
   const leave = () => { if (s.phase === 'over' || confirm('Leave this game? It counts as a loss if you leave.')) { if (s.phase !== 'over') g.act({ type: 'concede', player: 0 }); onExit() } }
@@ -130,7 +130,7 @@ function LocalGame({ db, mine, theirs, deck, level, onExit }: { db: CardDb; mine
     <>
       <Board db={db} s={s} me={0} act={g.act} error={g.error} clearError={g.clearError} oppLabel={`AI · ${level[0].toUpperCase()}${level.slice(1)}`}
         undo={{ label: 'Undo', enabled: g.canUndo, run: g.undo }} onLeave={leave} />
-      {s.phase === 'over' && <GameOver db={db} s={s} me={0} deck={deck} eventType="Gunbrew vs AI" oppName="AI" onDone={onExit} />}
+      {s.phase === 'over' && <GameOver db={db} s={s} me={0} deck={deck} eventType="Gunbrew vs AI" oppName="AI" onDone={onExit} next={onRematch} nextLabel="Play again" />}
     </>
   )
 }
@@ -171,7 +171,7 @@ export function OpeningHand({ db, s, me, oppName, onRedraw }: { db: CardDb; s: G
   )
 }
 
-export function GameOver({ db, s, me, deck, eventType, oppName, onDone, next }: { db: CardDb; s: GameState; me: PlayerId; deck: Deck; eventType: string; oppName: string; onDone: () => void; next?: () => void }) {
+export function GameOver({ db, s, me, deck, eventType, oppName, onDone, next, nextLabel = 'Next game' }: { db: CardDb; s: GameState; me: PlayerId; deck: Deck; eventType: string; oppName: string; onDone: () => void; next?: () => void; nextLabel?: string }) {
   const won = s.winner === me
   const [saved, setSaved] = useState<'no' | 'yes' | 'error'>('no')
   const opp = s.players[me === 0 ? 1 : 0]
@@ -190,7 +190,7 @@ export function GameOver({ db, s, me, deck, eventType, oppName, onDone, next }: 
       <p className="max-w-xs text-sm text-[#c9d0e4]">{s.endReason}</p>
       <p className="text-xs text-muted">{s.turn} turns{saved === 'yes' ? ' · Saved to your Log' : saved === 'error' ? " · Couldn't save to your Log" : ''}</p>
       <div className="mt-6 grid w-full max-w-xs gap-2">
-        {next && <button className="h-12 rounded-full bg-fin font-display text-base font-bold text-fin-ink" onClick={next}>Next game</button>}
+        {next && <button className="h-12 rounded-full bg-fin font-display text-base font-bold text-fin-ink" onClick={next}>{nextLabel}</button>}
         <button className={next ? 'h-12 rounded-full bg-white/5 font-semibold' : 'h-12 rounded-full bg-fin font-display text-base font-bold text-fin-ink'} onClick={onDone}>Back to Battle</button>
       </div>
     </div>

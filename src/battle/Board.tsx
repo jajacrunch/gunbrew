@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useBottomSheet } from '../hooks/useBottomSheet'
 import type { Card } from '../lib/types'
-import { canAttack, canPlay, isLinked, level, MAX_UNITS, other, readyResources, unitKeywords, unitStats, type CardDb } from './engine'
+import { canAttack, canPlay, isLinked, level, MAX_UNITS, other, readyResources, targetsFor, unitKeywords, unitStats, type CardDb } from './engine'
+import { describeTarget } from './effects'
 import { canPairAsPilot, hasTrigger } from './cardText'
 import { attackPreview, fight } from './preview'
 import type { Action, GameState, ManualOp, PlayerId, Target, UnitInPlay } from './types'
 import './battle.css'
+import { FxLayer } from './Fx'
 
 interface Props {
   db: CardDb
@@ -68,7 +70,7 @@ function Unit({ db, s, u, state, onTap, mine }: { db: CardDb; s: GameState; u: U
   const attacking = s.battle?.attacker === u.uid
   const ring = state === 'ready' ? 'gb-ready' : state === 'target' ? 'gb-target' : state === 'selected' ? 'ring-[3px] ring-fin shadow-[0_8px_24px_#f2c23055]' : ''
   return (
-    <button type="button" onClick={onTap}
+    <button type="button" onClick={onTap} data-uid={u.uid}
       aria-label={`${c?.name ?? u.cardId}, AP ${ap}, HP ${left}${u.rested ? ', rested' : ''}${u.pilotId ? `, pilot ${db.get(u.pilotId)?.name}` : ''}`}
       className={`relative block aspect-[63/88] w-full transition-transform duration-200 ${u.rested ? 'rotate-[10deg] scale-[.88] brightness-75' : ''} ${state === 'selected' ? '-translate-y-2' : ''} ${state === 'dim' ? 'opacity-40' : ''}`}>
       <span className="gb-pop block h-full w-full">
@@ -99,7 +101,7 @@ function Row({ children, count }: { children: ReactNode[]; count: number }) {
 }
 
 // shields as a stack of card backs, base as a small card next to it
-function Defences({ db, p, target, onTarget, shake }: { db: CardDb; p: GameState['players'][0]; target: boolean; onTarget?: () => void; shake: number }) {
+function Defences({ db, p, target, onTarget, shake, side }: { db: CardDb; p: GameState['players'][0]; target: boolean; onTarget?: () => void; shake: number; side: number }) {
   const bhp = p.base ? (p.base.cardId === 'EX' ? 3 : db.get(p.base.cardId)?.hp ?? 0) - p.base.damage : 0
   const inner = (
     <>
@@ -121,8 +123,8 @@ function Defences({ db, p, target, onTarget, shake }: { db: CardDb; p: GameState
   )
   const cls = `flex items-center gap-1 rounded-xl px-1.5 py-1 ${target ? 'gb-target bg-bad/10' : ''}`
   return onTarget && target
-    ? <button type="button" onClick={onTarget} className={cls} aria-label="Attack the player">{inner}</button>
-    : <div className={cls}>{inner}</div>
+    ? <button type="button" onClick={onTarget} className={cls} aria-label="Attack the player" data-fx={`def-${side}`}>{inner}</button>
+    : <div className={cls} data-fx={`def-${side}`}>{inner}</div>
 }
 
 function Gems({ p }: { p: GameState['players'][0] }) {
@@ -183,6 +185,7 @@ function BigCard({ db, cardId, children }: { db: CardDb; cardId: string; childre
 // ---------- the board ----------
 export function Board({ db, s, me, act, error, clearError, undo, oppLabel, oppStatus, timer, extra, onLeave }: Props) {
   const [sheet, setSheet] = useState<Sheet>(null)
+  const root = useRef<HTMLDivElement>(null)
   const [selected, setSelected] = useState<string | null>(null)
   const [aiming, setAiming] = useState<Target | null>(null)
   const [targeting, setTargeting] = useState(false)
@@ -195,6 +198,11 @@ export function Board({ db, s, me, act, error, clearError, undo, oppLabel, oppSt
   const resolving = myPrompt?.kind === 'effect'
   const discarding = myPrompt?.kind === 'discard'
   const inAction = myPrompt?.kind === 'action'
+  const choosing = myPrompt?.kind === 'choose' ? myPrompt : null
+  const [picked, setPicked] = useState<string[]>([])
+  const [pickedHand, setPickedHand] = useState<number[]>([])
+  useEffect(() => { setPicked([]); setPickedHand([]) }, [s.version])
+  const pickable = new Set(choosing?.step.kind === 'target' ? targetsFor(db, s, me, choosing.step).map(u => u.uid) : [])
   const name = (id: string) => db.get(id)?.name ?? id
   const sel = selected ? my.units.find(u => u.uid === selected) ?? null : null
 
@@ -226,22 +234,34 @@ export function Board({ db, s, me, act, error, clearError, undo, oppLabel, oppSt
       : pend && !myPrompt ? `${opp.name} is choosing…`
         : myTurn ? 'Your turn' : `${opp.name}'s turn`
 
+  const togglePick = (uid: string) => {
+    if (!choosing || choosing.step.kind !== 'target') return
+    const max = choosing.step.max
+    setPicked(p => p.includes(uid) ? p.filter(x => x !== uid) : max === 1 ? [uid] : p.length < max ? [...p, uid] : p)
+  }
   const tapMine = (u: UnitInPlay) => {
+    if (pickable.has(u.uid)) return togglePick(u.uid)
     if (!free) return setSheet({ kind: 'unit', uid: u.uid })
     if (selected === u.uid) return reset()
     setSelected(u.uid); setTargeting(false); setAiming(null)
   }
   const tapTheirs = (u: UnitInPlay) => {
+    if (pickable.has(u.uid)) return togglePick(u.uid)
     if (targeting && sel && u.rested) return setAiming({ kind: 'unit', uid: u.uid })
     setSheet({ kind: 'unit', uid: u.uid })
   }
   const handTap = (i: number) => {
     if (discarding) return send({ type: 'discard', player: me, handIndex: i })
+    if (choosing?.step.kind === 'discard') {
+      const n = choosing.step.n
+      return setPickedHand(p => p.includes(i) ? p.filter(x => x !== i) : n === 1 ? [i] : p.length < n ? [...p, i] : p)
+    }
     reset()
     setSheet({ kind: 'hand', index: i })
   }
 
   const unitState = (u: UnitInPlay, mine: boolean): 'ready' | 'target' | 'selected' | 'dim' | undefined => {
+    if (choosing?.step.kind === 'target') return picked.includes(u.uid) ? 'selected' : pickable.has(u.uid) ? 'target' : 'dim'
     if (mine) {
       if (selected === u.uid) return 'selected'
       if (targeting) return 'dim'
@@ -255,7 +275,7 @@ export function Board({ db, s, me, act, error, clearError, undo, oppLabel, oppSt
   const tray: ReactNode = (() => {
     if (resolving && myPrompt?.kind === 'effect') return (
       <div className="flex items-center gap-3">
-        <button className="relative aspect-[63/88] w-12 shrink-0 rounded-[5px]" onClick={() => setSheet({ kind: 'card', cardId: myPrompt.cardId })} aria-label="See card"><Art card={db.get(myPrompt.cardId)} cardId={myPrompt.cardId} /></button>
+        <button className="gb-cast relative aspect-[63/88] w-12 shrink-0 rounded-[5px]" onClick={() => setSheet({ kind: 'card', cardId: myPrompt.cardId })} aria-label="See card"><Art card={db.get(myPrompt.cardId)} cardId={myPrompt.cardId} /></button>
         <div className="min-w-0 flex-1">
           <p className="line-clamp-3 text-[13px] leading-snug">{myPrompt.text}</p>
           <p className="mt-0.5 text-[11px] text-muted">Tap units to apply it</p>
@@ -266,6 +286,31 @@ export function Board({ db, s, me, act, error, clearError, undo, oppLabel, oppSt
         </div>
       </div>
     )
+    if (choosing) {
+      const st = choosing.step
+      if (st.kind === 'discard') return (
+        <div className="flex items-center gap-3">
+          <p className="flex-1 text-sm"><b>Discard {st.n}</b><span className="block text-xs text-muted">Tap {st.n === 1 ? 'a card' : `${st.n} cards`} in your hand</span></p>
+          <button className="btn-primary h-10 px-5" disabled={pickedHand.length !== st.n} onClick={() => send({ type: 'choose', player: me, handIndexes: pickedHand })}>Discard</button>
+        </div>
+      )
+      if (st.kind !== 'target') return null
+      const need = Math.min(st.min, pickable.size)
+      return (
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center gap-3">
+            <button className="gb-cast relative aspect-[63/88] w-10 shrink-0 rounded-[4px]" onClick={() => setSheet({ kind: 'card', cardId: choosing.cardId })} aria-label="See card"><Art card={db.get(choosing.cardId)} cardId={choosing.cardId} /></button>
+            <p className="min-w-0 flex-1 text-sm leading-snug"><b>{describeTarget(st)}</b><span className="line-clamp-2 block text-xs text-[#c9d0e4]">{choosing.text.replace(/^(?:【[^】]+】|\/)+/, '')}</span></p>
+          </div>
+          <div className={need === 0 ? 'grid grid-cols-[1fr_2fr] gap-2' : 'grid gap-2'}>
+            {need === 0 && <button className="btn-ghost h-11" onClick={() => send({ type: 'choose', player: me, uids: [] })}>Skip</button>}
+            <button className="btn-primary h-11 text-base" disabled={picked.length < Math.max(need, 1) || picked.length > st.max} onClick={() => send({ type: 'choose', player: me, uids: picked })}>
+              {picked.length ? `Confirm ${picked.length}` : 'Tap a glowing unit'}
+            </button>
+          </div>
+        </div>
+      )
+    }
     if (inAction) return (
       <div className="flex items-center gap-3">
         <p className="flex-1 text-sm"><b>Before damage</b><span className="block text-xs text-muted">Play an 【Action】 card or ability, or continue</span></p>
@@ -307,7 +352,8 @@ export function Board({ db, s, me, act, error, clearError, undo, oppLabel, oppSt
   })()
 
   return (
-    <div className="gb-table fixed inset-0 z-30 flex flex-col overflow-hidden text-ink landscape:flex-row">
+    <div ref={root} className="gb-table fixed inset-0 z-30 flex flex-col overflow-hidden text-ink landscape:flex-row">
+      <FxLayer s={s} root={root} me={me} />
       <div className="gb-mat flex min-h-0 flex-1 flex-col landscape:min-w-0">
         {/* top bar */}
         <header className="flex items-center gap-2 px-2" style={{ paddingTop: 'calc(0.4rem + env(safe-area-inset-top))' }}>
@@ -327,7 +373,7 @@ export function Board({ db, s, me, act, error, clearError, undo, oppLabel, oppSt
         {/* opponent side */}
         <section aria-label="Opponent" className="flex flex-col gap-1.5 pb-2 pt-1">
           <div className="flex items-center justify-between px-2">
-            <Defences db={db} p={opp} shake={hits.current.opp} target={targeting} onTarget={() => setAiming({ kind: 'player' })} />
+            <Defences db={db} p={opp} side={other(me)} shake={hits.current.opp} target={targeting} onTarget={() => setAiming({ kind: 'player' })} />
             <Gems p={opp} />
           </div>
           <Row count={opp.units.length}>{opp.units.map(u => <Unit key={u.uid} db={db} s={s} u={u} mine={false} state={unitState(u, false)} onTap={() => tapTheirs(u)} />)}</Row>
@@ -349,7 +395,7 @@ export function Board({ db, s, me, act, error, clearError, undo, oppLabel, oppSt
         <section aria-label="You" className="flex flex-col gap-1.5 pt-2">
           <Row count={my.units.length}>{my.units.map(u => <Unit key={u.uid} db={db} s={s} u={u} mine state={unitState(u, true)} onTap={() => tapMine(u)} />)}</Row>
           <div className="flex items-center justify-between px-2">
-            <Defences db={db} p={my} shake={hits.current.me} target={false} />
+            <Defences db={db} p={my} side={me} shake={hits.current.me} target={false} />
             <div className="flex items-center gap-3 text-[11px] text-muted">
               <span>Deck <b className="font-display text-ink">{my.deck.length}</b></span>
               <span>Trash <b className="font-display text-ink">{my.trash.length}</b></span>
@@ -378,8 +424,8 @@ export function Board({ db, s, me, act, error, clearError, undo, oppLabel, oppSt
                   className={`relative block w-[76px] shrink-0 origin-bottom landscape:w-[58px] ${i ? '-ml-6' : ''}`}
                   style={{ transform: `rotate(${rot}deg) translateY(${Math.abs(i - mid) * 2}px)` }}>
                   <span className="gb-pop block">
-                    <span className={`relative block aspect-[63/88] rounded-[7px] ${ok ? 'gb-ready' : ''} ${discarding ? 'ring-2 ring-bad' : ''}`}
-                      style={{ boxShadow: ok || discarding ? undefined : `0 0 0 1.5px ${FRAME[c?.colour ?? 'white']}88, -4px 4px 10px #000a` }}>
+                    <span className={`relative block aspect-[63/88] rounded-[7px] ${ok ? 'gb-ready' : ''} ${discarding || choosing?.step.kind === 'discard' ? 'ring-2 ring-bad' : ''} ${pickedHand.includes(i) ? '-translate-y-3 ring-[3px] ring-fin' : ''}`}
+                      style={{ boxShadow: ok || discarding || pickedHand.includes(i) ? undefined : `0 0 0 1.5px ${FRAME[c?.colour ?? 'white']}88, -4px 4px 10px #000a` }}>
                       <Art card={c} cardId={id} />
                       <span className={`absolute -left-1 -top-1 grid h-6 w-6 place-items-center rounded-full border-2 font-display text-[13px] font-bold ${ok ? 'border-fin bg-[#2a2006] text-fin' : 'border-white/30 bg-[#0b0f1d] text-white/80'}`}>{c?.cost ?? 0}</span>
                     </span>

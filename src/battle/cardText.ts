@@ -37,16 +37,17 @@ export function keywords(...cards: (Card | undefined)[]): Keywords {
   return k
 }
 
-// text of one trigger, e.g. 【Deploy】, without the reminder lines
+// the effect line that starts with a trigger tag, e.g. 【Deploy】 (a line can carry several tags, like 【Main】/【Action】)
+const startsWith = (line: string, trigger: string) => {
+  const tags = line.match(/^(?:【[^】]+】|\/)+/)?.[0] ?? ''
+  return tags.includes(`【${trigger}】`)
+}
 export function triggerText(card: Card | undefined, trigger: string): string | null {
-  const e = card?.effect ?? ''
-  const i = e.indexOf(`【${trigger}】`)
-  if (i < 0) return null
-  return e.slice(i).split('\n')[0]
+  return (card?.effect ?? '').split('\n').find(l => startsWith(l, trigger)) ?? null
 }
 
 export function hasTrigger(card: Card | undefined, trigger: string): boolean {
-  return (card?.effect ?? '').includes(`【${trigger}】`)
+  return (card?.effect ?? '').split('\n').some(l => startsWith(l, trigger))
 }
 
 // Burst text the engine can run itself
