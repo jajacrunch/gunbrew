@@ -4,6 +4,7 @@ import { useFoundArts } from '../hooks/useFoundArts'
 import { artImage } from '../lib/prices'
 import type { Card } from '../lib/types'
 import { yuyuteiSearchUrl } from '../lib/extras'
+import { useFocusOnReturn } from '../hooks/useFocusOnReturn'
 import { CardImage, ColourPip, ZoomCard } from './CardImage'
 import { store } from '../data'
 import type { CollectionItem } from '../lib/extras'
@@ -82,6 +83,7 @@ export function CardSheet({ cardId, card, qtyInDeck, onClose, onAdd, onRemove, a
               {effectParts(card.effect).map((p, i) => p.kw ? <b key={i} className="font-semibold text-fin">{p.t}</b> : <span key={i}>{p.t}</span>)}
             </p>
           ) : <p className="mt-4 text-sm text-muted">No card text.</p>}
+          <PricePanel cardId={cardId} own={own} />
           {own && <OwnedPanel own={own} />}
           {actions && <div className="mt-4 flex flex-wrap gap-2">{actions}</div>}
           <BuyListControl cardId={cardId} own={own} />
@@ -89,8 +91,8 @@ export function CardSheet({ cardId, card, qtyInDeck, onClose, onAdd, onRemove, a
             {onRemove && <button className="btn-ghost w-11" onClick={onRemove} aria-label="Remove one">−</button>}
             {qtyInDeck != null && <span className="w-10 text-center font-display text-lg font-bold tabular-nums">{qtyInDeck}</span>}
             {onAdd && <button className="btn-ghost w-11" onClick={onAdd} aria-label="Add one">+</button>}
-            <a className="btn-ghost ml-auto" href={yuyuteiSearchUrl(cardId)} target="_blank" rel="noreferrer">YUYU-TEI</a>
-            <button className="btn-primary" onClick={onClose}>Done</button>
+            
+            <button className="btn-primary ml-auto" onClick={onClose}>Done</button>
           </div>
         </div>
       )}
@@ -153,6 +155,39 @@ function OwnedPanel({ own: { item, set, decksUse } }: { own: Ownership }) {
       <div className="mt-2"><Count label="Ordered, on the way" value={item.ordered} onChange={ordered => set({ ...item, ordered })} /></div>
       {item.ordered > 0 && <button className="btn-primary mt-3 w-full" onClick={() => set({ ...item, owned: item.owned + item.ordered, ordered: 0 })}>Mark {item.ordered} arrived</button>}
       {decksUse > 0 && <p className="mt-3 text-sm text-muted">Your built decks use {decksUse}.{short ? <> You're <b className="text-fin">{short} short</b>.</> : ' You have enough.'}</p>}
+    </section>
+  )
+}
+
+// the price you saw on YUYU-TEI: open the card there, come back, type it in
+function PricePanel({ cardId, own }: { cardId: string; own?: Ownership }) {
+  const [mine, setMine] = useState<CollectionItem | null>(null)
+  useEffect(() => {
+    if (own) return
+    let live = true
+    store.getCollection().then(c => { if (live) setMine(c[cardId] ?? { owned: 0, ordered: 0 }) }).catch(() => {})
+    return () => { live = false }
+  }, [cardId, own])
+  const item = own?.item ?? mine
+  const price = useRef<HTMLInputElement>(null)
+  const ret = useFocusOnReturn()
+  const savePrice = (raw: string) => {
+    if (!item) return
+    const n = raw.trim() === '' ? null : Math.max(0, Math.round(Number(raw.replace(/[^\d]/g, ''))))
+    if ((item.priceYen ?? null) === n) return
+    const next = { ...item, priceYen: n }
+    if (own) own.set(next)
+    else { setMine(next); void store.setCollection(cardId, next).then(() => window.dispatchEvent(new Event('gcg:collection'))).catch(() => {}) }
+  }
+  return (
+    <section className="mt-4 flex items-center gap-2 rounded-xl border border-line bg-base p-3" aria-label="Price">
+      <a className="btn-ghost h-10 shrink-0" href={yuyuteiSearchUrl(cardId)} target="_blank" rel="noreferrer" onClick={() => ret.arm(price.current)}>Check YUYU-TEI</a>
+      <label className="ml-auto flex w-28 items-center gap-1 rounded-lg border border-line bg-panel px-2 focus-within:border-fin">
+        <span className="text-muted">¥</span>
+        <input ref={price} key={`${cardId}-${item?.priceYen ?? ''}`} inputMode="numeric" defaultValue={item?.priceYen ?? ''} placeholder="price" disabled={!item}
+          aria-label="Price you saw" className="w-full border-0 bg-transparent px-0 py-2 text-right tabular-nums"
+          onBlur={e => savePrice(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }} />
+      </label>
     </section>
   )
 }

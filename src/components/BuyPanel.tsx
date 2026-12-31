@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { store } from '../data'
 import { useLoad } from '../hooks/useLoad'
 import type { Card, DeckEntry } from '../lib/types'
@@ -8,6 +8,7 @@ import { buyList, buyListText, orderAll, ownAll, yen } from '../lib/buyList'
 import { telegramUrl, whatsappUrl } from '../lib/exportFormats'
 import { CardImage } from './CardImage'
 import { useFx } from '../hooks/useFx'
+import { useFocusOnReturn } from '../hooks/useFocusOnReturn'
 import { CURRENCIES, formatConverted, type Currency } from '../lib/currency'
 import { ErrorNote } from './Layout'
 import { fromView, spareView } from '../lib/ownership'
@@ -19,11 +20,14 @@ const NONE = new Map<string, number>()
 export function BuyPanel({ deckName, entries, cards, onCardTap, onCollectionChange, taken = NONE }: Props) {
   const col = useLoad(() => store.getCollection())
   const [error, setError] = useState<string | null>(null)
+  // a price typed in a card pop-up shows up here straight away
+  useEffect(() => { const f = () => col.reload(); window.addEventListener('gcg:collection', f); return () => window.removeEventListener('gcg:collection', f) }, [col.reload])
   const [msg, setMsg] = useState<string | null>(null)
   // copies sitting in your other built decks aren't free for this one
   const view = useMemo(() => spareView(col.data ?? {}, taken), [col.data, taken])
   const list = useMemo(() => buyList(entries, view), [entries, view])
   const fx = useFx()
+  const ret = useFocusOnReturn()
   const conv = (yenAmount: number) => (fx.currency !== 'none' && fx.rates ? formatConverted(yenAmount, fx.currency, fx.rates) : null)
   const text = buyListText(deckName, list, cards)
 
@@ -81,7 +85,8 @@ export function BuyPanel({ deckName, entries, cards, onCardTap, onCollectionChan
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium"><span className="font-display text-fin">{r.toBuy}×</span> {c?.name ?? r.cardId}</p>
                 <p className="text-xs text-muted">{r.cardId}{r.owned ? `, ${r.owned} spare` : ''}{r.ordered ? `, ${r.ordered} ordered` : ''}</p>
-                <a className="text-xs text-c-blue underline-offset-2 hover:underline" href={yuyuteiSearchUrl(r.cardId)} target="_blank" rel="noreferrer">Check YUYU-TEI</a>
+                <a className="text-xs text-c-blue underline-offset-2 hover:underline" href={yuyuteiSearchUrl(r.cardId)} target="_blank" rel="noreferrer"
+                  onClick={() => ret.arm(document.querySelector<HTMLInputElement>(`input[aria-label="Price for ${r.cardId}"]`))}>Check YUYU-TEI</a>
                 {r.priceYen != null && conv(r.priceYen) && <span className="ml-2 text-xs text-muted">≈ {conv(r.priceYen)} each</span>}
               </div>
               <label className="flex w-24 shrink-0 items-center gap-1 rounded-lg border border-line bg-panel px-2 focus-within:border-fin">
