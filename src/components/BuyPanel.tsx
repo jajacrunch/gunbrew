@@ -8,6 +8,8 @@ import { buyList, buyListText, orderAll, ownAll, yen } from '../lib/buyList'
 import { telegramUrl, whatsappUrl } from '../lib/exportFormats'
 import { CardImage } from './CardImage'
 import { useFx } from '../hooks/useFx'
+import { useYyt } from '../hooks/useYyt'
+import { Link } from 'react-router-dom'
 import { CURRENCIES, formatConverted, type Currency } from '../lib/currency'
 import { ErrorNote } from './Layout'
 import { fromView, spareView } from '../lib/ownership'
@@ -22,7 +24,8 @@ export function BuyPanel({ deckName, entries, cards, onCardTap, onCollectionChan
   const [msg, setMsg] = useState<string | null>(null)
   // copies sitting in your other built decks aren't free for this one
   const view = useMemo(() => spareView(col.data ?? {}, taken), [col.data, taken])
-  const list = useMemo(() => buyList(entries, view), [entries, view])
+  const yyt = useYyt()
+  const list = useMemo(() => buyList(entries, view, yyt.data?.cheapest), [entries, view, yyt.data])
   const fx = useFx()
   const conv = (yenAmount: number) => (fx.currency !== 'none' && fx.rates ? formatConverted(yenAmount, fx.currency, fx.rates) : null)
   const text = buyListText(deckName, list, cards)
@@ -58,7 +61,7 @@ export function BuyPanel({ deckName, entries, cards, onCardTap, onCollectionChan
           <p className="font-display text-3xl font-bold tabular-nums">{list.cardsToBuy} <span className="text-base font-semibold text-muted">cards</span></p>
         </div>
         <div className="text-right">
-          <p className="text-sm text-muted">{list.unpriced ? `${list.unpriced} without a price` : 'Total'}</p>
+          <p className="text-sm text-muted">{list.unpriced ? `${list.unpriced} without a price` : list.rows.some(r => r.priceFrom === 'yyt') ? 'Total (YUYU-TEI prices)' : 'Total'}</p>
           <p className="font-display text-3xl font-bold tabular-nums text-fin">{yen(list.totalYen)}</p>
           {conv(list.totalYen) && <p className="text-sm tabular-nums text-muted">≈ {conv(list.totalYen)}</p>}
         </div>
@@ -81,12 +84,12 @@ export function BuyPanel({ deckName, entries, cards, onCardTap, onCollectionChan
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium"><span className="font-display text-fin">{r.toBuy}×</span> {c?.name ?? r.cardId}</p>
                 <p className="text-xs text-muted">{r.cardId}{r.owned ? `, ${r.owned} spare` : ''}{r.ordered ? `, ${r.ordered} ordered` : ''}</p>
-                <a className="text-xs text-c-blue underline-offset-2 hover:underline" href={yuyuteiSearchUrl(r.cardId)} target="_blank" rel="noreferrer">Check YUYU-TEI</a>
+                <a className="text-xs text-c-blue underline-offset-2 hover:underline" href={yuyuteiSearchUrl(r.cardId)} target="_blank" rel="noreferrer">{r.priceFrom === 'yyt' ? 'YUYU-TEI price' : 'Check YUYU-TEI'}</a>
                 {r.priceYen != null && conv(r.priceYen) && <span className="ml-2 text-xs text-muted">≈ {conv(r.priceYen)} each</span>}
               </div>
               <label className="flex w-24 shrink-0 items-center gap-1 rounded-lg border border-line bg-panel px-2 focus-within:border-fin">
                 <span className="text-muted">¥</span>
-                <input key={`${r.cardId}-${r.priceYen}`} inputMode="numeric" defaultValue={r.priceYen ?? ''} placeholder="each"
+                <input key={`${r.cardId}-${r.priceYen}-${r.priceFrom}`} inputMode="numeric" defaultValue={r.priceFrom === 'you' ? r.priceYen ?? '' : ''} placeholder={r.priceFrom === 'yyt' ? String(r.priceYen) : 'each'}
                   aria-label={`Price for ${r.cardId}`} className="w-full border-0 bg-transparent px-0 py-1.5 text-right tabular-nums"
                   onBlur={e => setPrice(r.cardId, e.target.value)} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }} />
               </label>
@@ -95,6 +98,7 @@ export function BuyPanel({ deckName, entries, cards, onCardTap, onCollectionChan
         })}
       </ul>
 
+      {!yyt.data?.byCard.size && <p className="-mt-2 text-xs text-muted"><Link to="/yyt" className="text-fin">Get YUYU-TEI prices</Link> to fill these in automatically.</p>}
       <div className="flex flex-wrap gap-2">
         <button className="btn-primary" onClick={() => { save(ownAll(entries, view)); setMsg('Marked as owned. This deck is complete.') }}>I already own these</button>
         <button className="btn-ghost" onClick={() => { save(orderAll(list, view)); setMsg('Marked as ordered. Collection updates when they arrive.') }}>Mark all as ordered</button>

@@ -50,6 +50,10 @@ export interface Store {
   unfollow(id: string): Promise<void>
   social(): Promise<Social>
 
+  // YUYU-TEI prices (shared by everyone)
+  listYyt(): Promise<YytRow[]>
+  saveYyt(rows: { cardId: string; listings: YytRow['listings'] }[]): Promise<number>
+
   // online battles
   createRoom(deck: Room['hostDeck'], settings: RoomSettings): Promise<Room>
   joinRoom(code: string, deck: Room['hostDeck']): Promise<Room>
@@ -62,6 +66,7 @@ export interface Store {
   watchRoom(id: string, onRoom: (r: Room) => void, onPresence: (othersOnline: number) => void): () => void
 }
 
+export interface YytRow { cardId: string; listings: import('../lib/yuyutei').YytListing[]; fetchedAt: string }
 export interface RoomSettings { takebacks: boolean }
 export interface TakebackRequest { by: 0 | 1; version: number; prev: unknown; text: string }
 export interface Room {
