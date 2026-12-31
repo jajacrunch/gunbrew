@@ -43,7 +43,7 @@ export interface Deck {
 }
 
 export interface RuleIssue {
-  code: 'MAIN_SIZE' | 'RESOURCE_SIZE' | 'COPY_LIMIT' | 'COLOUR_LIMIT'
+  code: 'MAIN_SIZE' | 'RESOURCE_SIZE' | 'COPY_LIMIT' | 'COLOUR_LIMIT' | 'BANNED' | 'RESTRICTED' | 'BANNED_PAIR' | 'WRONG_ZONE'
   message: string
   cardId?: string
 }
