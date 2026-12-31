@@ -1,6 +1,6 @@
 // The battle table, driven by the rules engine: it shows the engine's view for one player and offers only the moves
 // the engine lists. Every card's questions (targets, yes/no, pick cards, order, numbers, modes) come from engine asks.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useBottomSheet } from '../hooks/useBottomSheet'
 import type { Card } from '../lib/types'
 import { Art, Back } from './Faces'
@@ -23,8 +23,10 @@ interface Props {
   timer?: string
   extra?: ReactNode
   thinking?: boolean
+  spots?: Spot[] // played cards and Bursts, for the spotlight
   onLeave: () => void
 }
+export type Spot = { id: number; player: number; number: string; burst: boolean }
 
 const FRAME: Record<string, string> = { blue: '#4c7df0', green: '#3fae6a', red: '#e0503f', white: '#d9d3c2', purple: '#9a6be0' }
 const KW: Record<string, string> = { Blocker: 'Blocker', HighManeuver: 'High-Maneuver', FirstStrike: 'First Strike', Suppression: 'Suppression', Repair: 'Repair', Breach: 'Breach', Support: 'Support' }
@@ -66,7 +68,8 @@ function UnitTile({ db, u, state, onTap, attacking }: { db: CardDb; u: CardV; st
     <button type="button" onClick={onTap} data-uid={u.obj}
       aria-label={`${card?.name ?? u.number}, AP ${u.ap}, HP ${left}${u.rested ? ', rested' : ''}${u.pilot ? `, pilot ${db.get(u.pilot.number)?.name}` : ''}`}
       className={`relative block aspect-[63/88] w-full transition-transform duration-200 ${u.rested ? 'rotate-[10deg] scale-[.88] brightness-75' : ''} ${state === 'selected' ? '-translate-y-2' : ''} ${state === 'dim' ? 'opacity-40' : ''}`}>
-      <span className="gb-pop block h-full w-full">
+      <span className="gb-pop relative block h-full w-full">
+        <span className="gb-land pointer-events-none absolute left-1/2 top-1/2 block aspect-square w-[130%] rounded-full border-2 border-fin/70 shadow-[0_0_16px_#f2c23088]" aria-hidden />
         <span key={u.damage} className={`relative block h-full w-full rounded-[6px] ${u.damage ? 'gb-shake' : ''} ${attacking ? 'gb-lunge' : ''} ${ring}`}
           style={{ boxShadow: ring ? undefined : `0 0 0 1.5px ${FRAME[card?.colour ?? 'white']}, 0 4px 10px #0008` }}>
           <Art card={card} cardId={u.number} />
@@ -189,7 +192,7 @@ type R = { x: number; y: number; w: number; h: number }
 type Fx = { id: number; kind: 'beam'; from: R; to: R; mine: boolean } | { id: number; kind: 'num'; at: R; text: string; good: boolean } | { id: number; kind: 'boom'; at: R } | { id: number; kind: 'shatter'; at: R }
 let fxId = 1
 const mid = (r: R) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 })
-function FxLayer({ view, root, me }: { view: View; root: RefObject<HTMLElement | null>; me: number }) {
+function FxLayer({ view, root, me, onHurt }: { view: View; root: RefObject<HTMLElement | null>; me: number; onHurt: () => void }) {
   const [fx, setFx] = useState<Fx[]>([])
   const rects = useRef(new Map<number, R>())
   const prev = useRef<View | null>(null)
@@ -210,6 +213,7 @@ function FxLayer({ view, root, me }: { view: View; root: RefObject<HTMLElement |
         const def = rect(`[data-fx="def-${side}"]`)
         if (def && a0 && a1 && (a1.shields < a0.shields || (a0.base.length && !a1.base.length))) add.push({ id: fxId++, kind: 'shatter', at: def })
         const b0 = a0?.base[0], b1 = a1?.base[0]
+        if (i === me && a0 && a1 && (a1.shields < a0.shields || (a0.base.length && !a1.base.length) || (b0 && b1 && b0.obj === b1.obj && b1.damage > b0.damage))) onHurt()
         if (def && b0 && b1 && b0.obj === b1.obj && b1.damage > b0.damage) add.push({ id: fxId++, kind: 'num', at: def, text: `−${b1.damage - b0.damage}`, good: false })
       }
       for (const [atk, t] of view.battles) {
@@ -229,7 +233,7 @@ function FxLayer({ view, root, me }: { view: View; root: RefObject<HTMLElement |
       const ids = new Set(add.map(x => x.id))
       setTimeout(() => setFx(f => f.filter(x => !ids.has(x.id))), 1300)
     }
-  }, [view, me, root])
+  }, [view, me, root, onHurt])
   return <div className="pointer-events-none fixed inset-0 z-[45] overflow-hidden" aria-hidden>{fx.map(f => <OneFx key={f.id} f={f} />)}</div>
 }
 function OneFx({ f }: { f: Fx }) {
@@ -254,11 +258,73 @@ function OneFx({ f }: { f: Fx }) {
     return <span key={i} className="gb-shard absolute block h-3 w-2" style={{ left: c.x, top: c.y, background: 'linear-gradient(135deg,#9fb2ff,#3b4780)', clipPath: 'polygon(50% 0,100% 100%,0 70%)', ['--dx' as string]: `${Math.cos(g) * d}px`, ['--dy' as string]: `${Math.sin(g) * d}px`, ['--rot' as string]: `${(i % 2 ? 1 : -1) * (120 + i * 20)}deg` }} /> })}</>
 }
 
+// a played card or flipped Burst, shown big in the middle for a moment
+function Spotlight({ db, spots, me, oppLabel }: { db: CardDb; spots: Spot[]; me: number; oppLabel: string }) {
+  const seen = useRef<number | null>(null)
+  const [queue, setQueue] = useState<Spot[]>([])
+  useEffect(() => {
+    const top = spots.at(-1)?.id ?? -1
+    if (seen.current === null) { seen.current = top; return } // nothing old on first load
+    const fresh = spots.filter(x => x.id > seen.current! && (x.player !== me || x.burst))
+    seen.current = Math.max(seen.current, top)
+    if (fresh.length) setQueue(q => [...q, ...fresh].slice(-4))
+  }, [spots, me])
+  const cur = queue[0]
+  useEffect(() => { if (!cur) return; const t = setTimeout(() => setQueue(q => q.slice(1)), 1500); return () => clearTimeout(t) }, [cur])
+  if (!cur) return null
+  const card = db.get(cur.number)
+  const col = cur.burst ? '#4fd1ff' : cur.player === me ? '#f2c230' : '#c9a6ff'
+  return (
+    <div key={cur.id} className="gb-spot pointer-events-none fixed inset-0 z-[46] grid place-items-center" aria-live="polite">
+      <span className="gb-dim absolute inset-0" style={{ background: 'radial-gradient(circle, #0b0f1df0 25%, #0b0f1dc0 75%)' }} />
+      <span className="gb-spot-rays absolute left-1/2 top-1/2 block h-[150vmin] w-[150vmin] rounded-full" style={{ background: `repeating-conic-gradient(from 0deg, ${col}33 0 6deg, transparent 6deg 18deg)`, maskImage: 'radial-gradient(circle, #000 15%, transparent 60%)', WebkitMaskImage: 'radial-gradient(circle, #000 15%, transparent 60%)' }} />
+      <div className="gb-spot-card flex flex-col items-center gap-2" style={{ ['--spot-exit' as string]: cur.player === me ? '160px' : '-200px' }}>
+        <span className="rounded-full px-3 py-1 font-display text-xs font-bold tracking-[.25em]" style={{ background: `${col}26`, color: col, boxShadow: `0 0 0 1px ${col}66` }}>
+          {cur.burst ? 'BURST' : `${cur.player === me ? 'YOU' : oppLabel.split(' · ')[0].toUpperCase()} PLAY${cur.player === me ? '' : 'S'}`}
+        </span>
+        <span className="relative block aspect-[63/88] w-44 rounded-[12px]" style={{ boxShadow: `0 0 0 2px ${col}, 0 0 40px ${col}88, 0 20px 40px #000c` }}><Art card={card} cardId={cur.number} /></span>
+        <b className="max-w-[16rem] text-center font-display text-base leading-tight text-white drop-shadow-[0_2px_6px_#000]">{card?.name ?? cur.number}</b>
+      </div>
+    </div>
+  )
+}
+
+function TurnBanner({ view, mySide, oppLabel }: { view: View; mySide: number; oppLabel: string }) {
+  const [show, setShow] = useState<{ key: number; mine: boolean } | null>(null)
+  const last = useRef<string | null>(null)
+  useEffect(() => {
+    if (view.outcome || view.turn === 0) return
+    const k = `${view.turn}:${view.active}`
+    if (last.current === null) { last.current = k; return }
+    if (k === last.current) return
+    last.current = k
+    setShow({ key: view.turn, mine: view.active === mySide })
+    const t = setTimeout(() => setShow(null), 1300)
+    return () => clearTimeout(t)
+  }, [view.turn, view.active, view.outcome, mySide])
+  if (!show) return null
+  return (
+    <div key={show.key} className="pointer-events-none fixed inset-x-0 top-[38%] z-[44] overflow-hidden py-3" aria-hidden>
+      <div className={`gb-banner flex h-16 items-center justify-center ${show.mine ? 'bg-gradient-to-r from-transparent via-[#f2c230] to-transparent' : 'bg-gradient-to-r from-transparent via-[#7a5cff] to-transparent'}`}>
+        <span className={`gb-banner-text whitespace-nowrap font-display text-3xl font-bold ${show.mine ? 'text-[#1a1200]' : 'text-white'}`}>{show.mine ? 'YOUR TURN' : `${oppLabel.split(' · ')[0].toUpperCase()}'S TURN`}</span>
+      </div>
+    </div>
+  )
+}
+
 type SheetState = { kind: 'hand'; obj: Obj; number: string } | { kind: 'unit'; u: CardV; mine: boolean } | { kind: 'card'; number: string } | { kind: 'log' } | { kind: 'menu' } | { kind: 'trash'; who: number } | null
 
 // ---------- the board ----------
-export function BoardE({ db, view, actions, me, send, log, error, clearError, undo, oppLabel, oppStatus, timer, extra, thinking, onLeave }: Props) {
+export function BoardE({ db, view, actions, me, send, log, error, clearError, undo, oppLabel, oppStatus, timer, extra, thinking, spots = [], onLeave }: Props) {
   const root = useRef<HTMLDivElement>(null)
+  const [hurt, setHurt] = useState(0)
+  const onHurt = useCallback(() => {
+    setHurt(h => h + 1)
+    // restart the shake without remounting the table
+    const el = root.current
+    if (el) { el.classList.remove('gb-quake'); void el.offsetWidth; el.classList.add('gb-quake') }
+    try { navigator.vibrate?.([40, 30, 60]) } catch { /* not supported */ }
+  }, [])
   const [sheet, setSheet] = useState<SheetState>(null)
   const [selected, setSelected] = useState<Obj | null>(null) // my unit picked to attack/use
   const [aiming, setAiming] = useState(false)
@@ -413,7 +479,10 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
   const hand = my.hand.own
   return (
     <div ref={root} className="gb-table fixed inset-0 z-30 flex flex-col overflow-hidden text-ink landscape:flex-row">
-      <FxLayer view={view} root={root} me={me} />
+      <FxLayer view={view} root={root} me={me} onHurt={onHurt} />
+      {hurt > 0 && <span key={hurt} className="gb-hurt pointer-events-none fixed inset-0 z-[44]" aria-hidden />}
+      <TurnBanner view={view} mySide={my.side} oppLabel={oppLabel} />
+      <Spotlight db={db} spots={spots} me={me} oppLabel={oppLabel} />
       <div className="gb-mat flex min-h-0 flex-1 flex-col landscape:min-w-0">
         <header className="flex items-center gap-2 px-2" style={{ paddingTop: 'calc(0.4rem + env(safe-area-inset-top))' }}>
           <button onClick={() => setSheet({ kind: 'menu' })} aria-label="Menu" className="grid h-9 w-9 place-items-center rounded-full bg-white/5 text-[#c9d0e4]">

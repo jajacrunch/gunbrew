@@ -197,10 +197,22 @@ function LocalGame({ db, mine, theirs, deck, level, onExit, onRematch }: { db: C
   if (v.ask?.why === 'Redraw' && g.actions.some(a => a.act !== 'Concede')) return <OpeningHandE db={db} view={v} me={0} oppName={`AI (${level})`} actions={g.actions} send={send} />
   return (
     <>
-      <BoardE db={db} view={v} actions={g.actions} me={0} send={send} log={g.log} error={g.error} clearError={g.clearError} oppLabel={label} thinking={g.thinking}
+      <BoardE db={db} view={v} actions={g.actions} me={0} send={send} log={g.log} error={g.error} clearError={g.clearError} oppLabel={label} thinking={g.thinking} spots={g.spots}
         undo={{ label: 'Undo', enabled: g.canUndo, run: () => { void g.undo() } }} onLeave={leave} />
       {v.outcome && <GameOverE db={db} view={v} me={0} log={g.log} deck={deck} eventType="Gunbrew vs AI" oppName="AI" onDone={onExit} next={onRematch} nextLabel="Play again" />}
     </>
+  )
+}
+
+function Confetti() {
+  const bits = useMemo(() => Array.from({ length: 46 }, (_, i) => ({
+    left: (i * 37) % 100, drift: ((i * 53) % 60) - 30, spin: 360 + ((i * 97) % 720), dur: 2.6 + ((i * 13) % 20) / 10, delay: ((i * 7) % 15) / 10,
+    col: ['#f2c230', '#ffffff', '#4fd1ff', '#ff6b5a', '#9a6be0'][i % 5], w: 6 + (i % 3) * 3,
+  })), [])
+  return (
+    <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden>
+      {bits.map((b, i) => <span key={i} className="gb-confetti absolute top-0 block rounded-[2px]" style={{ left: `${b.left}%`, width: b.w, height: b.w * 1.6, background: b.col, ['--drift' as string]: `${b.drift}vw`, ['--spin' as string]: `${b.spin}deg`, ['--dur' as string]: `${b.dur}s`, ['--delay' as string]: `${b.delay}s` }} />)}
+    </div>
   )
 }
 
@@ -275,6 +287,7 @@ export function GameOverE({ db, view, me, log, deck, eventType, oppName, onDone,
   const reason = rev.find(l => /took \d+ battle damage|conceded|deck/.test(l)) ?? rev.find(l => / lost$/.test(l)) ?? ''
   return (
     <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-[#070a14]/95 px-6 text-center text-ink">
+      {won && <Confetti />}
       <div className="relative w-full overflow-hidden py-6">
         <span className={`gb-sweep absolute inset-0 ${won ? 'bg-gradient-to-r from-transparent via-[#f2c230]/35 to-transparent' : 'bg-gradient-to-r from-transparent via-[#ef6a5a]/25 to-transparent'}`} aria-hidden />
         <h1 className={`relative font-display text-6xl font-bold tracking-[.12em] ${won ? 'text-fin drop-shadow-[0_0_24px_#f2c23088]' : 'text-[#e8ecf7]'}`}>{won ? 'VICTORY' : 'DEFEAT'}</h1>

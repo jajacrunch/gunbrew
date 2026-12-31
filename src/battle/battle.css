@@ -111,3 +111,39 @@
   .gb-beam-line, .gb-impact, .gb-spark, .gb-flash, .gb-shard, .gb-cast { animation: none; opacity: 0 }
   .gb-float { animation-duration: 1.2s; animation-timing-function: steps(1, end) }
 }
+
+/* spotlight: a played card or flipped Burst, shown big for a moment */
+@keyframes gb-spot-in { 0% { transform: translateY(40px) scale(.4) rotateY(80deg); opacity: 0 } 45% { transform: translateY(-6px) scale(1.06) rotateY(0); opacity: 1 } 70% { transform: none } 100% { transform: none } }
+@keyframes gb-spot-out { to { transform: translateY(var(--spot-exit, -60px)) scale(.35); opacity: 0 } }
+@keyframes gb-spot-rays { from { transform: translate(-50%, -50%) rotate(0) scale(.6); opacity: 0 } 30% { opacity: .9 } to { transform: translate(-50%, -50%) rotate(40deg) scale(1.15); opacity: 0 } }
+.gb-spot { perspective: 900px }
+.gb-spot-card { animation: gb-spot-in .55s cubic-bezier(.2, .9, .25, 1.1) both, gb-spot-out .35s ease-in 1.15s forwards; will-change: transform, opacity }
+.gb-spot-rays { animation: gb-spot-rays 1.4s ease-out both; will-change: transform, opacity }
+
+/* turn banner */
+@keyframes gb-banner { 0% { transform: translateX(-120%) skewX(-14deg) } 18%, 72% { transform: translateX(0) skewX(-14deg) } 100% { transform: translateX(120%) skewX(-14deg) } }
+@keyframes gb-banner-text { 0% { letter-spacing: .6em; opacity: 0 } 25%, 75% { letter-spacing: .18em; opacity: 1 } 100% { opacity: 0 } }
+.gb-banner { animation: gb-banner 1.25s cubic-bezier(.3, .8, .3, 1) both; will-change: transform }
+.gb-banner-text { animation: gb-banner-text 1.25s ease-out both }
+
+/* taking damage: red edges and a small shake of the table */
+@keyframes gb-hurt { 0% { opacity: 0 } 15% { opacity: 1 } 100% { opacity: 0 } }
+@keyframes gb-quake { 0%, 100% { transform: none } 20% { transform: translate(-5px, 2px) } 40% { transform: translate(5px, -2px) } 60% { transform: translate(-3px, 1px) } 80% { transform: translate(2px, 0) } }
+.gb-hurt { animation: gb-hurt .7s ease-out both; background: radial-gradient(120% 90% at 50% 50%, transparent 55%, #ff2a1a66 100%) }
+.gb-quake { animation: gb-quake .4s ease-out }
+
+/* a unit landing */
+@keyframes gb-land { from { transform: translate(-50%, -50%) scale(.3); opacity: .9 } to { transform: translate(-50%, -50%) scale(1.9); opacity: 0 } }
+.gb-land { animation: gb-land .6s ease-out .12s both; will-change: transform, opacity }
+
+/* victory confetti */
+@keyframes gb-confetti { from { transform: translate3d(0, -10vh, 0) rotate(0) } to { transform: translate3d(var(--drift), 110vh, 0) rotate(var(--spin)) } }
+.gb-confetti { animation: gb-confetti var(--dur) linear var(--delay) both; will-change: transform }
+
+@media (prefers-reduced-motion: reduce) {
+  .gb-spot-card { animation: gb-spot-out .2s ease-in 1.2s forwards }
+  .gb-spot-rays, .gb-land, .gb-confetti, .gb-quake { animation: none; opacity: 0 }
+  .gb-banner, .gb-banner-text { animation-duration: 1.2s; animation-timing-function: steps(1, end) }
+}
+@keyframes gb-dim { 0% { opacity: 0 } 15%, 78% { opacity: 1 } 100% { opacity: 0 } }
+.gb-dim { animation: gb-dim 1.5s ease-out both }

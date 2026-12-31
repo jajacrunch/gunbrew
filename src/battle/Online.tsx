@@ -3,7 +3,7 @@ import { store, type Room } from '../data'
 import type { Deck } from '../lib/types'
 import type { CardDb } from './BoardE'
 import { BoardE } from './BoardE'
-import { Match, prettyLog } from './eng/client'
+import { Match, prettyLog, spotlightEvents } from './eng/client'
 import type { Action, MatchRecord } from './eng/types'
 import { engineDeck, GameOverE, GoFirst, OpeningHandE, toDeckList } from '../pages/Battle'
 
@@ -176,7 +176,9 @@ function OnlineRoom({ db, initial, meId, deck, onExit }: { db: CardDb; initial: 
   const view = m.view(me)
   const actions = m.actions(me)
   const names: [string, string] = me === 0 ? ['You', oppName] : [oppName, 'You']
-  const log = prettyLog(m.log(me), n => db.get(n)?.name ?? n, names)
+  const raw = m.log(me)
+  const log = prettyLog(raw, n => db.get(n)?.name ?? n, names)
+  const spots = spotlightEvents(raw, 0)
   const waitingOn = view.outcome ? null : view.ask?.player ?? null
   const left = Math.max(0, DECISION_SECONDS - Math.floor((now - Date.parse(room.updatedAt)) / 1000))
   const timer = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`
@@ -212,7 +214,7 @@ function OnlineRoom({ db, initial, meId, deck, onExit }: { db: CardDb; initial: 
   return (
     <>
       <BoardE db={db} view={view} actions={actions} me={me} send={a => void send(a)} log={log} error={error} clearError={() => setError('')}
-        oppLabel={oppName} oppStatus={<><span className={online ? 'text-ok' : 'text-bad'}>{online ? 'Connected' : 'Away'}</span> · Hand {view.players[opp].hand.count}</>}
+        oppLabel={oppName} spots={spots} oppStatus={<><span className={online ? 'text-ok' : 'text-bad'}>{online ? 'Connected' : 'Away'}</span> · Hand {view.players[opp].hand.count}</>}
         timer={waitingOn !== null ? timer : undefined}
         undo={room.settings.takebacks ? { label: asked ? 'Asked…' : 'Take back', enabled: !!canAsk, run: () => void ask() } : undefined}
         extra={

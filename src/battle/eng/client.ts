@@ -118,3 +118,13 @@ export function prettyLog(lines: string[], names: (n: string) => string, players
   }
   return out
 }
+
+/** Cards worth a spotlight, from raw log lines: what a player played, and Bursts flipping from shields. */
+export function spotlightEvents(lines: string[], from: number): { id: number; player: number; number: string; burst: boolean }[] {
+  const out: { id: number; player: number; number: string; burst: boolean }[] = []
+  for (let i = from; i < lines.length; i++) {
+    const m = lines[i].match(/^P(\d): ([A-Z]{1,4}\d{0,2}-\d{3}\S*) from (Hand|Shields) to Limbo$/)
+    if (m) out.push({ id: i, player: Number(m[1]) - 1, number: m[2], burst: m[3] === 'Shields' })
+  }
+  return out
+}

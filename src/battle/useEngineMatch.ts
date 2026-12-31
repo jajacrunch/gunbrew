@@ -1,7 +1,8 @@
 // A game against the AI on this phone, run by the rules engine.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { chooseAction, type Difficulty } from './eng/ai'
-import { Match, prettyLog } from './eng/client'
+import { Match, prettyLog, spotlightEvents } from './eng/client'
+import type { Spot } from './BoardE'
 import type { Action, EngineDeck, MatchRecord, View } from './eng/types'
 
 const AI = 1, ME = 0
@@ -13,6 +14,7 @@ export function useEngineMatch(decks: [EngineDeck, EngineDeck], level: Difficult
   const [view, setView] = useState<View | null>(null)
   const [actions, setActions] = useState<Action[]>([])
   const [log, setLog] = useState<string[]>([])
+  const [spots, setSpots] = useState<Spot[]>([])
   const [error, setError] = useState('')
   const [failed, setFailed] = useState('')
   const [thinking, setThinking] = useState(false)
@@ -24,7 +26,9 @@ export function useEngineMatch(decks: [EngineDeck, EngineDeck], level: Difficult
     if (!m) return
     setView(m.view(ME))
     setActions(m.actions(ME))
-    setLog(prettyLog(m.log(ME), names, ['You', 'AI']))
+    const raw = m.log(ME)
+    setLog(prettyLog(raw, names, ['You', 'AI']))
+    setSpots(spotlightEvents(raw, 0))
   }, [names])
 
   useEffect(() => {
@@ -75,5 +79,5 @@ export function useEngineMatch(decks: [EngineDeck, EngineDeck], level: Difficult
     refresh()
   }, [refresh])
 
-  return { view, actions, log, error, clearError: () => setError(''), failed, thinking, send, undo, canUndo: undoable.current.length > 0 && !thinking }
+  return { view, actions, log, spots, error, clearError: () => setError(''), failed, thinking, send, undo, canUndo: undoable.current.length > 0 && !thinking }
 }
