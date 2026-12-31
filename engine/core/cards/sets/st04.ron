@@ -1,0 +1,55 @@
+// Effects of ST04-001 to ST04-016, T-008 to T-011. How to write them: docs/CARD_WRITING.md.
+{
+    "ST04-001": [(
+        keywords: [(Blocker, 0)],
+        abilities: [
+            (on: On(Paired, This), needs: [Paired([LvMin(4)])], text: [Do([Choose("a", (Enemy, Battle, [HpMax(4)]), 1, 1), ToHand(It("a"))])]),
+        ],
+    )],
+    "ST04-002": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Draw(N(1))]), Then([Discard(N(1))])]),
+    ])],
+    "ST04-004": [(keywords: [(Blocker, 0)])],
+    "ST04-006": [(abilities: [
+        (on: On(Attacks, This), text: [Do([If(AtLeast(ThisAp, 5), [Choose("a", (Enemy, Battle, [LvMin(5)]), 1, 1), Damage(It("a"), N(3))])])]),
+    ])],
+    "ST04-007": [(keywords: [(Breach, 3)])],
+    "ST04-009": [(abilities: [
+        (on: On(Destroyed, This), needs: [Paired([])], text: [Do([If(AtLeast(Count(All((Your, Battle, [Linked, Other])), []), 1), [Draw(N(1))])])]),
+    ])],
+    "ST04-010": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Attacks, This), below: true, text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Give(It("a"), [Ap(-2)], Battle)])]),
+    ])],
+    "ST04-011": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Linked, This), below: true, text: [Do([Give(This, [MayAttackActive([LvMax(5)])], Turn)])]),
+    ])],
+    "ST04-012": [(abilities: [
+        (on: Burst, text: [Do([If(AtMost(Count(All((Your, Battle, [Token, Trait(["Earth Alliance"])])), []), 0), [DeployTokens("T-008", N(1), false)])])]),
+        (on: Main, text: [Do([If(AtMost(Count(All((Your, Battle, [Token, Trait(["Earth Alliance"])])), []), 0), [
+            Modes([[DeployTokens("T-010", N(1), false)], [DeployTokens("T-009", N(1), false)]]),
+        ])])]),
+    ])],
+    "ST04-013": [(abilities: [
+        (on: MainAction, text: [Do([Choose("a", (Enemy, Battle, [HpMax(3)]), 1, 1), ToHand(It("a"))])]),
+    ])],
+    "ST04-014": [(abilities: [
+        (on: MainAction, text: [Do([Choose("a", (Friendly, Battle, [LvMax(2)]), 1, 1), Give(It("a"), [Kw(FirstStrike, 0)], Turn)])]),
+    ])],
+    // An active Unit may be chosen too: the text does not ask for a rested one, unlike GD01-069 and GD01-121.
+    "ST04-015": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [Do([ShieldsToHand(N(1))])]),
+        (on: ActivateMain, once: true, cost: [Resources(2)], text: [Do([Choose("a", (Friendly, Battle, [Has(Blocker)]), 1, 1), Ready(It("a")), Give(It("a"), [CantAttack], Turn)])]),
+    ])],
+    "ST04-016": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [Do([ShieldsToHand(N(1))])]),
+        (on: ActivateMain, cost: [RestThis], text: [Do([Choose("a", (Friendly, Battle, []), 1, 1), Give(It("a"), [Ap(1)], Turn)])]),
+    ])],
+    "T-008": [(keywords: [(Blocker, 0)])],
+    "T-009": [(keywords: [(Blocker, 0)])],
+    "T-010": [(keywords: [(Blocker, 0)])],
+    "T-011": [(keywords: [(Blocker, 0)])],
+}

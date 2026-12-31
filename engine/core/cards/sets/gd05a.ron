@@ -1,0 +1,91 @@
+// Effects of GD05-001 to GD05-022 and T-026. How to write them: docs/CARD_WRITING.md.
+{
+    // The two rested for it are active Units of one's own, and it may be one of them itself.
+    "GD05-001": [(keywords: [(Repair, 2)], abilities: [
+        (on: ActivateMain, once: true, cost: [Rest(2, Your, [])], text: [Do([Ready(This)])]),
+    ])],
+    // A Unit, a Base or a Shield (Q336), also when both Units fall (Q337). Shields that go together are one event.
+    // The lowest among all enemy Units, whoever controls them; ST14-001 looks at each player's field for itself.
+    "GD05-002": [(abilities: [
+        (on: On(Deployed, This), text: [Do([
+            Choose("a", (Your, Battle, []), 1, 2),
+            Give(It("a"), [Has((on: Destroys(by: This, how: Battle, whose: Enemy, what: [Unit, Base, Shield]), text: [Do([Draw(N(1))])]))], Turn),
+        ])]),
+        (on: On(Attacks, This), needs: [Paired([])], text: [
+            Do([May([Discard(N(2))])]),
+            IfYouDo([Choose("a", (Enemy, Battle, [LowestLvOfAll([])]), 1, 1), ToDeckBottom(It("a"))]),
+        ]),
+    ])],
+    // Its own Pilot, which has gone with it, still counts (Q340), and so does any other one of its player.
+    "GD05-003": [(abilities: [
+        (on: On(Destroyed, This), text: [Do([IfElse(AtLeast(Count(ThisPilot, [Trait(["Orb"])]), 1), [Draw(N(1))], [
+            If(AtLeast(Count(All((Your, Battle, [PilotIs([Trait(["Orb"])])])), []), 1), [Draw(N(1))]),
+        ])])]),
+    ])],
+    // Both numbers fall together, down to 0 (Q341); in play it is Lv.6 again.
+    "GD05-004": [(abilities: [
+        (on: Always(This, [LvBy(-1, Count(All((Your, Battle, [Trait(["Orb"])])), [])), CostBy(-1, Count(All((Your, Battle, [Trait(["Orb"])])), []))]), from: Hand,
+            cond: AtMost(Count(All((Your, Battle, [LvMin(6)])), []), 0)),
+        (on: On(Linked, This), text: [Do([Choose("a", (Enemy, Battle, [LvMax(4)]), 1, 1), ToHand(It("a"))])]),
+    ])],
+    "GD05-005": [(keywords: [(Blocker, 0)])],
+    // Whatever kind of card it destroys (Q342), also when both Units fall (Q343).
+    "GD05-006": [(abilities: [
+        (on: Destroys(by: This, how: Battle, whose: Enemy, what: [Unit, Base, Shield]), once: true, cond: YourTurn, text: [Do([DeployTokens("T-027", N(1), false)])]),
+        (on: Always(This, [KwBy(Repair, Count(All((Your, Battle, [Token, Trait(["Calamity War"])])), []))])),
+    ])],
+    "GD05-007": [(abilities: [
+        (on: Always(This, [Ap(2), Kw(Repair, 1)]), needs: [Linked]),
+    ])],
+    // The colour asked for is that of the Pilot, and two such Pilots make it no cheaper than one.
+    "GD05-008": [(abilities: [
+        (on: Always(This, [Cost(-2)]), from: Hand, cond: AtLeast(Count(All((Your, Battle, [PilotIs([Trait(["Newtype"]), Not(Colour(Blue))])])), []), 1)),
+    ])],
+    "GD05-011": [(abilities: [
+        (on: On(Deployed, This), text: [
+            Do([May([Choose("a", (Your, Battle, [Other, Active, Trait(["Earth Alliance"])]), 1, 1), Rest(It("a"))])]),
+            IfYouDo([Choose("b", (Enemy, Battle, [Rested]), 1, 1), Damage(It("b"), N(2))]),
+        ]),
+    ])],
+    "GD05-012": [(abilities: [
+        (on: On(Linked, This), text: [Do([Choose("a", (Enemy, Battle, [Rested, LvMax(3)]), 1, 1), ToHand(It("a"))])]),
+    ])],
+    "GD05-013": [(keywords: [(Blocker, 0)])],
+    "GD05-015": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Choose("a", (Enemy, Battle, [Rested]), 1, 1), Damage(It("a"), N(1))])]),
+    ])],
+    // It notices its own arrival too (Q344).
+    "GD05-016": [(abilities: [
+        (on: On(Deployed, Card(Your, [Is(Unit), Trait(["Orb"])])), text: [Do([Give(This, [Kw(HighManeuver, 0)], Turn)])]),
+    ])],
+    // The three may be cards of any type (SO-10). Without an enemy Unit they are gone and no battle begins.
+    "GD05-017": [(keywords: [(Breach, 5)], abilities: [
+        (on: On(Paired, This), text: [
+            Do([May([Choose("a", (Your, Trash, [Trait(["Londo Bell"])]), 3, 3), Exile(It("a"))])]),
+            IfYouDo([Choose("b", (Enemy, Battle, []), 1, 1), Battle(This, It("b"))]),
+        ]),
+    ])],
+    // Several paid at once are one event (Q485). Two of this card lower the damage twice (Q484).
+    "GD05-018": [(abilities: [
+        (on: On(ExUsed, You), text: [Do([May([Choose("a", (Your, Battle, []), 1, 1), Give(It("a"), [Reduce(3, Enemy)], Turn)])])]),
+        (on: On(Deployed, This), text: [Do([PlaceExResources(N(3))])]),
+    ])],
+    // The look is not optional, only the taking is (Q477).
+    "GD05-019": [(abilities: [
+        (on: On(Destroyed, This), text: [Do([Look(3, Hand([Is(Unit), Trait(["Londo Bell"])], 1), Random)])]),
+    ])],
+    "GD05-020": [(abilities: [
+        (on: Always(This, [Kw(Breach, 3)]), needs: [Paired([])]),
+        (on: On(Deployed, This), text: [Do([If(AtLeast(Count(All((Your, Trash, [Trait(["Londo Bell"])])), []), 2), [PlaceExResources(N(1))])])]),
+    ])],
+    // Damage that comes while no such Pilot is there does not use up the turn.
+    "GD05-021": [(abilities: [
+        (on: ActivateAction, once: true, cost: [Resources(1)], text: [Do([Give(This, [Ap(4)], Battle)])]),
+        (on: Always(This, [Reduce(2, Enemy)]), once: true, cond: AtLeast(Count(All((Your, Battle, [PilotIs([Trait(["Earth Federation"])])])), []), 1)),
+    ])],
+    // As often as there are cards to pay with, and every time counts.
+    "GD05-022": [(keywords: [(Breach, 3)], abilities: [
+        (on: ActivateAction, cost: [Exile(2, [Is(Command)])], text: [Do([Give(This, [Reduce(2, Enemy)], Battle)])]),
+    ])],
+    "T-026": [(keywords: [(Breach, 1)])],
+}

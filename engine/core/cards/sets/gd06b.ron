@@ -1,0 +1,79 @@
+// Effects of GD06-023 to GD06-047. How to write them: docs/CARD_WRITING.md.
+{
+    // It stands up again only if the AP went to a Link Unit. Lv. 1 itself, it is never the one that is chosen.
+    "GD06-023": [(abilities: [
+        (on: On(Deployed, This), text: [
+            Do([Rest(This)]),
+            Then([
+                Choose("a", (Your, Battle, [Trait(["Neo Zeon"]), LvMin(3)]), 1, 1), Give(It("a"), [Ap(1)], Turn),
+                If(AtLeast(Count(It("a"), [Linked]), 1), [Ready(This)]),
+            ]),
+        ]),
+    ])],
+    "GD06-024": [(abilities: [
+        (on: On(Destroyed, This), text: [Do([Choose("a", (Enemy, Battle, [Has(Blocker), ApMax(3)]), 1, 1), Destroy(It("a"))])]),
+    ])],
+    // This Unit does not count, but it may be the one that is chosen.
+    "GD06-026": [(abilities: [
+        (on: On(Attacks, This), text: [Do([If(AtLeast(Count(All((Your, Battle, [Trait(["Ghingnham Fleet", "Long-Range Weapon"]), Other])), []), 3), [
+            Choose("a", (Your, Battle, []), 1, 1), Give(It("a"), [Ap(1), Kw(Repair, 2)], Turn),
+        ])])]),
+    ])],
+    // It may choose itself.
+    "GD06-027": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Choose("a", (Your, Battle, [Trait(["Neo Zeon"])]), 1, 1), Give(It("a"), [MayAttackActive([ApMax(4)])], Turn)])]),
+    ])],
+    "GD06-029": [(keywords: [(Breach, 3)])],
+    "GD06-030": [(abilities: [
+        (on: Always(This, [Ap(2)]), cond: AtLeast(Count(All((Your, Battle, [Trait(["Ghingnham Fleet", "Long-Range Weapon"]), Other])), []), 3)),
+    ])],
+    // The look is not optional, only the card is (Q502).
+    "GD06-032": [(abilities: [
+        (on: On(Destroyed, This), text: [Do([Look(2, Hand([Is(Unit), Trait(["Ghingnham Fleet", "Dianna Counter"])], 1), Random)])]),
+    ])],
+    // Its own damage is raised as well (Q504).
+    "GD06-033": [(abilities: [
+        (on: Always(This, [MoreDamage([Trait(["AEUG"])], 1)])),
+        (on: On(Deployed, This), text: [Do([Damage(All((Enemy, Battle, [])), N(2))])]),
+    ])],
+    // Cards of every type count in the trash, Commands with the trait too (SO-10).
+    "GD06-034": [(keywords: [(HighManeuver, 0)], abilities: [
+        (on: On(Deployed, This), text: [Do([If(AtLeast(Count(All((Your, Trash, [Trait(["Gjallarhorn"])])), []), 4), [
+            Look(4, Deploy([Is(Unit), Trait(["Gjallarhorn", "Tekkadan"]), LvMax(6)], 1), Random),
+        ])])]),
+    ])],
+    "GD06-035": [(abilities: [
+        (on: Destroys(by: This, how: Battle, whose: Enemy, what: [Unit]), once: true, cond: YourTurn, text: [Do([Choose("a", (Enemy, Battle, [ApMax(3)]), 1, 1), Damage(It("a"), N(2))])]),
+    ])],
+    "GD06-036": [(abilities: [
+        (on: On(Linked, This), text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), N(1))])]),
+    ])],
+    "GD06-037": [(abilities: [
+        (on: Always(This, [Kw(FirstStrike, 0)]), cond: All([YourTurn, Fights([Damaged])])),
+        (on: Always(All((Enemy, Battle, [])), [CantBeReadiedByEnemies]), needs: [Paired([])]),
+    ])],
+    "GD06-038": [(keywords: [(Breach, 3)], abilities: [
+        (on: On(Paired, This), text: [Do([Choose("a", (Enemy, Battle, [HighestLv([])]), 1, 1), Damage(It("a"), N(3))])]),
+    ])],
+    "GD06-039": [(abilities: [
+        (on: ActivateMain, cost: [DestroyUnlike(2, Your, [Other, Trait(["Gundam Team"]), LvMin(3), LvMax(3)]), DestroyThis], text: [Do([
+            Choose("a", (Your, Hand, [Is(Unit), Trait(["Gundam Team"]), LvMin(8)]), 1, 1), Deploy(It("a")),
+        ])]),
+    ])],
+    "GD06-041": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Choose("a", (Enemy, Battle, [ApMax(5)]), 1, 1), Damage(It("a"), N(1))])]),
+    ])],
+    "GD06-042": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Look(4, Pair([Is(Pilot), Trait(["Biological CPU"])]), Random)])]),
+    ])],
+    // The text names no side, so Units of other players get it too.
+    "GD06-043": [(abilities: [
+        (on: Always(All((Any, Battle, [Trait(["Gjallarhorn"]), Other])), [Ap(1)]), needs: [Linked], cond: YourTurn),
+    ])],
+    "GD06-045": [(abilities: [
+        (on: On(Destroyed, This), text: [Do([Choose("a", (Enemy, Battle, [LvMax(5)]), 1, 1), Damage(It("a"), N(1))])]),
+    ])],
+    "GD06-046": [(abilities: [
+        (on: On(Attacks, This), text: [Do([Choose("a", (Your, Battle, [Trait(["Gundam Team"]), Other]), 1, 1), Give(It("a"), [Ap(2)], Turn)])]),
+    ])],
+}

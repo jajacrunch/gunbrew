@@ -1,0 +1,4 @@
+// Cards of later sets that a few cases put on the table. Only the test programs read this file, so no deck can hold one.
+// When its own set is written, a card leaves this file for its packet.
+// Each is a whole definition with every printed value, `status: Implemented` and its complete text.
+[]

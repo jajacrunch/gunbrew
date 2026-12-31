@@ -1,0 +1,121 @@
+// Effects of GD02-109 to GD02-130. How to write them: docs/CARD_WRITING.md. A card with an effect that is missing here is refused by its number.
+{
+    "GD02-109": [(abilities: [
+        (on: MainAction, text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), N(1))])]),
+    ])],
+    // A card that is too dear may be chosen as well and then stays in the trash (SO-14).
+    "GD02-110": [(abilities: [
+        (on: Main, text: [Do([Choose("a", (Your, Trash, [Is(Unit), LvMax(5)]), 1, 1), DeployPaying(It("a"))])]),
+    ])],
+    "GD02-111": [(abilities: [
+        (on: Burst, text: [Do([Choose("a", (Enemy, Battle, [LvMax(3)]), 1, 1), Damage(It("a"), N(2))])]),
+        (on: Main, text: [
+            Do([Choose("a", (Your, Trash, [Is(Unit), Colour(Purple)]), 6, 6), Exile(It("a"))]),
+            IfYouDo([Choose("b", (Enemy, Battle, []), 1, 1), Destroy(It("b"))]),
+        ]),
+    ])],
+    "GD02-112": [(abilities: [
+        (on: Burst, text: [Do([Draw(N(1))])]),
+        (on: Main, text: [Do([Choose("a", (Your, Trash, [Is(Pilot), Colour(Purple)]), 1, 1), ToHand(It("a"))])]),
+    ])],
+    "GD02-113": [(abilities: [
+        (on: MainAction, text: [Do([
+            If(AtLeast(Count(All((Friendly, Battle, [Trait(["Teiwaz"]), Linked])), []), 1), [Choose("a", (Enemy, Battle, [ApMax(2)]), 1, 1), Destroy(It("a"))]),
+        ])]),
+    ])],
+    "GD02-114": [(abilities: [
+        (on: MainAction, text: [Do([Choose("a", (Friendly, Battle, [Damaged]), 1, 1), Give(It("a"), [Ap(2)], Turn)])]),
+    ])],
+    "GD02-115": [(abilities: [
+        (on: MainAction, text: [Do([Choose("a", (Friendly, Battle, [Trait(["Vulture"])]), 1, 1), Give(It("a"), [Ap(2)], Turn)])]),
+    ])],
+    "GD02-116": [(abilities: [
+        (on: Main, text: [Do([
+            If(AtLeast(Count(All((Your, Trash, [])), []), 7), [Choose("a", (Friendly, Battle, [Trait(["Vulture"])]), 1, 1), Give(It("a"), [MayAttackActive([LvMax(4)])], Turn)]),
+        ])]),
+    ])],
+    "GD02-117": [(abilities: [
+        (on: Burst, text: [Do([Choose("a", (Your, Trash, [Is(Base), Trait(["AEUG"])]), 1, 1), ToHand(It("a"))])]),
+        (on: Main, text: [Do([Draw(N(3))]), Then([Discard(N(2))])]),
+    ])],
+    // HP is what is left; the friendly Unit needs the keyword, it need not have blocked.
+    "GD02-118": [(abilities: [
+        (on: Action, text: [Do([Choose("a", (Enemy, Battle, [HpMax(4), BattlingA(Friendly, [Has(Blocker)])]), 1, 1), ToHand(It("a"))])]),
+    ])],
+    // Any enemy Unit, in the battle or not.
+    "GD02-119": [(abilities: [
+        (on: Action, text: [Do([
+            If(AtLeast(Count(All((Your, Battle, [Trait(["Gjallarhorn"]), Linked])), []), 1), [Choose("a", (Enemy, Battle, []), 1, 1), Give(It("a"), [Ap(-3)], Battle)]),
+        ])]),
+    ])],
+    "GD02-120": [(abilities: [
+        (on: Action, text: [Do([Choose("a", (Your, Field, [OneOf([Is(Unit), Is(Base)]), Trait(["AEUG"])]), 1, 1), Recover(It("a"), N(2))])]),
+    ])],
+    "GD02-121": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [
+            Do([ShieldsToHand(N(1))]),
+            Then([Choose("a", (Friendly, Battle, [Colour(Blue)]), 1, 1), Recover(It("a"), N(2))]),
+        ]),
+    ])],
+    "GD02-122": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [
+            Do([ShieldsToHand(N(1))]),
+            Then([Choose("a", (Enemy, Battle, [Rested, LvMax(4)]), 1, 1), Damage(It("a"), N(1))]),
+        ]),
+    ])],
+    "GD02-123": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [
+            Do([ShieldsToHand(N(1))]),
+            Then([Choose("a", (Friendly, Battle, [Token]), 1, 1), Give(It("a"), [MayAttackActive([ApMax(5)])], Turn)]),
+        ]),
+    ])],
+    // Turn and Lv. are those of the owner of the Base; a teammate's Units have the bonus too.
+    "GD02-124": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [Do([ShieldsToHand(N(1))])]),
+        (on: Always(All((Friendly, Battle, [Colour(Green), Trait(["Earth Federation"])])), [Ap(1)]), cond: All([YourTurn, YourLvMin(7)])),
+    ])],
+    "GD02-125": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [
+            Do([ShieldsToHand(N(1))]),
+            Then([If(YourTurn, [May([DiscardOf(N(1), [Colour(Red)])])])]),
+            IfYouDo([Draw(N(1))]),
+        ]),
+    ])],
+    "GD02-126": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [Do([ShieldsToHand(N(1))])]),
+        (on: On(Destroyed, This), text: [Do([Choose("a", (Enemy, Battle, [LvMax(4)]), 1, 1), Damage(It("a"), N(1))])]),
+    ])],
+    "GD02-127": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [Do([ShieldsToHand(N(1))])]),
+        (on: On(Destroyed, This), text: [Do([Mill(You, N(2))])]),
+    ])],
+    "GD02-128": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [
+            Do([ShieldsToHand(N(1))]),
+            Then([If(All([YourTurn, AtLeast(Count(All((Friendly, Battle, [Trait(["Teiwaz"]), Linked])), []), 1)]), [
+                Choose("a", (Enemy, Battle, [ApMax(2)]), 1, 1), Destroy(It("a")),
+            ])]),
+        ]),
+    ])],
+    "GD02-129": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [Do([ShieldsToHand(N(1))])]),
+        (on: Always(This, [NoEnemyEffectDamage])),
+    ])],
+    // In any turn: the text does not ask for the own one.
+    "GD02-130": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [
+            Do([ShieldsToHand(N(1))]),
+            Then([If(AtLeast(Count(All((Friendly, Battle, [Trait(["Gjallarhorn"])])), []), 1), [Choose("a", (Enemy, Battle, []), 1, 1), Give(It("a"), [Ap(-2)], Turn)])]),
+        ]),
+    ])],
+}

@@ -1,0 +1,78 @@
+// Effects of GD04-093 to GD04-111. How to write them: docs/CARD_WRITING.md. A card with an effect that is missing here is refused by its number.
+{
+    "GD04-093": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Linked, This), below: true, text: [Do([Choose("a", (Your, Battle, [Linked, Trait(["ZAFT"])]), 1, 1), Give(It("a"), [Reduce(2, Next)], Turn)])]),
+    ])],
+    "GD04-094": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Linked, This), below: true, text: [Do([Choose("a", (Your, Trash, [Is(Unit), Colour(Purple), Has(Suppression)]), 1, 1), ToHand(It("a"))])]),
+    ])],
+    "GD04-095": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Linked, This), below: true, text: [Do([Choose("a", (Your, Battle, [Trait(["Minerva Squad"])]), 1, 1), PassDamage(It("a"), This, Turn)])]),
+    ])],
+    "GD04-096": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: Deals(by: This, to: Card(Enemy, [Is(Unit), LvMax(5)])), needs: [Linked], below: true, text: [Do([Destroy(It("event"))])]),
+    ])],
+    "GD04-097": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Linked, This), below: true, text: [Do([Choose("a", (Enemy, Battle, [HpMax(3)]), 1, 1), ToHand(It("a"))])]),
+    ])],
+    "GD04-098": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: Always(This, [Reduce(2, EnemyEffect)]), needs: [Linked], below: true),
+    ])],
+    "GD04-099": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Attacks, This), needs: [Linked], below: true, text: [Do([May([Choose("a", (Enemy, Pilots, []), 1, 1), ToHand(It("a"))])])]),
+    ])],
+    // `Chosen` is how much was paid; deploying a Unit for its cost counts (Q286).
+    "GD04-100": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Paid, You), once: true, below: true, text: [Do([May([Give(This, [ApBy(1, Chosen)], Turn)])])]),
+    ])],
+    // Destruction by damage is something else (Q287). The draw does not need a friendly Unit.
+    "GD04-101": [(abilities: [
+        (on: Burst, text: [Do([ActivateMain(Card)])]),
+        (on: MainAction, text: [Do([Give(All((Friendly, Battle, [])), [CantBeDestroyedByEnemyEffects], Turn)]), Then([Draw(N(1))])]),
+    ])],
+    "GD04-102": [(abilities: [
+        (on: Burst, text: [Do([Draw(N(1))])]),
+        (on: Main, text: [Do([Choose("a", (Enemy, Battle, [Rested, LvMax(5)]), 1, 1), Give(It("a"), [StaysRested], NextStart)])]),
+    ])],
+    "GD04-103": [(abilities: [
+        (on: Main, text: [Do([Choose("a", (Your, Battle, []), 1, 1), Give(It("a"), [Kw(Repair, 2)], Turn)])]),
+    ])],
+    // A rested Unit may be chosen too: the text asks only for the Lv.
+    "GD04-104": [(abilities: [
+        (on: MainAction, text: [Do([Choose("a", (Enemy, Battle, [LvMax(2)]), 1, 2), Rest(It("a"))])]),
+    ])],
+    "GD04-105": [(abilities: [
+        (on: Main, text: [Do([Look(5, Hand([Is(Pilot)], 1), Random)])]),
+    ])],
+    "GD04-106": [(abilities: [
+        (on: Main, text: [Do([
+            IfElse(PaidEx, [Choose("a", (Friendly, Battle, [Trait(["Academy"])]), 1, 2)], [Choose("a", (Friendly, Battle, [Trait(["Academy"])]), 1, 1)]),
+            Give(It("a"), [MayAttackActive([ApMax(5)])], Turn),
+        ])]),
+    ])],
+    // It binds the enemy Units that are in play then, none that arrives later (SO-32).
+    "GD04-107": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: Action, text: [Do([Choose("a", (Your, Battle, [Rested]), 1, 1), Give(It("a"), [MustBeAttackedBy([])], Turn)])]),
+    ])],
+    "GD04-108": [(abilities: [
+        (on: MainAction, text: [Do([Choose("a", (Friendly, Battle, [Trait(["Academy"])]), 1, 1), IfElse(PaidEx, [Give(It("a"), [Reduce(4, Next)], Turn)], [Give(It("a"), [Reduce(2, Next)], Turn)])])]),
+    ])],
+    "GD04-109": [(abilities: [
+        (on: MainAction, text: [Do([Choose("a", (Enemy, Battle, [LvMax(6)]), 1, 1), Damage(It("a"), N(4))])]),
+    ])],
+    "GD04-110": [(abilities: [
+        (on: MainAction, text: [Do([DeployExBase])]),
+    ])],
+    "GD04-111": [(abilities: [
+        (on: MainAction, text: [Do([Choose("a", (Your, Battle, [Trait(["CB"])]), 1, 3), Give(It("a"), [Ap(2)], Turn)])]),
+    ])],
+}

@@ -1,0 +1,82 @@
+// Effects of GD04-049 to GD04-070. How to write them: docs/CARD_WRITING.md. A card with an effect that is missing here is refused by its number.
+{
+    // Cards of every type count (SO-10). The limit is for the Unit and for the Base; an EX Base has Lv. 0.
+    "GD04-049": [(keywords: [(Suppression, 0)], abilities: [
+        (on: On(AttacksPlayer, This), needs: [Paired([])], text: [
+            Do([May([Choose("a", (Your, Trash, [Trait(["Vulture"])]), 7, 7), Exile(It("a"))])]),
+            IfYouDo([Choose("b", (Enemy, Field, [OneOf([Is(Unit), Is(Base)]), LvMax(8)]), 1, 1), Destroy(It("b"))]),
+        ]),
+    ])],
+    // A card that is too dear may be chosen as well and then stays in the trash (SO-14).
+    "GD04-050": [(keywords: [(HighManeuver, 0)], abilities: [
+        (on: On(Attacks, This), needs: [Paired([])], text: [Do([May([
+            Choose("a", (Your, Trash, [Is(Unit), Trait(["Minerva Squad"])]), 1, 1), DeployPaying(It("a")),
+        ])])]),
+    ])],
+    "GD04-051": [(abilities: [
+        (on: Always(This, [MayAttackActive([AnyKeyword])]), needs: [Paired([Trait(["Vulture"])])], cond: AtLeast(Count(All((Your, Trash, [])), []), 7)),
+    ])],
+    // Both are damaged in one event.
+    "GD04-052": [(abilities: [
+        (on: On(Attacks, This), needs: [Paired([])], text: [Do([May([Choose("a", (Enemy, Battle, []), 1, 1), Damage(Both(It("a"), This), N(2))])])]),
+    ])],
+    "GD04-053": [(abilities: [
+        (on: Always(This, [Reduce(1, Enemy)]), once: true, needs: [Linked]),
+    ])],
+    "GD04-054": [(abilities: [
+        (on: Deals(by: This, to: Card(Enemy, [Is(Unit)])), text: [Do([Destroy(It("event"))])]),
+    ])],
+    // A rested Unit may be chosen too: the text asks only for AP.
+    "GD04-056": [(abilities: [
+        (on: On(Deployed, This), text: [
+            Do([Damage(This, N(1))]),
+            IfYouDo([Choose("a", (Enemy, Battle, [ApMax(3)]), 1, 1), Rest(It("a"))]),
+        ]),
+    ])],
+    // Counted once, when it is carried out (SO-22).
+    "GD04-057": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Choose("a", (Enemy, Battle, [LvMax(6)]), 1, 1), Give(It("a"), [ApBy(-1, Count(All((Your, Trash, [Is(Unit), NameHas("Gundam Virtue")])), []))], Turn)])]),
+    ])],
+    "GD04-058": [(abilities: [
+        (on: On(Destroyed, This), needs: [Paired([Trait(["Vulture"])])], text: [Do([If(YourTurn, [ToHand(ThisPilot)])])]),
+    ])],
+    "GD04-060": [(abilities: [
+        (on: On(Deployed, This), text: [Do([If(FromTrash, [Draw(N(1))])])]),
+    ])],
+    "GD04-061": [(keywords: [(Blocker, 0)], abilities: [
+        (on: Always(This, [CantAttack]), cond: AtMost(Count(All((Your, Trash, [])), []), 6)),
+    ])],
+    // One of the two limits is enough.
+    "GD04-063": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Choose("a", (Enemy, Battle, [OneOf([LvMax(1), ApMax(1)])]), 1, 1), Destroy(It("a"))])]),
+    ])],
+    // Blue cards of every type pay for it. Used while it is active, the second half holds all the same (SO-23).
+    "GD04-065": [(abilities: [
+        (on: ActivateMain, needs: [Linked], cost: [Exile(3, [Colour(Blue)])], text: [Do([Ready(This), Give(This, [CantAttackPlayer], Turn)])]),
+        (on: On(Attacks, This), text: [Do([Give(All((Enemy, Battle, [])), [Ap(-1)], Turn)])]),
+    ])],
+    // Any Command of its player, also one that is used in another way than from the hand.
+    "GD04-066": [(keywords: [(Suppression, 0)], abilities: [
+        (on: Plays([], false), text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Give(It("a"), [Ap(-2)], Turn)])]),
+    ])],
+    // The trash of any player, by the erratum. Only printed keywords count (Q276).
+    "GD04-067": [(abilities: [
+        (on: ActivateMain, once: true, cost: [Resources(1)], text: [Do([
+            Choose("a", (Any, Trash, [Is(Unit), OneOf([Has(Repair), Has(Breach), Has(FirstStrike), Has(Support), Has(HighManeuver), Has(Suppression), Has(Blocker)])]), 1, 1),
+            Give(This, [Ap(1)], Turn), CopyKeywords(It("a"), This),
+        ])]),
+    ])],
+    "GD04-068": [(keywords: [(Blocker, 0)], abilities: [
+        (on: Always(This, [Reduce(3, EnemyEffect)])),
+    ])],
+    // One effect at the end of any turn, so it stands here twice: for the own turn and for that of an enemy. The link is asked for at the end only (SO-33).
+    "GD04-069": [(keywords: [(Blocker, 0)], abilities: [
+        (on: On(TurnEnd, You), needs: [Linked], text: [Do([If(ThisTurn(Paid(1, [Other, Trait(["Militia", "Dianna Counter"])])), [Choose("a", (Your, Battle, [Trait(["Militia"])]), 1, 1), Ready(It("a"))])])]),
+        (on: On(TurnEnd, Foe), needs: [Linked], text: [Do([If(ThisTurn(Paid(1, [Other, Trait(["Militia", "Dianna Counter"])])), [Choose("a", (Your, Battle, [Trait(["Militia"])]), 1, 1), Ready(It("a"))])])]),
+    ])],
+    "GD04-070": [(abilities: [
+        (on: On(Deployed, This), text: [Do([May([
+            Choose("a", (Your, Hand, [Is(Pilot), NameHas("Ali al-Saachez")]), 1, 1), Pair(It("a"), This),
+        ])])]),
+    ])],
+}

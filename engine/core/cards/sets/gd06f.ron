@@ -1,0 +1,117 @@
+// Effects of GD06-112 to GD06-130. How to write them: docs/CARD_WRITING.md.
+// A card with an effect that is missing here is refused by its number.
+{
+    "GD06-112": [(abilities: [
+        (on: Action, text: [Do([Choose("a", (Enemy, Battle, [BattlingA(Friendly, [Trait(["AEUG"])])]), 1, 1), Damage(It("a"), N(2))])]),
+    ])],
+    "GD06-113": [(abilities: [
+        (on: Burst, text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), N(2))])]),
+        (on: MainAction, text: [Do([Choose("a", (Enemy, Battle, [Damaged]), 1, 1), Damage(It("a"), N(5))])]),
+    ])],
+    "GD06-114": [(abilities: [
+        (on: Action, text: [Do([Modes([
+            [Choose("a", (Friendly, Battle, [Trait(["Alphacide"])]), 1, 1), Give(It("a"), [Reduce(3, EnemyBattle([]))], Battle)],
+            [Choose("a", (Enemy, Battle, [LvMax(2)]), 1, 1), Destroy(It("a"))],
+        ])])]),
+    ])],
+    // T-033 Sazabi, T-034 Nu Gundam. The second one comes only if the Unit was really destroyed (SO-102).
+    "GD06-115": [(abilities: [
+        (on: Main, text: [
+            Do([Choose("a", (Enemy, Battle, [LvMax(4)]), 1, 1), Destroy(It("a"))]),
+            Then([DeployTokens("T-033", N(1), false), Owners(It("a"), [DeployTokens("T-034", N(1), false)])]),
+        ]),
+    ])],
+    "GD06-116": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: Main, text: [Do([Choose("a", (Your, Trash, [Is(Unit), Colour(Purple), Trait(["Zeon"]), LvMax(5)]), 1, 1), Deploy(It("a"))])]),
+    ])],
+    "GD06-117": [(abilities: [
+        (on: Action, text: [Do([Choose("a", (Friendly, Battle, [Rested, Trait(["Delaz Fleet"])]), 1, 1), Retarget(It("a"))])]),
+    ])],
+    // At least one (SO-100, reading B).
+    "GD06-118": [(abilities: [
+        (on: MainAction, text: [Do([ChooseUpTo("a", (Enemy, Battle, []), Count(All((Your, Battle, [Colour(White), Has(Blocker)])), [])), Give(It("a"), [Ap(-2)], Turn)])]),
+    ])],
+    "GD06-119": [(abilities: [
+        (on: Action, text: [Do([Choose("a", (Enemy, Battle, [HpMax(3)]), 1, 1), Rest(It("a"))])]),
+        (on: AfterCommand, text: [Do([May([Choose("a", (Your, Battle, [Trait(["MF"]), Not(Paired)]), 1, 1), Pair(Card, It("a"))])])]),
+    ])],
+    "GD06-120": [(abilities: [
+        (on: Burst, text: [Do([Choose("a", (Enemy, Battle, [HpMax(5)]), 1, 1), Rest(It("a"))])]),
+        (on: MainAction, text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Rest(It("a"))])]),
+    ])],
+    // The larger number stands in place of the smaller one.
+    "GD06-121": [(abilities: [
+        (on: Action, text: [Do([
+            Choose("a", (Enemy, Battle, []), 1, 1),
+            IfElse(AtLeast(Count(It("a"), [Has(HighManeuver)]), 1), [Give(It("a"), [Ap(-6)], Battle)], [Give(It("a"), [Ap(-2)], Battle)]),
+        ])]),
+    ])],
+    "GD06-122": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [Do([ShieldsToHand(N(1))]), Then([Choose("a", (Enemy, Battle, [LvMax(2)]), 1, 1), ToHand(It("a"))])]),
+    ])],
+    // The Lv. is that of the Pilot, as the Japanese page says without doubt.
+    "GD06-123": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [
+            Do([ShieldsToHand(N(1))]),
+            Then([If(All([YourTurn, AtLeast(Count(All((Your, Battle, [Trait(["Neo Zeon"]), PilotIs([LvMax(3)])])), []), 1)]), [
+                Choose("a", (Enemy, Battle, [Has(Blocker), ApMax(3)]), 1, 1), Destroy(It("a")),
+            ])]),
+        ]),
+    ])],
+    "GD06-124": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [Do([ShieldsToHand(N(1))])]),
+        (on: ActivateMain, cost: [RestThis], text: [Do([If(AtLeast(Count(All((Your, Battle, [Trait(["Ghingnham Fleet", "Long-Range Weapon"])])), []), 3), [
+            Give(All((Your, Battle, [Trait(["Ghingnham Fleet"])])), [Ap(1)], Turn),
+        ])])]),
+    ])],
+    // By the English print the rested Unit has to be there when the damage comes (it belongs to the event), by the Japanese one when the effect is carried out (SO-105).
+    // <Breach> is no battle damage (Q547).
+    "GD06-125": [(regions: ["en"], question: "SO-105", abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [Do([ShieldsToHand(N(1))])]),
+        (on: On(DamagedInBattle, This), once: true, cond: AtLeast(Count(All((Your, Battle, [Rested, Trait(["AEUG"])])), []), 1), text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), N(1))])]),
+    ]), (regions: ["jp"], question: "SO-105", abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [Do([ShieldsToHand(N(1))])]),
+        (on: On(DamagedInBattle, This), once: true, text: [Do([If(AtLeast(Count(All((Your, Battle, [Rested, Trait(["AEUG"])])), []), 1), [Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), N(1))])])]),
+    ])],
+    "GD06-126": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [
+            Do([ShieldsToHand(N(1))]),
+            Then([If(AtLeast(Count(All((Friendly, Battle, [Trait(["Gjallarhorn"])])), []), 1), [Choose("a", (Enemy, Battle, [Damaged]), 1, 1), Damage(It("a"), N(1))])]),
+        ]),
+    ])],
+    "GD06-127": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [
+            Do([ShieldsToHand(N(1))]),
+            Then([If(YourTurn, [
+                Mill(You, N(2)),
+                If(AtLeast(Count(It("milled"), [Trait(["Alphacide"])]), 1), [Choose("a", (Enemy, Battle, [ApMax(2)]), 1, 1), Destroy(It("a"))]),
+            ])]),
+        ]),
+    ])],
+    "GD06-128": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [Do([ShieldsToHand(N(1))])]),
+        (on: ActivateMain, cost: [RestThis], text: [Do([Choose("a", (Friendly, Battle, [Trait(["Zeon"])]), 1, 1), Give(It("a"), [Reduce(1, EnemyBattle([]))], Turn)])]),
+    ])],
+    "GD06-129": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [Do([ShieldsToHand(N(1))])]),
+        (on: On(Destroyed, This), text: [Do([If(AtLeast(Shields(You), 1), [DeployTokens("T-037", N(1), false)])])]),
+    ])],
+    // The Units are counted once, when the effect is carried out.
+    "GD06-130": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [
+            Do([ShieldsToHand(N(1))]),
+            Then([Choose("a", (Enemy, Battle, [Not(Paired)]), 1, 1), Give(It("a"), [ApBy(-1, Count(All((Friendly, Battle, [Trait(["Dianna Counter", "Militia"])])), []))], Turn)]),
+        ]),
+    ])],
+}

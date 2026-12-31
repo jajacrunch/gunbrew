@@ -1,0 +1,80 @@
+// Effects of GD03-023 to GD03-048. How to write them: docs/CARD_WRITING.md. A card with an effect that is missing here is refused by its number.
+{
+    // Several EX Resources at once are one event. No limit for each turn, and the enemy's turn counts too.
+    "GD03-023": [(abilities: [
+        (on: On(ExPlaced, You), text: [Do([Choose("a", (Your, Battle, [Trait(["AGE System"])]), 1, 1), Give(It("a"), [Kw(HighManeuver, 0)], Turn)])]),
+    ])],
+    "GD03-024": [(abilities: [
+        (on: On(Linked, This), text: [Do([If(AtLeast(Count(All((Your, Battle, [Trait(["Cyclops Team"]), Other])), []), 1), [DeployTokens("T-013", N(1), true)])])]),
+    ])],
+    // Whether this Unit is rested does not matter; it draws no attack itself without the trait.
+    "GD03-025": [(abilities: [
+        (on: Always(All((Your, Battle, [Rested, Trait(["Maganac Corps"])])), [MustBeAttackedBy([])])),
+    ])],
+    "GD03-026": [(keywords: [(Breach, 3)])],
+    "GD03-028": [(abilities: [
+        (on: On(Attacks, This), text: [Do([If(Fights([]), [Give(This, [Ap(2)], Battle)])])]),
+    ])],
+    // It works although the same battle destroys this Unit (Q217).
+    "GD03-029": [(abilities: [
+        (on: Destroys(by: This, how: Battle, whose: Enemy, what: [Unit]), cond: YourTurn, text: [Do([Damage(All((Enemy, Battle, [Has(Blocker)])), N(2))])]),
+    ])],
+    // The Lv. stays (Q218).
+    "GD03-030": [(abilities: [
+        (on: Always(This, [Cost(-1)]), from: Hand, cond: AtLeast(Count(All((Your, Battle, [Trait(["CB"]), Linked])), []), 1)),
+    ])],
+    // Only full fours count (Q219), and the bonus of the first effect with them.
+    "GD03-033": [(abilities: [
+        (on: Always(All((Your, Battle, [Trait(["ZAFT"])])), [Ap(2)]), needs: [Paired([Trait(["ZAFT"])])], cond: YourTurn),
+        (on: On(Attacks, This), text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), Div(ThisAp, 4))])]),
+    ])],
+    "GD03-034": [(keywords: [(Suppression, 0)], abilities: [
+        (on: On(Deployed, This), text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), N(3))])]),
+    ])],
+    // Its AP is read again whenever it attacks.
+    "GD03-035": [(abilities: [
+        (on: ActivateMain, once: true, cost: [Resources(1), Exile(1, [Is(Pilot)])], text: [Do([Damage(All((Enemy, Battle, [])), N(1))])]),
+        (on: On(Linked, This), text: [Do([Give(This, [MayAttackActive([ApUpTo(ThisAp)])], Turn)])]),
+    ])],
+    "GD03-036": [(abilities: [
+        (on: On(Linked, This), text: [Do([Damage(All((Enemy, Battle, [])), N(1))])]),
+    ])],
+    // Not a Unit whose [Destroyed] waits for a Pilot it does not have (Q222).
+    "GD03-037": [(abilities: [
+        (on: Always(This, [Kw(FirstStrike, 0)]), needs: [Linked], cond: All([YourTurn, Fights([HasOn(Destroyed)])])),
+    ])],
+    // Resting for its own <Support> counts as well (SO-18), and it may choose itself.
+    "GD03-038": [(keywords: [(Support, 1)], abilities: [
+        (on: On(RestedByEffect, This), cond: YourTurn, text: [Do([Choose("a", (Your, Battle, [Trait(["ZAFT"])]), 1, 1), Give(It("a"), [Ap(2)], Turn)])]),
+    ])],
+    // The own Unit has to be rested even if no enemy Unit fits (Q223).
+    "GD03-039": [(abilities: [
+        (on: On(Deployed, This), text: [
+            Do([Choose("a", (Friendly, Battle, [Active, Trait(["Clan"]), Other]), 1, 1), Rest(It("a"))]),
+            IfYouDo([Choose("b", (Enemy, Battle, [ApMax(2)]), 1, 1), Damage(It("b"), N(2))]),
+        ]),
+    ])],
+    "GD03-040": [(abilities: [
+        (on: Always(This, [Kw(HighManeuver, 0)]), needs: [Linked]),
+    ])],
+    // The own Base too.
+    "GD03-041": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Damage(All((Any, Base, [])), N(3))])]),
+    ])],
+    "GD03-042": [(abilities: [
+        (on: Always(This, [MayAttackActive([LvMax(5)])]), cond: AtLeast(ThisAp, 5)),
+    ])],
+    "GD03-043": [(abilities: [
+        (on: On(Paired, This), text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), N(1))])]),
+    ])],
+    "GD03-044": [(abilities: [
+        (on: On(Deployed, This), text: [Do([DeployTokens("T-012", N(1), true)])]),
+    ])],
+    "GD03-045": [(abilities: [
+        (on: Always(This, [Ap(1)]), cond: AtLeast(Count(All((Your, Battle, [Token])), []), 1)),
+    ])],
+    // A Base is no Shield.
+    "GD03-048": [(abilities: [
+        (on: Burst, text: [Do([If(AtMost(Shields(Enemy), 3), [DeployTokens("T-020", N(1), true)])])]),
+    ])],
+}

@@ -1,0 +1,54 @@
+// Effects of GD02-044 to GD02-065. How to write them: docs/CARD_WRITING.md.
+{
+    "GD02-044": [(abilities: [
+        (on: On(Destroyed, This), text: [Do([If(AtLeast(Count(All((Your, Battle, [Trait(["New UNE"]), Other])), []), 1), [DeployTokens("T-012", N(1), true)])])]),
+    ])],
+    "GD02-045": [(abilities: [
+        (on: On(Attacks, This), text: [Do([If(All([AtLeast(ThisAp, 5), Fights([])]), [Draw(N(1))])])]),
+    ])],
+    "GD02-046": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Choose("a", (Enemy, Battle, [Token]), 1, 1), Damage(It("a"), N(2))])]),
+    ])],
+    // Only resting is the price; its own destruction already belongs to the effect.
+    "GD02-047": [(abilities: [
+        (on: ActivateMain, cost: [RestThis], text: [Do([Destroy(This), Choose("a", (Enemy, Battle, [LvMax(5)]), 1, 1), Damage(It("a"), N(1))])]),
+    ])],
+    "GD02-049": [(keywords: [(Support, 1)])],
+    // The first word is the keyword effect, whatever its brackets look like (SO-9).
+    "GD02-053": [(keywords: [(Suppression, 0)], abilities: [
+        (on: Always(All((Your, Battle, [Trait(["Vulture"]), Other])), [Ap(2)]), needs: [Linked], cond: All([YourTurn, AtLeast(Count(All((Your, Trash, [])), []), 7)])),
+    ])],
+    "GD02-054": [(abilities: [
+        (on: On(Attacks, This), text: [Do([If(AtLeast(Count(This, [Damaged]), 1), [Draw(N(1))])])]),
+    ])],
+    // One Unit of each side, and both are needed; the own one may be this Unit.
+    "GD02-055": [(keywords: [(Blocker, 0)], abilities: [
+        (on: On(Deployed, This), text: [Do([Choose("a", (Your, Battle, []), 1, 1), Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), N(1))])]),
+    ])],
+    "GD02-056": [(abilities: [
+        (on: On(Destroyed, This), needs: [Paired([Trait(["Vulture"])])], text: [Do([Choose("a", (Your, Trash, [Is(Unit), Trait(["Vulture"]), LvMin(5)]), 1, 1), ToHand(It("a"))])]),
+    ])],
+    "GD02-057": [(abilities: [
+        (on: On(Attacks, This), needs: [Paired([])], text: [
+            Do([May([Choose("a", (Your, Battle, [Other]), 1, 1), Destroy(It("a"))])]),
+            IfYouDo([Choose("b", (Enemy, Battle, [LvMax(4)]), 1, 1), Damage(It("b"), N(2))]),
+        ]),
+    ])],
+    // The discard hangs on the damage like the draw before it (SO-11).
+    "GD02-058": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Choose("a", (Your, Battle, []), 1, 1), Damage(It("a"), N(1))]), IfYouDo([Draw(N(1)), Discard(N(1))])]),
+    ])],
+    "GD02-059": [(keywords: [(Blocker, 0)])],
+    "GD02-060": [(abilities: [
+        (on: On(Deployed, This), text: [Do([If(AtLeast(Count(All((Your, Trash, [])), []), 7), [Choose("a", (Enemy, Battle, [LvMax(4)]), 1, 1), Rest(It("a"))])])]),
+    ])],
+    // Cards of every type count in the trash, Commands with such a trait too (SO-10).
+    "GD02-061": [(abilities: [
+        (on: On(Paired, This), needs: [Paired([Colour(Purple)])], text: [Do([If(AtLeast(Count(All((Your, Trash, [Trait(["Teiwaz", "Tekkadan"])])), []), 3), [
+            Choose("a", (Enemy, Battle, [ApMax(3)]), 1, 1), Rest(It("a")),
+        ])])]),
+    ])],
+    "GD02-064": [(abilities: [
+        (on: Always(This, [NoEnemyCommandDamage]), cond: All([YourTurn, AtLeast(Count(All((Your, Trash, [])), []), 7)])),
+    ])],
+}

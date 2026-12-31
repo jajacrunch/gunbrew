@@ -1,0 +1,57 @@
+// Effects of ST10-001 to ST10-016. How to write them: docs/CARD_WRITING.md. A card with an effect that is missing here is refused by its number.
+{
+    // No choice; the attack is barred for the player or team it has just hit, not for others (Q302).
+    "ST10-001": [(abilities: [
+        (on: Destroys(by: This, how: Battle, whose: Enemy, what: [Base, Shield]), text: [Do([Ready(This), Give(This, [CantAttackHit], Turn)])]),
+    ])],
+    "ST10-002": [(abilities: [
+        (on: On(Deployed, This), development: 2, text: [Do([Choose("a", (Enemy, Battle, [HpMax(4)]), 1, 1), Rest(It("a"))])]),
+    ])],
+    "ST10-004": [(keywords: [(Repair, 2)])],
+    "ST10-006": [(abilities: [
+        (on: Destroys(by: This, how: Battle, whose: Enemy, what: [Unit]), needs: [Paired([])], cond: YourTurn, text: [Do([
+            Choose("a", (Enemy, Battle, [HpMax(3)]), 1, 1), ToHand(It("a")),
+        ])]),
+    ])],
+    "ST10-007": [(abilities: [
+        (on: On(Linked, This), development: 2, text: [Do([Choose("a", (Your, Trash, [Is(Command), LvMax(4)]), 1, 1), ToHand(It("a"))])]),
+    ])],
+    // As many cards as were drawn, also when an enemy player leaves in between (Q305, Q306).
+    "ST10-008": [(abilities: [
+        (on: On(Deployed, This), development: 2, text: [Do([Draw(Players(Enemy))]), Then([Discard(Drawn)])]),
+    ])],
+    "ST10-009": [(keywords: [(Blocker, 0)])],
+    "ST10-010": [(keywords: [(Blocker, 0)])],
+    // The rested Units of all sides count (Q307); the limit is the Lv. of the paired Unit (Q308).
+    "ST10-011": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Linked, This), below: true, text: [Do([
+            If(AtLeast(Count(All((Any, Battle, [Rested])), []), 2), [Choose("a", (Enemy, Battle, [LvMaxThis]), 1, 1), Rest(It("a"))]),
+        ])]),
+    ])],
+    "ST10-012": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Paired, This), below: true, text: [Do([Choose("a", (Enemy, Battle, [LvMax(5)]), 1, 1), Give(It("a"), [Ap(-2)], Turn)])]),
+    ])],
+    // A Unit of any side (Q309).
+    "ST10-013": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: MainAction, text: [Do([Choose("a", (Any, Battle, [Trait(["G Generation"]), LvMin(5)]), 1, 1), Recover(It("a"), N(2)), Give(It("a"), [Ap(2)], Turn)])]),
+    ])],
+    "ST10-014": [(abilities: [
+        (on: PlayAsFor([Is(Unit), Trait(["G Generation"])], 2), from: Hand),
+        (on: Main, text: [Do([Draw(N(2))])]),
+    ])],
+    "ST10-015": [(abilities: [
+        (on: Action, text: [Do([
+            If(AtLeast(Count(All((Friendly, Battle, [Trait(["G Generation"])])), []), 1), [Choose("a", (Enemy, Battle, []), 1, 1), Give(It("a"), [Ap(-3)], Battle)]),
+        ])]),
+    ])],
+    "ST10-016": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [
+            Do([ShieldsToHand(N(1))]),
+            Then([Recover(All((Friendly, Battle, [Trait(["G Generation"])])), N(1))]),
+        ]),
+    ])],
+}

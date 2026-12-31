@@ -1,0 +1,94 @@
+// Effects of EB01-024 to EB01-046. How to write them: docs/CARD_WRITING.md. A card with an effect that is missing here is refused by its number.
+{
+    "EB01-024": [(
+        keywords: [(Breach, 3)],
+        abilities: [
+            (on: On(Attacks, This), text: [Do([Choose("a", (Enemy, Battle, [Has(Blocker), LvMax(5)]), 1, 1), Damage(It("a"), N(2))])]),
+        ],
+    )],
+    // One opponent with an EX Resource is enough (OQ-33).
+    "EB01-025": [(abilities: [
+        (on: On(Deployed, This), development: 2, text: [Do([Each(Each, [PlaceExResources(N(1))])])]),
+        (on: Always(This, [NoBattleDamageFrom([LvMax(5)])]), needs: [Paired([])], cond: AtLeast(Count(All((Enemy, Resources, [Token])), []), 1)),
+    ])],
+    "EB01-027": [(abilities: [
+        (on: On(Deployed, This), development: 2, text: [Do([Choose("a", (Friendly, Battle, [Trait(["G Generation"])]), 1, 1), Give(It("a"), [Kw(Breach, 1)], Turn)])]),
+    ])],
+    // The attacker may belong to anybody (SO-44). While this Unit is active the use of the turn is not spent.
+    "EB01-028": [(abilities: [
+        (on: On(AttacksUnit, Card(Any, [Other])), once: true, text: [Do([If(AtLeast(Count(This, [Rested]), 1), [Give(It("event"), [Kw(Breach, 2)], Battle)])])]),
+    ])],
+    // The damage reaches Units of every side.
+    "EB01-029": [(abilities: [
+        (on: On(Deployed, This), text: [Do([
+            If(AtLeast(Count(All((Enemy, Battle, [])), []), 5), [Damage(All((Any, Battle, [Has(Blocker), LvMax(4)])), N(2))]),
+        ])]),
+    ])],
+    // Only taking the card is optional (Q480, and Q481 for EB01-034).
+    "EB01-030": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Look(3, Hand([Is(Unit), Trait(["G Generation"]), LvMin(3), LvMax(3)], 1), Random)])]),
+    ])],
+    "EB01-031": [(abilities: [
+        (on: Always(This, [MayAttackActive([LvMax(3)])])),
+    ])],
+    "EB01-033": [(abilities: [
+        (on: ActivateAction, once: true, cost: [Resources(1)], text: [Do([Choose("a", (Any, Battle, [Other, Attacked]), 1, 1), Give(It("a"), [Ap(1)], Battle)])]),
+    ])],
+    "EB01-034": [(abilities: [
+        (on: On(Linked, This), text: [Do([Look(3, Hand([Is(Unit), Trait(["G Generation"]), LvMin(3), LvMax(3)], 1), Random)])]),
+    ])],
+    "EB01-035": [(abilities: [
+        (on: On(Deployed, Card(Friendly, [Is(Unit), Other, Trait(["G Generation"]), LvMin(3), LvMax(3)])), text: [Do([Give(This, [Kw(Breach, 1)], Turn)])]),
+    ])],
+    // Units of every side, enemies too.
+    "EB01-036": [(abilities: [
+        (on: Always(All((Any, Battle, [Other, Trait(["G Generation"]), LvMin(3), LvMax(3)])), [Ap(1)]), cond: YourTurn),
+    ])],
+    // It has to fight the <Blocker> itself: battle damage that a friend passes on to it comes from a Unit it does not fight (5-22-1, Q493).
+    "EB01-037": [(abilities: [
+        (on: Always(This, [NoBattleDamageFrom([])]), cond: All([YourTurn, Fights([Has(Blocker)])])),
+    ])],
+    "EB01-038": [(abilities: [
+        (on: On(Deployed, This), text: [Do([PlaceExResources(N(1))])]),
+    ])],
+    // Only for playing it: in play it has its printed Lv. (SO-43).
+    "EB01-039": [(abilities: [
+        (on: Always(This, [PlayAs(3)]), from: Hand, cond: AtLeast(Count(All((Enemy, Battle, [])), []), 3)),
+    ])],
+    "EB01-040": [(abilities: [
+        (on: On(Deployed, This), text: [Do([If(AtLeast(Players(Enemy), 2), [Choose("a", (Friendly, Battle, []), 1, 3), Give(It("a"), [Kw(Breach, 3)], Turn)])])]),
+    ])],
+    // Every enemy player must have such a Unit (SO-40).
+    "EB01-041": [(
+        keywords: [(HighManeuver, 0)],
+        abilities: [
+            (on: On(Deployed, This), text: [Do([ChooseEach("a", Enemy, (Enemy, Battle, [HpMax(4)]), 1), ToHand(It("a"))])]),
+        ],
+    )],
+    // Units of every side, itself too, both times.
+    "EB01-042": [(abilities: [
+        (on: Always(All((Any, Battle, [])), [Kw(Blocker, 0)]), cond: AtLeast(Count(This, [Rested]), 1)),
+        (on: On(Attacks, This), text: [Do([Give(All((Any, Battle, [LvMax(7)])), [CantBlock], Battle)])]),
+    ])],
+    "EB01-043": [(abilities: [
+        (on: On(Attacks, This), text: [Do([
+            If(AtLeast(Count(All((Friendly, Battle, [Has(Blocker)])), []), 1), [Choose("a", (Enemy, Battle, [LvMax(5)]), 1, 1), Give(It("a"), [Ap(-2)], Battle)]),
+        ])]),
+    ])],
+    // With a tie any Unit of the tied players may be chosen (SO-42).
+    "EB01-044": [(
+        keywords: [(Blocker, 0)],
+        abilities: [
+            (on: On(Deployed, This), text: [Do([If(AtLeast(Players(Enemy), 2), [Choose("a", (Enemy, Battle, [MostUnits]), 1, 1), ToHand(It("a"))])])]),
+        ],
+    )],
+    "EB01-045": [(
+        keywords: [(Suppression, 0)],
+        abilities: [
+            (on: On(Paired, This), text: [Do([Choose("a", (Enemy, Battle, [Has(Repair)]), 1, 1), ToHand(It("a"))])]),
+        ],
+    )],
+    "EB01-046": [(abilities: [
+        (on: On(Attacks, This), needs: [Paired([])], text: [Do([Choose("a", (Enemy, Battle, [LvMin(4)]), 1, 1), Give(It("a"), [Ap(-2)], Battle)])]),
+    ])],
+}

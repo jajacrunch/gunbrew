@@ -1,0 +1,70 @@
+// Effects of GD01-118 to GD01-130. How to write them: docs/CARD_WRITING.md.
+{
+    "GD01-118": [(abilities: [
+        (on: Main, text: [Do([Draw(N(2))]), Then([Discard(N(1))])]),
+    ])],
+    "GD01-119": [(abilities: [
+        (on: MainAction, text: [Do([Choose("a", (Enemy, Battle, [LvMax(4)]), 1, 1), Give(It("a"), [Ap(-2)], Turn)])]),
+    ])],
+    "GD01-120": [(abilities: [
+        (on: Burst, text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Give(It("a"), [Ap(-3)], Turn)])]),
+        (on: Action, text: [Do([Choose("a", (Friendly, Battle, [Has(Blocker)]), 1, 1), Give(It("a"), [Ap(3)], Turn)])]),
+    ])],
+    "GD01-121": [(abilities: [
+        (on: Burst, text: [Do([ActivateMain(Card)])]),
+        // Anybody's Unit: the text names no side.
+        (on: Main, text: [Do([Choose("a", (Any, Battle, [Rested, Has(Blocker)]), 1, 1), Ready(It("a")), Give(It("a"), [CantAttack], Turn)])]),
+    ])],
+    "GD01-122": [(abilities: [
+        // One choice or the other, never both (SO-5).
+        (on: Main, text: [Do([
+            IfElse(AtLeast(Count(All((Your, Battle, [Linked])), []), 1), [Choose("a", (Enemy, Battle, [HpMax(4)]), 1, 1)], [Choose("a", (Enemy, Battle, [HpMax(2)]), 1, 1)]),
+            ToHand(It("a")),
+        ])]),
+    ])],
+    "GD01-123": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [
+            Do([ShieldsToHand(N(1))]),
+            Then([Choose("a", (Enemy, Battle, [HpMax(3)]), 1, 1), Rest(It("a"))]),
+        ]),
+    ])],
+    "GD01-124": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [Do([ShieldsToHand(N(1))])]),
+        (on: ActivateMain, cost: [RestThis], text: [Do([Choose("a", (Friendly, Battle, []), 1, 1), Recover(It("a"), N(1))])]),
+    ])],
+    "GD01-125": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [Do([ShieldsToHand(N(1))]), Then([If(YourTurn, [May([
+            Choose("a", (Your, Hand, [Is(Unit), Trait(["Zeon"]), LvMax(4)]), 1, 1), Deploy(It("a")),
+        ])])])]),
+    ])],
+    "GD01-126": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [Do([ShieldsToHand(N(1))])]),
+    ])],
+    "GD01-127": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [Do([ShieldsToHand(N(1))])]),
+        (on: ActivateAction, cost: [RestThis], text: [Do([Choose("a", (Friendly, Battle, [Trait(["ZAFT"]), ApMin(5)]), 1, 1), Give(It("a"), [Kw(Breach, 3)], Battle)])]),
+    ])],
+    "GD01-128": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [Do([ShieldsToHand(N(1))])]),
+    ])],
+    "GD01-129": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [
+            Do([ShieldsToHand(N(1))]),
+            Then([Choose("a", (Enemy, Battle, [HpMax(3)]), 1, 1), ToHand(It("a"))]),
+        ]),
+    ])],
+    "GD01-130": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [Do([ShieldsToHand(N(1))])]),
+        (on: ActivateMain, cost: [RestThis], text: [Do([
+            If(AtLeast(Count(All((Friendly, Battle, [Trait(["Academy"])])), []), 1), [Choose("a", (Enemy, Battle, []), 1, 1), Give(It("a"), [Ap(-1)], Turn)]),
+        ])]),
+    ])],
+}

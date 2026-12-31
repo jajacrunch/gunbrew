@@ -1,0 +1,58 @@
+// Effects of ST07-001 to ST07-015. How to write them: docs/CARD_WRITING.md. A card with an effect that is missing here is refused by its number.
+{
+    // An active Resource and an EX Resource can be chosen too (Q198, Q199). Cards of every type count in the trash.
+    "ST07-001": [(abilities: [
+        (on: On(TurnEnd, You), text: [Do([If(AtLeast(Count(All((Your, Trash, [Trait(["CB"])])), []), 7), [Choose("a", (Your, Resources, []), 1, 1), Ready(It("a"))])])]),
+        (on: On(Paired, This), text: [Do([Mill(You, N(2)), If(AtLeast(Count(It("milled"), [Trait(["CB"])]), 1), [Draw(N(1))])])]),
+    ])],
+    // The trait of the Pilot counts, on whichever own Unit it sits.
+    "ST07-004": [(abilities: [
+        (on: Always(This, [Kw(Blocker, 0)]), cond: AtLeast(Count(All((Your, Battle, [PilotIs([Trait(["CB"])])])), []), 1)),
+    ])],
+    // Destroyed in the same battle it stays destroyed (Q201).
+    "ST07-005": [(abilities: [
+        (on: Destroys(by: This, how: Battle, whose: Enemy, what: [Unit]), cond: YourTurn, text: [Do([Recover(This, N(2))])]),
+        (on: Always(This, [Ap(2)]), needs: [Linked]),
+    ])],
+    "ST07-007": [(abilities: [
+        (on: Always(This, [Ap(2)]), cond: All([YourTurn, AtLeast(Count(All((Your, Battle, [PilotIs([Trait(["CB"])])])), []), 1)])),
+    ])],
+    // With seven cards the bonus goes to the (CB) Units only, so the attacker needs the trait itself.
+    "ST07-009": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Attacks, This), below: true, text: [Do([IfElse(AtLeast(Count(All((Your, Trash, [Trait(["CB"])])), []), 7),
+            [Give(All((Your, Battle, [Trait(["CB"])])), [Ap(1)], Turn)],
+            [Give(This, [Ap(1)], Turn)],
+        )])]),
+    ])],
+    // The trait is the one the Unit had just before it was destroyed (13-2-8-2-1), wherever its card has gone since.
+    "ST07-010": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Destroyed, This), below: true, text: [Do([If(All([EnemyTurn, AtLeast(Count(This, [Trait(["CB"])]), 1)]), [Draw(N(1))])])]),
+    ])],
+    // The Lv. of the Unit is the limit, not that of the Pilot (Q202).
+    "ST07-011": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Paired, This), below: true, text: [Do([If(AtLeast(Count(This, [Trait(["CB"])]), 1), [Give(This, [MayAttackActive([LvMaxThis])], Turn)])])]),
+    ])],
+    // The Link Unit may be another one; the paired Unit needs no trait.
+    "ST07-012": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: Always(This, [NoBattleDamageFrom([ApMax(3)])]), below: true, cond: All([YourTurn, AtLeast(Count(All((Your, Battle, [Trait(["CB"]), Linked])), []), 1)])),
+    ])],
+    // Without an attacking enemy Unit it can be played and changes nothing (SO-16).
+    "ST07-013": [(abilities: [
+        (on: Burst, text: [Do([Draw(N(1))])]),
+        (on: Action, text: [Do([Choose("a", (Friendly, Battle, [Rested, Trait(["CB"])]), 1, 1), Retarget(It("a"))])]),
+    ])],
+    // One card in all (Q203).
+    "ST07-014": [(abilities: [
+        (on: Main, text: [Do([Look(3, Hand([OneOf([Is(Unit), Is(Pilot)]), Trait(["CB"])], 1), Random)])]),
+    ])],
+    // The rested Unit may be the one of a teammate. <Breach> of such an enemy Unit is stopped too (Q204).
+    "ST07-015": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [Do([ShieldsToHand(N(1))])]),
+        (on: Always(This, [NoBattleDamageFrom([LvMax(3), Not(Token)]), NoEffectDamageFrom([LvMax(3), Not(Token)])]), cond: AtLeast(Count(All((Friendly, Battle, [Rested, Trait(["CB"])])), []), 1)),
+    ])],
+}

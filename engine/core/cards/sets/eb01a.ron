@@ -1,0 +1,103 @@
+// Effects of EB01-001 to EB01-023. How to write them: docs/CARD_WRITING.md. A card with an effect that is missing here is refused by its number.
+{
+    // The start phase meant is that of the Unit's own player (SO-41).
+    "EB01-001": [(abilities: [
+        (on: ActivateMain, once: true, cost: [Exile(2, [Is(Command)])], text: [Do([
+            Choose("a", (Enemy, Battle, [Damaged, LvMax(7)]), 1, 1), Rest(It("a")), Give(It("a"), [StaysRested], NextStart),
+        ])]),
+    ])],
+    // Every enemy player must have a Unit (SO-40); for the attack rested Units of all sides count (Q310).
+    "EB01-002": [(abilities: [
+        (on: On(Deployed, This), text: [Do([
+            If(AtLeast(Count(All((Friendly, Battle, [Other, Trait(["G Generation"])])), []), 1), [ChooseEach("a", Enemy, (Enemy, Battle, []), 1), Rest(It("a"))]),
+        ])]),
+        (on: On(Attacks, This), once: true, needs: [Linked], text: [Do([
+            If(AtLeast(Count(All((Any, Battle, [Other, Rested])), []), 3), [Ready(This)]),
+        ])]),
+    ])],
+    // Units of every side (Q311). Those rested before are not among the rested ones that are counted.
+    "EB01-003": [(
+        keywords: [(Repair, 2)],
+        abilities: [
+            (on: On(TurnEnd, You), text: [Do([
+                If(AtLeast(Count(This, [Rested]), 1), [
+                    Rest(All((Any, Battle, [Active]))),
+                    If(AtLeast(Count(It("rested"), [Is(Unit), Rested]), 3), [Draw(N(1))]),
+                ]),
+            ])]),
+        ],
+    )],
+    // Its own <Repair> is one of the ways to recover.
+    "EB01-004": [(
+        keywords: [(Repair, 2)],
+        abilities: [
+            (on: On(Recovered, This), once: true, cond: YourTurn, text: [Do([
+                Choose("a", (Enemy, Battle, [Rested]), 1, 1), Damage(It("a"), N(1)),
+            ])]),
+        ],
+    )],
+    // A teammate is another player too (Q312).
+    "EB01-005": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Choose("a", (Others, Battle, [Rested]), 1, 1), Ready(It("a")), Draw(N(1))])]),
+    ])],
+    "EB01-006": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Choose("a", (Your, Battle, []), 1, 1), Give(It("a"), [Kw(Repair, 1)], Turn)])]),
+    ])],
+    "EB01-008": [(abilities: [
+        (on: On(Deployed, This), development: 1, text: [Do([Choose("a", (Friendly, Battle, []), 1, 1), Recover(It("a"), N(2))])]),
+    ])],
+    // Each enemy picks among their own Units (Q313), and all of them are rested together (Q314).
+    "EB01-009": [(abilities: [
+        (on: On(Deployed, This), text: [Do([EachChoose("a", Enemy, (Your, Battle, [Active]), 1), Rest(It("a"))])]),
+    ])],
+    "EB01-010": [(abilities: [
+        (on: On(Deployed, This), development: 3, text: [Do([Choose("a", (Enemy, Battle, [Rested]), 1, 1), Damage(It("a"), N(2))])]),
+    ])],
+    "EB01-011": [(keywords: [(Blocker, 0)])],
+    "EB01-013": [(abilities: [
+        (on: On(Attacks, This), text: [Do([If(HandAtLeast(Enemy, 6), [Give(This, [Ap(2)], Turn)])])]),
+    ])],
+    "EB01-014": [(abilities: [
+        (on: Always(This, [NoEffectDamageFrom([LvMax(5)])]), cond: EnemyTurn),
+    ])],
+    // Rested Units of all sides count (Q316, and Q317 for EB01-019).
+    "EB01-015": [(abilities: [
+        (on: On(Destroyed, This), text: [Do([
+            If(AtLeast(Count(All((Any, Battle, [Other, Rested])), []), 2), [Choose("a", (Enemy, Battle, [Rested]), 1, 1), Damage(It("a"), N(1))]),
+        ])]),
+    ])],
+    "EB01-017": [(abilities: [
+        (on: On(Destroyed, This), text: [Do([If(KilledBy(Battle, Any, []), [Each(YouAndKiller, [Draw(N(1))])])])]),
+    ])],
+    "EB01-018": [(abilities: [
+        (on: On(Attacks, This), text: [Do([Choose("a", (Friendly, Battle, []), 1, 1), Recover(It("a"), N(1))])]),
+    ])],
+    "EB01-019": [(abilities: [
+        (on: On(Attacks, This), text: [Do([If(AtLeast(Count(All((Any, Battle, [Other, Rested])), []), 2), [Give(This, [Kw(HighManeuver, 0)], Battle)])])]),
+    ])],
+    // A Unit of any side (Q318).
+    "EB01-020": [(abilities: [
+        (on: ActivateAction, once: true, needs: [Linked], text: [Do([Choose("a", (Any, Battle, []), 1, 1), Recover(It("a"), N(1))])]),
+    ])],
+    "EB01-021": [(
+        keywords: [(Breach, 4)],
+        abilities: [
+            (on: On(Paired, This), needs: [Paired([Trait(["G Generation"])])], text: [Do([
+                If(AtLeast(Count(All((Your, Trash, [Is(Unit), Trait(["G Generation"])])), []), 2), [PlaceRested(N(1))]),
+            ])]),
+        ],
+    )],
+    "EB01-022": [(
+        keywords: [(Breach, 5)],
+        abilities: [
+            (on: On(TurnEnd, You), needs: [Paired([Trait(["G Generation"])])], text: [
+                Do([May([Destroy(This)])]),
+                IfYouDo([DeployTokens("T-025", N(3), false)]),
+            ]),
+        ],
+    )],
+    // One player after the other, the active one first (Q319).
+    "EB01-023": [(abilities: [
+        (on: On(Attacks, This), text: [Do([Each(Each, [Look(1, Hand([LvMin(5)], 1), TopOrBottom)])])]),
+    ])],
+}

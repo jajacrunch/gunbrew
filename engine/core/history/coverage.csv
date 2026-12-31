@@ -1,0 +1,69 @@
+facts,tests,reason
+set-*-cn,mainland_china_and_korea_are_refused_with_the_reason,
+set-es01-*,a_card_is_legal_from_the_release_of_its_set,
+set-beta-*,,"The release day of Edition Beta opens no format: its own events have their own days (fmt-beta-*), and later its cards count by number (legal-beta-now)."
+set-*,a_card_is_legal_from_the_release_of_its_set,
+fmt-constructed,no_row_of_a_list_is_passed_over an_answer_names_its_facts,
+fmt-constructed-start,formats_begin_on_their_days a_card_is_legal_from_the_release_of_its_set,
+fmt-beta-*,beta_constructed_in_the_early_summer_of_2025,
+fmt-bo3-first,a_match_of_three_games,
+fmt-bo3-*,formats_begin_on_their_days,
+fmt-sealed-*,formats_begin_on_their_days a_sealed_deck,
+fmt-release-sc01,a_sealed_deck_at_a_release_event,
+fmt-release-st10,,"The page calls it a form of Sealed. The program has no format for it, as it does not know what a product holds: such a deck can be checked as Constructed, like any other; whether it was changed is for the event to see."
+fmt-royale-*,formats_begin_on_their_days a_battle_royale,
+fmt-team-*,formats_begin_on_their_days team_battle_rules_by_day,
+fmt-newtype-team-*,two_on_two_at_a_newtype_challenge,
+fmt-3on3*,formats_begin_on_their_days,
+rot-none,no_row_of_a_list_is_passed_over,
+list-unban,no_row_of_a_list_is_passed_over,
+list-cn,mainland_china_and_korea_are_refused_with_the_reason,
+list-gd06,later_units_without_an_effect_join_the_class_at_release,
+list-2026-07-vanilla-later-*,later_units_without_an_effect_join_the_class_at_release,
+list-2026-09-vanilla-*,later_units_without_an_effect_join_the_class_at_release,
+list-2026-07-en-*,season_one_regionals_in_july_keep_the_old_list,
+list-2026-07-starters,the_list_follows_day_and_region f1_the_starter_st05_is_named_where_it_breaks_the_list f1_the_starter_st05_is_not_named_where_it_has_no_part,
+list-2026-04-starters,the_same_region_on_two_days,
+list-team-jp,team_decks,
+list-2026-*,the_list_follows_day_and_region,
+err-cn,mainland_china_and_korea_are_refused_with_the_reason,
+err-db-*,,"About the state of the official database page, which is no source for the text in force."
+err-st12-001-asia,an_erratum_that_is_not_known_everywhere f4_the_erratum_of_st12_001_in_the_asian_sections,
+err-*,errata_are_in_the_cards,
+cr-cn-history,mainland_china_and_korea_are_refused_with_the_reason,
+cr-cn-*,,"The program has no format for cn (list-cn), whatever version was in force there."
+cr-10-3-3-differ,c10_42 c10_43 c10_44,
+cr-dice-differ,,"How the first player is drawn makes no difference to a game: the program draws one, or is told who chooses."
+cr-asia-same,the_rules_in_force_follow_the_day,
+cr-*,versions_dates_and_regions,
+crdate-1.4.1-jp,two_versions_in_jp_have_no_known_day,
+crdate-1.7.0-jp,two_versions_in_jp_have_no_known_day f2_development_in_jp_on_the_day_of_release,
+crdate-asia,the_rules_in_force_follow_the_day f3_the_days_of_the_rules_in_asia_en_are_not_known,
+crdate-*,the_rules_in_force_follow_the_day,
+tr-en-1.0,new_numbers_wait_a_week_at_some_events f7_an_unknown_wait_is_told,
+tr-bcg-jp-mid,new_numbers_wait_a_week_at_some_events,
+tr-*,,"Documents about how events are run. What they say about decks and new cards stands in the rows deck-noside and legal-7day-*, which have tests."
+deck-tokens,prepared_tokens,
+deck-ex-*,,"The program gives every player both tokens; the scenarios of 6-2-3 and 6-2-4 test it (rules.csv, 6-1-2)."
+deck-bo3-side*,a_sideboard,
+deck-sealed*,a_sealed_deck,
+deck-3on3,three_on_three,
+deck-team-jp,team_decks,
+deck-*,a_constructed_deck,
+phase3-gd01-112,the_same_region_on_two_days,
+pool-numbers-same,,"The reason why one table of cards serves all regions; tools/check_history.py keeps the row, no behaviour depends on it."
+pool-promos,a_deck_with_a_card_of_a_later_or_unwritten_set an_answer_names_its_facts,
+pool-promos-asia,an_answer_names_its_facts,
+pool-promo-dates,an_answer_names_its_facts,
+pool-beta-*,beta_constructed_in_the_early_summer_of_2025,
+legal-7day-cn,,"The program has no format for cn (list-cn)."
+legal-7day-*,new_numbers_wait_a_week_at_some_events,
+legal-release-day,new_numbers_wait_a_week_at_some_events f6_no_wait_at_an_official_event_is_inferred,
+legal-beta-*,a_deck_with_a_card_of_a_later_or_unwritten_set,
+region-korea,mainland_china_and_korea_are_refused_with_the_reason,
+region-day-gap,a_card_is_legal_from_the_release_of_its_set,
+region-lang-*,,"In which language a card must be printed; the program knows numbers, not printings."
+region-*,,"Which countries a section of the site and an event region stand for; whoever asks names the section."
+data-*,,"About the sources of card and rules texts, not about a format."
+prod-*,,"Reprint products; their cards count by the number of the set they come from (pool-promos)."
+oracle-*,,"Other programs to compare with, not about a format."

@@ -1,0 +1,91 @@
+// Effects of GD04-071 to GD04-092. How to write them: docs/CARD_WRITING.md. A card with an effect that is missing here is refused by its number.
+{
+    // Two different cards, of any type (SO-10, SO-34).
+    "GD04-071": [(abilities: [
+        (on: Burst, text: [Do([If(AtLeast(Count(All((Enemy, Battle, [Trait(["CB"])])), []), 1), [ToHand(Card)])])]),
+        (on: ActivateMain, text: [
+            Do([Choose("a", (Your, Trash, [Trait(["Superpower Bloc"])]), 1, 1), Choose("a", (Your, Trash, [Trait(["UN"])]), 1, 1), Exile(It("a"))]),
+            IfYouDo([Ready(This), Give(This, [CantAttack], Turn)]),
+        ]),
+    ])],
+    "GD04-072": [(abilities: [
+        (on: On(Linked, This), text: [Do([Choose("a", (Enemy, Battle, [HpMax(3)]), 1, 1), ToHand(It("a"))])]),
+    ])],
+    "GD04-073": [(abilities: [
+        (on: ActivateMain, once: true, cost: [Resources(1)], text: [Do([Give(This, [Ap(2)], Turn)])]),
+    ])],
+    // The discard hangs on the payment as well (SO-11).
+    "GD04-074": [(abilities: [
+        (on: On(Attacks, This), text: [Do([May([Pay(1)])]), IfYouDo([Draw(N(1)), Discard(N(1))])]),
+    ])],
+    "GD04-075": [(abilities: [
+        (on: Always(This, [CostBy(-1, Count(All((Your, Trash, [Is(Command), Trait(["UN", "Superpower Bloc"])])), []))]), from: Hand),
+    ])],
+    "GD04-077": [(keywords: [(Blocker, 0)])],
+    "GD04-080": [(abilities: [
+        (on: On(Destroyed, This), text: [Do([
+            If(AtLeast(Count(All((Your, Battle, [Trait(["UN", "Superpower Bloc"]), Other])), []), 1), [DeployTokens("T-024", N(1), true)]),
+        ])]),
+    ])],
+    // The trait is that of the Unit, not of the Pilot.
+    "GD04-081": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Paired, This), below: true, text: [Do([If(AtLeast(Count(This, [Trait(["League Militaire"])]), 1), [DeployTokens("T-021", N(1), false)])])]),
+    ])],
+    // A Unit of either side, this one too if it is rested.
+    "GD04-082": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Linked, This), below: true, text: [Do([Choose("a", (Any, Battle, [Rested]), 1, 1), Damage(It("a"), N(1))])]),
+    ])],
+    "GD04-083": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: Always(All((Your, Battle, [Token, Trait(["League Militaire"])])), [Ap(1)]), below: true),
+    ])],
+    // The attacker itself may be the one.
+    "GD04-084": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Attacks, This), below: true, text: [Do([Choose("a", (Your, Battle, [Trait(["White Base Team"])]), 1, 1), Give(It("a"), [Ap(1)], Turn)])]),
+    ])],
+    // It has no word on whose turn it is. With an EX Resource left it does nothing and is not used up.
+    "GD04-085": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: Plays([Trait(["Academy"])], true), once: true, needs: [Linked], below: true, text: [Do([
+            If(AtMost(Count(All((Your, Resources, [Token])), []), 0), [PlaceExRested(N(1))]),
+        ])]),
+    ])],
+    // A rested EX Resource is one as well.
+    "GD04-086": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Destroyed, This), needs: [Linked], below: true, text: [Do([If(AtMost(Count(All((Your, Resources, [Token])), []), 0), [PlaceExResources(N(1))])])]),
+    ])],
+    "GD04-087": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Attacks, This), needs: [Linked], below: true, text: [Do([May([
+            Choose("a", (Your, Battle, [Trait(["Academy"])]), 1, 1), PassDamage(This, It("a"), Battle),
+        ])])]),
+    ])],
+    // The event is the block, and only the attacker is being blocked; so the blocker must be fighting this Unit.
+    "GD04-088": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Blocks, Card(Enemy, [LvMax(4), BattlingThis])), below: true, text: [Do([Give(This, [NoBattleDamageFrom([])], Battle)])]),
+    ])],
+    "GD04-089": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: Always(This, [Kw(Support, 2)]), below: true),
+    ])],
+    // A shared destruction counts (Q281). The card is taken only if its player likes.
+    "GD04-090": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: Destroys(by: This, how: Battle, whose: Enemy, what: [Unit]), once: true, needs: [Linked], below: true, cond: YourTurn, text: [Do([
+            Look(1, Hand([Trait(["CB"])], 1), Random),
+        ])]),
+    ])],
+    "GD04-091": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Destroyed, This), below: true, text: [Do([Choose("a", (Enemy, Battle, [Not(Damaged)]), 1, 1), Damage(It("a"), N(1))])]),
+    ])],
+    "GD04-092": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Linked, This), below: true, text: [Do([Choose("a", (Enemy, Battle, [Damaged]), 1, 1), Damage(It("a"), N(1))])]),
+    ])],
+}

@@ -1,0 +1,91 @@
+// Effects of GD04-024 to GD04-048. How to write them: docs/CARD_WRITING.md. A card with an effect that is missing here is refused by its number.
+{
+    // The trait is asked of the Unit card and of the Command card (SO-21). Only taking one is optional (Q476).
+    "GD04-024": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Look(3, Hand([OneOf([Is(Unit), Is(Command)]), Trait(["Academy"])], 1), Random)])]),
+    ])],
+    "GD04-025": [(abilities: [
+        (on: On(Destroyed, This), text: [Do([
+            If(All([YourTurn, AtLeast(Count(All((Your, Battle, [Trait(["Dawn of Fold"]), Other])), []), 1)]), [PlaceExResources(N(1))]),
+        ])]),
+    ])],
+    "GD04-026": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Look(1, Nothing, TopOrTrash)])]),
+    ])],
+    "GD04-028": [(abilities: [
+        (on: On(Attacks, This), text: [Do([Choose("a", (Enemy, Battle, [Active]), 1, 1), Give(It("a"), [Kw(Blocker, 0)], Turn)])]),
+    ])],
+    // The Pilot may sit on any own Unit.
+    "GD04-029": [(abilities: [
+        (on: Always(This, [Reduce(1, Enemy)]), once: true, cond: AtLeast(Count(All((Your, Battle, [PilotIs([Trait(["CB"])])])), []), 1)),
+    ])],
+    "GD04-030": [(abilities: [
+        (on: On(Attacks, This), text: [Do([Choose("a", (Your, Battle, [Other, Trait(["Academy"])]), 1, 1), Give(It("a"), [MayAttackActive([LvMax(3)])], Turn)])]),
+    ])],
+    // Its own deployment is covered by its own trait. A Unit that has the trait only through the second effect counts at once (Q269).
+    "GD04-033": [(abilities: [
+        (on: On(Deployed, Card(Your, [Is(Unit), Trait(["Neo Zeon"])])), text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), N(3))])]),
+        (on: Always(All((Your, Battle, [])), [Trait("Neo Zeon")]), needs: [Linked]),
+    ])],
+    // It counts itself while it is rested.
+    "GD04-034": [(keywords: [(FirstStrike, 0)], abilities: [
+        (on: Always(This, [ApBy(2, Count(All((Your, Battle, [Rested, Trait(["CB"])])), []))]), needs: [Linked]),
+    ])],
+    // It may choose itself. The hand is counted when the draw would happen, for each Unit destroyed; a shared destruction counts (Q270).
+    "GD04-035": [(abilities: [
+        (on: On(Deployed, This), text: [Do([
+            Choose("a", (Your, Battle, [Trait(["Mafty"])]), 1, 1),
+            Give(It("a"), [Has((on: Destroys(by: This, how: Battle, whose: Enemy, what: [Unit]), text: [Do([If(AtMost(Count(All((Your, Hand, [])), []), 3), [Draw(N(1))])])]))], Turn),
+        ])]),
+    ])],
+    "GD04-036": [(abilities: [
+        (on: On(Deployed, This), text: [
+            Do([May([Choose("a", (Your, Battle, [Other, Active, Trait(["CB"])]), 1, 2), Rest(It("a"))])]),
+            IfYouDo([Damage(All((Enemy, Battle, [LvMax(6)])), Count(It("a"), [Rested]))]),
+        ]),
+    ])],
+    // Colour and trait are asked of one Pilot, on whichever of the own Units.
+    "GD04-037": [(abilities: [
+        (on: Always(This, [Kw(FirstStrike, 0)]), cond: AtLeast(Count(All((Your, Battle, [PilotIs([Colour(Red), Trait(["Super Soldier"])])])), []), 1)),
+        (on: Always(This, [Kw(Breach, 3)]), cond: AtLeast(Count(All((Your, Battle, [PilotIs([Colour(Green), Trait(["Super Soldier"])])])), []), 1)),
+    ])],
+    "GD04-038": [(abilities: [
+        (on: On(Deployed, This), text: [Do([
+            If(AtLeast(Count(All((Enemy, Battle, [])), []), 2), [Choose("a", (Enemy, Battle, [LvMax(2)]), 1, 1), Damage(It("a"), N(2))]),
+        ])]),
+    ])],
+    // Cards of every type count for the cost (SO-10).
+    "GD04-039": [(abilities: [
+        (on: Always(This, [Cost(-4)]), from: Hand, cond: AtLeast(Count(All((Your, Trash, [Trait(["Neo Zeon"])])), []), 8)),
+        (on: On(Deployed, This), text: [Do([
+            Choose("a", (Enemy, Battle, []), 1, 1),
+            IfElse(AtLeast(Count(It("a"), [Has(Repair)]), 1), [Damage(It("a"), N(3))], [Damage(It("a"), N(1))]),
+        ])]),
+    ])],
+    // Rested as the price of an effect counts too (SO-18), in the turn of either player.
+    "GD04-041": [(abilities: [
+        (on: On(RestedByEffect, This), once: true, text: [Do([Ready(This)])]),
+    ])],
+    // Damage of either kind, by any own Unit with such a Pilot, this one included.
+    "GD04-042": [(abilities: [
+        (on: Destroys(by: Card(Your, [Is(Unit), PilotIs([Trait(["Cyber-Newtype"])])]), how: Damage, whose: Enemy, what: [Base, Shield]), once: true, needs: [Linked], text: [Do([
+            Choose("a", (Enemy, Battle, [ApMax(5)]), 1, 1), Damage(It("a"), N(2)),
+        ])]),
+    ])],
+    "GD04-043": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Choose("a", (Enemy, Base, []), 1, 1), Damage(It("a"), N(1))])]),
+    ])],
+    "GD04-044": [(abilities: [
+        (on: On(Attacks, This), text: [Do([If(Fights([Damaged]), [Give(This, [Kw(Breach, 3)], Battle)])])]),
+    ])],
+    // It may choose itself.
+    "GD04-045": [(abilities: [
+        (on: On(Linked, This), text: [Do([Choose("a", (Your, Battle, [Trait(["CB"])]), 1, 1), Give(It("a"), [MayAttackActive([Damaged])], Turn)])]),
+    ])],
+    "GD04-046": [(abilities: [
+        (on: On(Deployed, This), text: [
+            Do([May([Rest(This)])]),
+            IfYouDo([Choose("a", (Enemy, Battle, [LvMax(3)]), 1, 1), Damage(It("a"), N(2))]),
+        ]),
+    ])],
+}

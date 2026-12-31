@@ -1,0 +1,127 @@
+// Effects of GD03-113 to GD03-132. How to write them: docs/CARD_WRITING.md. A card with an effect that is missing here is refused by its number.
+{
+    "GD03-113": [(abilities: [
+        (on: MainAction, text: [
+            Do([Choose("a", (Friendly, Battle, [Active]), 1, 1), Rest(It("a"))]),
+            IfYouDo([Choose("b", (Enemy, Battle, [LvUpTo(Lv(It("a")))]), 1, 1), Damage(It("b"), N(3))]),
+        ]),
+    ])],
+    "GD03-114": [(abilities: [
+        (on: Burst, text: [Do([ActivateMain(Card)])]),
+        (on: Action, text: [Do([IfElse(AtLeast(Count(All((Your, Trash, [])), []), 10),
+            [Choose("a", (Enemy, Battle, [Active, LvMax(4)]), 1, 1), Destroy(It("a"))],
+            [Choose("a", (Enemy, Battle, [Active, LvMax(2)]), 1, 1), Destroy(It("a"))],
+        )])]),
+    ])],
+    "GD03-115": [(abilities: [
+        (on: Action, text: [Do([IfElse(YourLvMin(7),
+            [Choose("a", (Friendly, Battle, [PilotIs([Trait(["X-Rounder"])])]), 1, 1), Give(It("a"), [NoBattleDamageFrom([ApMax(5)])], Battle)],
+            [Choose("a", (Friendly, Battle, [PilotIs([Trait(["X-Rounder"])])]), 1, 1), Give(It("a"), [NoBattleDamageFrom([ApMax(2)])], Battle)],
+        )])]),
+    ])],
+    // One Unit of each side, and both are needed.
+    "GD03-116": [(abilities: [
+        (on: MainAction, text: [Do([Choose("a", (Friendly, Battle, [Trait(["Vagan"])]), 1, 1), Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), N(2))])]),
+    ])],
+    // Without an enemy Unit it cannot be played.
+    "GD03-117": [(abilities: [
+        (on: Main, text: [Do([If(AtLeast(Count(All((Enemy, Battle, [])), []), 1), [IfElse(AtLeast(Count(All((Enemy, Battle, [])), []), 5),
+            [DeployTokens("T-017", N(1), false)],
+            [DeployTokens("T-016", N(1), false)],
+        )])])]),
+    ])],
+    // While it works the card itself is not in the trash yet (Q252).
+    "GD03-118": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: Action, text: [
+            Do([Choose("a", (Enemy, Battle, [Rested, LvMax(4)]), 1, 1), ToHand(It("a"))]),
+            Then([If(AtLeast(Count(All((Your, Trash, [NameHas("Awakened Potential")])), []), 2), [
+                May([Choose("b", (Friendly, Battle, []), 1, 1), Give(It("b"), [Kw(Blocker, 0)], Turn)]),
+            ])]),
+        ]),
+    ])],
+    "GD03-119": [(abilities: [
+        (on: Main, text: [
+            Do([Choose("a", (Friendly, Base, [Rested]), 1, 1), Ready(It("a"))]),
+            IfYouDo([Give(All((Enemy, Battle, [])), [Ap(-1)], Turn)]),
+        ]),
+    ])],
+    // It looks back on the turn (SO-19).
+    "GD03-120": [(abilities: [
+        (on: Main, text: [Do([If(ThisTurn(Beat([Trait(["Superpower Bloc", "UN"])])), [
+            Choose("a", (Friendly, Battle, [Rested, Trait(["Superpower Bloc", "UN"])]), 1, 1), Ready(It("a")), Give(It("a"), [CantAttack], Turn),
+        ])])]),
+    ])],
+    // Both are needed (Q253); a Base that is rested already may be chosen too.
+    "GD03-121": [(abilities: [
+        (on: Action, text: [Do([Choose("a", (Friendly, Base, []), 1, 1), Choose("b", (Enemy, Battle, [HpMax(3)]), 1, 1), Rest(It("a")), Rest(It("b"))])]),
+    ])],
+    "GD03-122": [(abilities: [
+        (on: Action, text: [Do([Choose("a", (Enemy, Battle, [LvMax(3)]), 1, 1), ToHand(It("a"))])]),
+    ])],
+    "GD03-123": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [
+            Do([ShieldsToHand(N(1))]),
+            Then([If(AtLeast(Count(All((Friendly, Battle, [Trait(["Jupitris"])])), []), 1), [Choose("a", (Enemy, Battle, [LvMax(3)]), 1, 1), Rest(It("a"))])]),
+        ]),
+    ])],
+    "GD03-124": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [Do([ShieldsToHand(N(1))])]),
+        (on: On(Paired, Card(Your, [PilotIs([LvMax(3)])])), once: true, text: [Do([Choose("a", (Enemy, Battle, [HpMax(3)]), 1, 1), Rest(It("a"))])]),
+    ])],
+    // The Unit that won the battle recovers, if it is still there (Q254). If it has nothing to recover, the one use of the turn is not spent (Q197).
+    "GD03-125": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [Do([ShieldsToHand(N(1))])]),
+        (on: Destroys(by: Card(Friendly, [Is(Unit), Trait(["Operation Meteor", "G Team"]), LvMin(6)]), how: Battle, whose: Enemy, what: [Unit]), once: true, cond: YourTurn, text: [Do([
+            If(AtLeast(Count(It("event"), [Damaged]), 1), [May([Recover(It("event"), N(2))])]),
+        ])]),
+    ])],
+    "GD03-126": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [Do([ShieldsToHand(N(1))])]),
+        (on: Always(All((Friendly, Battle, [Token])), [Ap(1)]), cond: EnemyTurn),
+    ])],
+    "GD03-127": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [
+            Do([ShieldsToHand(N(1))]),
+            Then([Choose("a", (Friendly, Battle, [Trait(["ZAFT"])]), 1, 1), Give(It("a"), [Ap(3)], Turn)]),
+        ]),
+    ])],
+    "GD03-128": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [Do([ShieldsToHand(N(1))])]),
+        (on: On(RestedByEnemyEffect, Card(Your, [Is(Unit)])), once: true, cond: EnemyTurn, text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), N(1))])]),
+    ])],
+    // Units of the teammate count too (SO-20). Without an active Base nothing is offered.
+    "GD03-129": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [Do([ShieldsToHand(N(1))])]),
+        (on: On(DamagedByEffect, Card(Friendly, [Is(Unit), Trait(["Tekkadan", "Teiwaz"])])), cond: YourTurn, text: [Do([May([Rest(This)])]), IfYouDo([Mill(You, N(1))])]),
+    ])],
+    // A card that is too dear may be chosen as well and then stays in the trash (SO-14).
+    "GD03-130": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [
+            Do([ShieldsToHand(N(1))]),
+            Then([If(YourTurn, [May([Choose("a", (Your, Trash, [Is(Unit), Trait(["Vagan"]), LvMax(4)]), 1, 1), DeployPaying(It("a"))])])]),
+        ]),
+    ])],
+    "GD03-131": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [
+            Do([ShieldsToHand(N(1))]),
+            Then([If(AtLeast(Count(All((Your, Battle, [Trait(["Triple Ship Alliance"])])), []), 2), [Choose("a", (Enemy, Battle, [LvMax(4)]), 1, 1), ToHand(It("a"))])]),
+        ]),
+    ])],
+    "GD03-132": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [Do([ShieldsToHand(N(1))])]),
+        (on: On(Destroyed, This), text: [Do([
+            If(AtLeast(Count(All((Your, Battle, [Trait(["AEUG"]), Linked])), []), 1), [Choose("a", (Enemy, Battle, [HpMax(4)]), 1, 1), Rest(It("a"))]),
+        ])]),
+    ])],
+}

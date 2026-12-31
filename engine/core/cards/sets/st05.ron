@@ -1,0 +1,58 @@
+// Effects of ST05-001 to ST05-015. How to write them: docs/CARD_WRITING.md.
+{
+    // The bonus comes even if the damage was reduced to none: nothing in the text makes it depend on it.
+    "ST05-001": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Choose("a", (Your, Battle, [Other]), 1, 1), Damage(It("a"), N(1)), Give(It("a"), [Ap(1)], Turn)])]),
+        (on: Always(This, [Kw(Suppression, 0)]), cond: AtLeast(Count(This, [Damaged]), 1)),
+    ])],
+    "ST05-002": [(abilities: [
+        (on: Always(This, [Ap(2)]), cond: AtLeast(Count(This, [Damaged]), 1)),
+    ])],
+    // It may choose itself.
+    "ST05-003": [(abilities: [
+        (on: ActivateMain, cost: [RestThis], text: [Do([Choose("a", (Your, Battle, []), 1, 1), Damage(It("a"), N(1)), Give(It("a"), [Ap(1)], Turn)])]),
+    ])],
+    // A rested Unit may be chosen too: the text asks only for the AP.
+    "ST05-005": [(abilities: [
+        (on: On(Destroyed, This), text: [Do([Choose("a", (Enemy, Battle, [ApMax(4)]), 1, 1), Rest(It("a"))])]),
+    ])],
+    "ST05-007": [(keywords: [(Blocker, 0)], abilities: [
+        (on: On(Paired, This), text: [Do([Choose("a", (Enemy, Battle, [LvMax(3)]), 1, 1), Give(It("a"), [Ap(-2)], Turn)])]),
+    ])],
+    "ST05-008": [(keywords: [(Blocker, 0)])],
+    // Both have to be there (Q168).
+    "ST05-010": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Paired, This), below: true, text: [Do([
+            Choose("a", (Your, Battle, []), 1, 1),
+            Choose("a", (Enemy, Battle, []), 1, 1),
+            Damage(It("a"), N(1)),
+        ])]),
+    ])],
+    // Also when both Units are destroyed (Q169).
+    "ST05-011": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: Destroys(by: This, how: Battle, whose: Enemy, what: [Unit]), needs: [Linked], below: true, cond: YourTurn, text: [Do([
+            Choose("a", (Your, Trash, [Is(Unit), Trait(["Tekkadan"]), LvMax(2)]), 1, 1), ToHand(It("a")),
+        ])]),
+    ])],
+    "ST05-012": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Paired, This), below: true, text: [Do([If(AtLeast(Count(All((Your, Battle, [Trait(["Gjallarhorn", "Tekkadan"]), Other])), []), 2), [
+            Choose("a", (Enemy, Battle, [HpMax(3)]), 1, 1), Rest(It("a")),
+        ])])]),
+    ])],
+    "ST05-013": [(abilities: [
+        (on: MainAction, text: [Do([Choose("a", (Your, Battle, []), 1, 1), Damage(It("a"), N(1)), Give(It("a"), [Ap(3)], Turn)])]),
+    ])],
+    "ST05-014": [(abilities: [
+        (on: Burst, text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), N(1))])]),
+        (on: Main, text: [Do([Choose("a", (Enemy, Battle, [LvMax(3)]), 1, 1), Destroy(It("a"))])]),
+    ])],
+    // The bonus stays when the Unit recovers later (Q170).
+    "ST05-015": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [Do([ShieldsToHand(N(1))])]),
+        (on: ActivateMain, cost: [RestThis], text: [Do([Choose("a", (Your, Battle, [Damaged]), 1, 1), Give(It("a"), [Ap(2)], Turn)])]),
+    ])],
+}

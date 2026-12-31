@@ -1,0 +1,90 @@
+// Effects of GD06-071 to GD06-092. How to write them: docs/CARD_WRITING.md.
+// A card with an effect that is missing here is refused by its number.
+{
+    // The turn holds for both parts (SO-92, reading A).
+    "GD06-071": [(abilities: [
+        (on: Plays([Trait(["Special Move"])], false), once: true, cond: YourTurn, text: [
+            Do([Choose("a", (Enemy, Battle, []), 1, 1), Give(It("a"), [Ap(-2)], Turn)]),
+            IfYouDo([Give(This, [Ap(2)], Turn)]),
+        ]),
+    ])],
+    "GD06-072": [(abilities: [
+        (on: On(Destroyed, This), needs: [Paired([])], text: [Do([If(AtLeast(Count(All((Your, Battle, [Trait(["G Team", "Preventer"]), Other])), []), 1), [
+            May([Choose("a", (Your, Trash, [Is(Command), LvMax(5)]), 1, 1), ToHand(It("a"))]),
+        ])])]),
+    ])],
+    // A Base or a Shield (Q531).
+    "GD06-073": [(abilities: [
+        (on: Destroys(by: This, how: Battle, whose: Enemy, what: [Base, Shield]), once: true, needs: [Paired([])], text: [Do([Choose("a", (Enemy, Battle, [LvMax(3)]), 1, 1), Rest(It("a"))])]),
+    ])],
+    "GD06-076": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Choose("a", (Enemy, Battle, [HpMax(4)]), 1, 1), Rest(It("a"))])]),
+    ])],
+    "GD06-077": [(keywords: [(Blocker, 0)])],
+    "GD06-078": [(abilities: [
+        (on: ActivateMain, cost: [Resources(3), RestThis], text: [Do([If(AtLeast(Count(All((Your, Battle, [Trait(["Dianna Counter"]), Other])), []), 1), [
+            Choose("a", (Enemy, Battle, [LvMax(4)]), 1, 1), Rest(It("a")),
+        ])])]),
+    ])],
+    "GD06-080": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: ActivateAction, once: true, below: true, text: [Do([If(ThisTurn(Drew), [Choose("a", (Your, Battle, []), 1, 1), Recover(It("a"), N(2))])])]),
+    ])],
+    "GD06-081": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: Always(This, [Kw(Repair, 2)]), below: true, cond: AtLeast(Count(This, [Trait(["Alphacide"])]), 1)),
+    ])],
+    "GD06-082": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Paired, This), below: true, text: [Do([Choose("a", (Enemy, Battle, [Rested]), 1, 1), Damage(It("a"), N(1))])]),
+    ])],
+    "GD06-083": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: Always(This, [Kw(HighManeuver, 0)]), needs: [Linked], below: true, cond: AtLeast(Count(This, [Has(Repair)]), 1)),
+    ])],
+    // The Units are counted once, when the effect is carried out (SO-93).
+    "GD06-084": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Paired, This), below: true, text: [Do([Give(This, [KwBy(Breach, Count(All((Your, Battle, [Trait(["Neo Zeon", "Long-Range Weapon"])])), []))], Turn)])]),
+    ])],
+    "GD06-085": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: Always(All((Your, Battle, [Trait(["Ghingnham Fleet"])])), [Ap(1)]), needs: [Linked], below: true, cond: EnemyTurn),
+    ])],
+    // The Lv. stays (Q532).
+    "GD06-086": [(abilities: [
+        (on: Always(This, [CostOn([LinksTo("Mashymre Cello")], -1)]), from: Hand),
+        (on: Burst, text: [Do([ToHand(Card)])]),
+    ])],
+    "GD06-087": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Attacks, This), below: true, text: [Do([Choose("a", (Your, Battle, [Trait(["Ghingnham Fleet"])]), 1, 1), Give(It("a"), [MayAttackActive([LvMax(4)])], Turn)])]),
+    ])],
+    "GD06-088": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Destroyed, This), needs: [Linked], below: true, text: [Do([Choose("a", (Your, Trash, [Is(Unit), Trait(["Gundam Team"]), LvMax(2)]), 1, 1), ToHand(It("a"))])]),
+    ])],
+    // A Base or a Shield (Q533).
+    "GD06-089": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: Destroys(by: This, how: Battle, whose: Enemy, what: [Base, Shield]), needs: [Linked], below: true, text: [Do([
+            Choose("a", (Your, Battle, [Trait(["Gjallarhorn"])]), 1, 1), Give(It("a"), [MayAttackActive([LvMax(5)])], Turn),
+        ])]),
+    ])],
+    "GD06-090": [(also_named: ["Gaelio Bauduin"], abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Attacks, This), below: true, text: [Do([If(AtLeast(Count(All((Your, Battle, [Trait(["Gjallarhorn"])])), []), 2), [
+            Choose("a", (Enemy, Battle, [ApMax(5)]), 1, 1), Damage(It("a"), N(1)),
+        ])])]),
+    ])],
+    "GD06-091": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: Always(This, [Kw(Breach, 1)]), below: true, cond: AtLeast(Count(This, [Trait(["AEUG"])]), 1)),
+    ])],
+    "GD06-092": [(also_named: ["Mu La Flaga"], abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Paired, This), below: true, text: [Do([If(AtLeast(Count(This, [Trait(["Phantom Pain", "Orb"])]), 1), [
+            Choose("a", (Enemy, Battle, [ApUpTo(ThisAp)]), 1, 1), Damage(It("a"), N(1)),
+        ])])]),
+    ])],
+}

@@ -1,0 +1,559 @@
+// The effects of the invented FIX- cards of rules/fixtures.csv, which holds their printed values. Not real cards.
+{
+    "FIX-UTWO": (names: ["Orla Prime", "Orla"]),
+    "FIX-UDEP": (abilities: [
+        (on: On(Deployed, This), text: [Do([Draw(N(1))])]),
+    ]),
+    "FIX-UVDEP": (abilities: [
+        (on: On(Deployed, This), text: [Do([Draw(N(1))])]),
+    ]),
+    "FIX-UDEPT": (abilities: [
+        (on: On(Deployed, This), text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), N(1))])]),
+    ]),
+    "FIX-UATK": (abilities: [
+        (on: On(Attacks, This), text: [Do([Draw(N(1))])]),
+    ]),
+    "FIX-UATKT": (abilities: [
+        (on: On(Attacks, This), text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), N(2))])]),
+    ]),
+    "FIX-UATKP": (abilities: [
+        (on: On(AttacksPlayer, This), text: [Do([Draw(N(1))])]),
+    ]),
+    "FIX-UATKB": (abilities: [
+        (on: On(Attacks, This), text: [Do([Give(This, [Ap(2)], Battle)])]),
+    ]),
+    "FIX-UDES": (abilities: [
+        (on: On(Destroyed, This), text: [Do([Draw(N(1))])]),
+    ]),
+    "FIX-UDES3": (abilities: [
+        (on: On(Destroyed, This), text: [Do([Draw(N(1))])]),
+    ]),
+    "FIX-UDEST": (abilities: [
+        (on: On(Destroyed, This), text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), N(1))])]),
+    ]),
+    "FIX-UDESP": (abilities: [
+        (on: On(Destroyed, This), text: [Do([If(ThisHadPilot, [Draw(N(2))])])]),
+    ]),
+    "FIX-UPAIR": (abilities: [
+        (on: On(Paired, This), text: [Do([Draw(N(1))])]),
+    ]),
+    "FIX-UPAIRQ": (abilities: [
+        (on: On(Paired, This), needs: [Paired([Trait(["Beta"])])], text: [Do([Draw(N(1))])]),
+    ]),
+    "FIX-UDP": (abilities: [
+        (on: Always(This, [Ap(2)]), needs: [Paired([])]),
+    ]),
+    "FIX-UDPQ": (abilities: [
+        (on: On(Attacks, This), needs: [Paired([Trait(["Beta"])])], text: [Do([Draw(N(1))])]),
+    ]),
+    "FIX-UWL": (abilities: [
+        (on: On(Linked, This), text: [Do([Draw(N(1))])]),
+    ]),
+    "FIX-UDL": (abilities: [
+        (on: Always(This, [Ap(2)]), needs: [Linked]),
+    ]),
+    "FIX-UOPT": (abilities: [
+        (on: ActivateMain, once: true, text: [Do([Draw(N(1))])]),
+    ]),
+    "FIX-UMAIN": (abilities: [
+        (on: ActivateMain, cost: [Resources(1)], text: [Do([Give(This, [Ap(1)], Turn)])]),
+    ]),
+    "FIX-UTWOC": (abilities: [
+        (on: ActivateMain, cost: [Resources(1), RestThis], text: [Do([Draw(N(1))])]),
+    ]),
+    "FIX-UALLT": (abilities: [
+        (on: ActivateMain, cost: [Resources(1)], text: [Do([Give(All((Your, Battle, [])), [Ap(2)], Turn)])]),
+    ]),
+    "FIX-UACT": (abilities: [
+        (on: ActivateAction, cost: [Resources(1)], text: [Do([Choose("a", (Any, Battle, []), 1, 1), Damage(It("a"), N(1))])]),
+    ]),
+    "FIX-UPING": (abilities: [
+        (on: ActivateMain, cost: [Resources(1)], text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), N(1))])]),
+    ]),
+    "FIX-UAURA": (abilities: [
+        (on: Always(All((Your, Battle, [Trait(["Alpha"])])), [Ap(1)])),
+    ]),
+    "FIX-UAURAH": (abilities: [
+        (on: Always(All((Your, Battle, [Trait(["Alpha"])])), [Hp(1)])),
+    ]),
+    "FIX-UNORES": (abilities: [
+        (on: Always(All((Enemy, Battle, [])), [CantRecover])),
+    ]),
+    "FIX-UNOPL": (abilities: [
+        (on: Always(This, [CantAttackPlayer])),
+    ]),
+    "FIX-UFREEZE": (abilities: [
+        (on: Always(All((Enemy, Battle, [])), [CantAttackWhenDeployed])),
+    ]),
+    "FIX-USTART": (abilities: [
+        (on: On(TurnStart, You), text: [Do([Draw(N(1))])]),
+    ]),
+    "FIX-UEND": (abilities: [
+        (on: On(TurnEnd, You), text: [Do([Draw(N(1))])]),
+    ]),
+    "FIX-UEXP": (abilities: [
+        (on: On(TurnEffectEnded, This), text: [Do([Draw(N(1))])]),
+    ]),
+    "FIX-UHIT": (abilities: [
+        (on: On(Damaged, This), text: [Do([Draw(N(1))])]),
+    ]),
+    "FIX-UREST2": (abilities: [
+        (on: On(Destroyed, Card(Enemy, [Is(Unit)])), text: [Do([Draw(N(1))])]),
+    ]),
+    "FIX-URED": (abilities: [
+        (on: Always(This, [ReduceDamage(1)])),
+    ]),
+    "FIX-URED2": (abilities: [
+        (on: Always(This, [ReduceDamage(2)])),
+    ]),
+    "FIX-USUB": (abilities: [
+        (on: Instead(BeDestroyed, This, false), text: [Do([ToHand(This)])]),
+    ]),
+    "FIX-UBAT": (abilities: [
+        (on: ActivateMain, cost: [Resources(1)], text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Battle(This, It("a"))])]),
+    ]),
+    "FIX-UATKBT": (abilities: [
+        (on: On(Attacks, This), text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Battle(This, It("a"))])]),
+    ]),
+    "FIX-UDEV": (abilities: [
+        (on: On(Deployed, This), development: 2, text: [Do([Draw(N(1))])]),
+    ]),
+    "FIX-UDEVT": (abilities: [
+        (on: On(Deployed, This), development: 2, text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), N(1))])]),
+    ]),
+    "FIX-UGAIN": (abilities: [
+        (on: On(Deployed, This), text: [Do([Choose("a", (Your, Battle, []), 1, 1), Give(It("a"), [Kw(Repair, 2)], Turn)])]),
+    ]),
+    "FIX-USHLD": (abilities: [
+        (on: On(Deployed, This), text: [Do([ShieldsToHand(N(1))])]),
+    ]),
+    "FIX-UMILL": (abilities: [
+        (on: On(Deployed, This), text: [Do([Mill(You, N(2))])]),
+    ]),
+    "FIX-UEXR": (abilities: [
+        (on: On(Deployed, This), text: [Do([PlaceExResources(N(3))])]),
+    ]),
+    "FIX-UTOK2": (abilities: [
+        (on: On(Deployed, This), text: [Do([DeployTokens("FIX-TOK", N(2), false)])]),
+    ]),
+    "FIX-UPAY": (abilities: [
+        (on: On(ExUsed, You), text: [Do([Draw(N(1))])]),
+    ]),
+    "FIX-UX2": (abilities: [
+        (on: On(Deployed, This), text: [Do([Times(Sub(Count(All((Enemy, Battle, [])), []), N(2)), [Draw(N(1))])])]),
+    ]),
+    "FIX-PKAY": (names: ["Kay"]),
+    "FIX-PLEE": (names: ["Lee"]),
+    "FIX-PZR": (names: ["Zer"]),
+    "FIX-PKLM": (names: ["Kay & Lum"]),
+    "FIX-PKAYRA": (names: ["Kayra"]),
+    "FIX-UORLA": (names: ["Orla"]),
+    "FIX-UORLAX": (names: ["Orla Custom"]),
+    "FIX-PATK": (names: ["Nox"], abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Attacks, This), below: true, text: [Do([Draw(N(1))])]),
+    ]),
+    "FIX-PTRASH": (names: ["Rue"], abilities: [
+        (on: ActivateMain, from: Trash, below: true, cost: [Resources(1)], text: [Do([ToHand(Card)])]),
+    ]),
+    "FIX-PATKT": (names: ["Vim"], abilities: [
+        (on: On(Attacks, This), below: true, text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), N(2))])]),
+    ]),
+    "FIX-PATKAP": (names: ["Wen"], abilities: [
+        (on: On(Attacks, This), below: true, text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), ThisAp)])]),
+    ]),
+    "FIX-CDRAW": (abilities: [
+        (on: Main, text: [Do([Draw(N(1))])]),
+    ]),
+    "FIX-CACT": (abilities: [
+        (on: Action, text: [Do([Draw(N(1))])]),
+    ]),
+    "FIX-CDMG": (abilities: [
+        (on: MainAction, text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), N(2))])]),
+    ]),
+    "FIX-CBNC": (abilities: [
+        (on: MainAction, text: [Do([Choose("a", (Any, Battle, []), 1, 1), ToHand(It("a"))])]),
+    ]),
+    "FIX-CKILL": (abilities: [
+        (on: MainAction, text: [Do([Choose("a", (Any, Battle, []), 1, 1), Destroy(It("a"))])]),
+    ]),
+    "FIX-CTHEN": (abilities: [
+        (on: Main, text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), N(1))]), Then([Draw(N(1))])]),
+    ]),
+    "FIX-CTHEN2": (abilities: [
+        (on: Main, text: [Do([Draw(N(1))]), Then([Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), N(1))])]),
+    ]),
+    "FIX-CIFDO": (abilities: [
+        (on: Main, text: [Do([Choose("a", (Your, Battle, [Active]), 1, 1), Rest(It("a"))]), IfYouDo([Choose("b", (Enemy, Battle, []), 1, 1), Rest(It("b"))])]),
+    ]),
+    "FIX-CIFDIS": (abilities: [
+        (on: Main, text: [Do([Discard(N(1))]), IfYouDo([Draw(N(2))])]),
+    ]),
+    "FIX-CTWO": (abilities: [
+        (on: Main, text: [Do([Choose("a", (Enemy, Battle, []), 2, 2), Rest(It("a"))])]),
+    ]),
+    "FIX-C1TO2": (abilities: [
+        (on: Main, text: [Do([Choose("a", (Enemy, Battle, []), 1, 2), Rest(It("a"))])]),
+    ]),
+    "FIX-CBOTH": (abilities: [
+        (on: Main, text: [Do([Choose("a", (Your, Battle, []), 1, 1), Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), N(1))])]),
+    ]),
+    "FIX-CPIL": (pilot: (name: "Kay", traits: ["Beta"], ap: 1, hp: 1), abilities: [
+        (on: MainAction, text: [Do([Draw(N(1))])]),
+    ]),
+    "FIX-CPILD": (pilot: (name: "Tam", traits: ["Beta"], ap: 1, hp: 1), abilities: [
+        (on: Main, text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), N(2))])]),
+    ]),
+    "FIX-CBUFF": (abilities: [
+        (on: MainAction, text: [Do([Choose("a", (Any, Battle, []), 1, 1), Give(It("a"), [Hp(2)], Turn)])]),
+    ]),
+    "FIX-CAPM": (abilities: [
+        (on: MainAction, text: [Do([Choose("a", (Any, Battle, []), 1, 1), Give(It("a"), [Ap(-2)], Turn)])]),
+    ]),
+    "FIX-CAPP": (abilities: [
+        (on: MainAction, text: [Do([Choose("a", (Any, Battle, []), 1, 1), Give(It("a"), [Ap(3)], Turn)])]),
+    ]),
+    "FIX-CHEAL": (abilities: [
+        (on: MainAction, text: [Do([Choose("a", (Any, Battle, []), 1, 1), Recover(It("a"), N(3))])]),
+    ]),
+    "FIX-CREST": (abilities: [
+        (on: MainAction, text: [Do([Choose("a", (Any, Battle, []), 1, 1), Rest(It("a"))]), Then([Draw(N(1))])]),
+    ]),
+    "FIX-CTRASH": (abilities: [
+        (on: Main, text: [Do([Choose("a", (Your, Trash, [Is(Unit)]), 1, 1), ToHand(It("a"))])]),
+    ]),
+    "FIX-CLOOK": (abilities: [
+        (on: Main, text: [Do([LookTake(3, [Is(Unit)], 1)])]),
+    ]),
+    "FIX-CBAT": (abilities: [
+        (on: Main, text: [Do([Choose("a", (Your, Battle, []), 1, 1), Choose("b", (Enemy, Battle, []), 1, 1), Battle(It("a"), It("b"))])]),
+    ]),
+    "FIX-CALL2": (abilities: [
+        (on: Main, text: [Do([Damage(All((Any, Battle, [])), N(2))])]),
+    ]),
+    "FIX-CRES": (abilities: [
+        (on: Main, text: [Do([Choose("a", (Enemy, Resources, []), 1, 1), Destroy(It("a"))])]),
+    ]),
+    "FIX-CHAND": (abilities: [
+        (on: Main, text: [Do([Choose("a", (Your, Hand, [Is(Unit)]), 1, 1), Deploy(It("a"))])]),
+    ]),
+    "FIX-CDESB": (abilities: [
+        (on: Main, text: [Do([Choose("a", (Your, Hand, [Is(Base)]), 1, 1), Deploy(It("a"))])]),
+    ]),
+    "FIX-CCONC": (abilities: [
+        (on: Main, text: [Do([EachChoose("a", Each, (Your, Battle, []), 1), Rest(It("a"))])]),
+    ]),
+    "FIX-CEACH": (abilities: [
+        (on: Main, text: [Do([EachChoose("a", Enemy, (Your, Battle, [Active]), 1), Rest(It("a"))])]),
+    ]),
+    "FIX-CSHUF": (abilities: [
+        (on: Main, text: [Do([Shuffle])]),
+    ]),
+    "FIX-CREM": (abilities: [
+        (on: Main, text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Exile(It("a"))])]),
+    ]),
+    "FIX-SDRAW": (abilities: [
+        (on: Burst, text: [Do([Draw(N(1))])]),
+        (on: Main, text: [Do([Draw(N(1))])]),
+    ]),
+    "FIX-SPING": (abilities: [
+        (on: Burst, text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), N(1))])]),
+    ]),
+    "FIX-SHAND": (abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+    ]),
+    "FIX-SBASE": (abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [Do([ShieldsToHand(N(1))])]),
+    ]),
+    "FIX-SMAIN": (abilities: [
+        (on: Burst, text: [Do([ActivateMain(Card)])]),
+        (on: Main, text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), N(2))])]),
+    ]),
+    "FIX-USAVE": (abilities: [
+        (on: Instead(Lose, You, false), text: [Do([Exile(This)])]),
+    ]),
+    "FIX-URUSH": (abilities: [
+        (on: Always(This, [MayAttackWhenDeployed])),
+    ]),
+    "FIX-UONR": (abilities: [
+        (on: On(RestedByEffect, This), text: [Do([Draw(N(1))])]),
+    ]),
+    "FIX-CDIS2": (abilities: [
+        (on: Main, text: [Do([Discard(N(2))]), Then([Draw(N(1))])]),
+    ]),
+    "FIX-CNUM": (abilities: [
+        (on: Main, text: [Do([ChooseNumber(3), Mill(You, Chosen)])]),
+    ]),
+    "FIX-CBURN": (abilities: [
+        (on: Main, text: [Do([DamagePlayer(Enemy, N(1))])]),
+    ]),
+    "FIX-CEACHM": (abilities: [
+        (on: Main, text: [Do([Mill(Each, N(1))])]),
+    ]),
+    "FIX-CDRAW2": (abilities: [
+        (on: Main, text: [Do([Draw(N(2))])]),
+    ]),
+    "FIX-CNAME": (abilities: [
+        (on: Main, text: [Do([Choose("a", (Any, Battle, [Name("Orla")]), 1, 1), Rest(It("a"))])]),
+    ]),
+    "FIX-CNAMEP": (abilities: [
+        (on: Main, text: [Do([Choose("a", (Any, Battle, [NameHas("Orla")]), 1, 1), Rest(It("a"))])]),
+    ]),
+    "FIX-CCOL": (abilities: [
+        (on: Main, text: [Do([Choose("a", (Any, Battle, [Colour(Blue)]), 1, 1), Rest(It("a"))])]),
+    ]),
+    "FIX-CTRAIT": (abilities: [
+        (on: Main, text: [Do([Choose("a", (Any, Battle, [Trait(["Gamma"])]), 1, 1), Rest(It("a"))])]),
+    ]),
+    "FIX-CZONE": (abilities: [
+        (on: Main, text: [Do([Choose("a", (Any, Battle, [Terrain("Earth")]), 1, 1), Rest(It("a"))])]),
+    ]),
+    "FIX-CLV0": (abilities: [
+        (on: Main, text: [Do([Choose("a", (Any, Battle, [LvMax(1)]), 1, 1), Rest(It("a"))])]),
+    ]),
+    "FIX-CCOST0": (abilities: [
+        (on: Main, text: [Do([Choose("a", (Any, Battle, [CostMax(0)]), 1, 1), Rest(It("a"))])]),
+    ]),
+    "FIX-UEARTH": (terrain: ["Space", "Earth"]),
+    "FIX-USPACE": (terrain: ["Space"]),
+    "FIX-CPLV": (abilities: [
+        (on: Main, text: [Do([If(YourLvMin(7), [Draw(N(1))])])]),
+    ]),
+    "FIX-UHAND": (abilities: [
+        (on: ActivateMain, from: Hand, cost: [DiscardThis], text: [Do([Draw(N(1))])]),
+    ]),
+    "FIX-CBOT": (abilities: [
+        (on: Main, text: [Do([Choose("a", (Your, Trash, []), 2, 2), ToDeckBottom(It("a"))])]),
+    ]),
+    "FIX-CTCNT": (abilities: [
+        (on: Main, text: [Do([If(AtLeast(Count(All((Your, Trash, [])), []), 2), [Draw(N(1))])])]),
+    ]),
+    "FIX-STCNT": (abilities: [
+        (on: Burst, text: [Do([If(AtLeast(Count(All((Your, Trash, [])), []), 1), [Draw(N(1))])])]),
+    ]),
+    "FIX-UDCNT": (abilities: [
+        (on: On(Destroyed, This), text: [Do([If(AtLeast(Count(All((Your, Trash, [])), []), 2), [Draw(N(1))])])]),
+    ]),
+    "FIX-CMILL3": (abilities: [
+        (on: Main, text: [Do([Mill(You, N(3)), Draw(Count(It("milled"), [Is(Pilot)]))])]),
+    ]),
+    "FIX-CPEEK": (abilities: [
+        (on: Main, text: [Do([Peek(Enemy)])]),
+    ]),
+    "FIX-CFIELD": (abilities: [
+        (on: Main, text: [Do([Choose("a", (Enemy, Field, [Active]), 1, 1), Rest(It("a"))])]),
+    ]),
+    "FIX-CRAMP2": (abilities: [
+        (on: Main, text: [Do([PlaceResources(N(2))])]),
+    ]),
+    "FIX-URAMP": (abilities: [
+        (on: On(ResourcePlaced, You), text: [Do([Draw(N(1))])]),
+    ]),
+    "FIX-CRET": (abilities: [
+        (on: Main, text: [Do([Draw(N(1)), ToDeckBottom(Card)])]),
+    ]),
+    "FIX-CBNCB": (abilities: [
+        (on: Main, text: [Do([Choose("a", (Any, Battle, []), 1, 1), ToDeckBottom(It("a"))])]),
+    ]),
+    "FIX-UCALL": (abilities: [
+        (on: ActivateMain, once: true, text: [Do([Choose("a", (Your, Battle, [PairedCommand]), 1, 1), ActivateMain(It("a"))])]),
+    ]),
+    "FIX-UIMMC": (abilities: [
+        (on: Always(This, [CantBeChosenByEnemyCommand])),
+    ]),
+    "FIX-CREADY": (abilities: [
+        (on: Main, text: [Do([Choose("a", (Your, Resources, []), 1, 1), Ready(It("a"))])]),
+    ]),
+    "FIX-UNBAT": (abilities: [
+        (on: Always(This, [NoBattleDamageFrom([])])),
+    ]),
+    "FIX-UREC": (abilities: [
+        (on: On(Recovered, This), text: [Do([Draw(N(1))])]),
+    ]),
+    "FIX-UTPLAY": (abilities: [
+        (on: Always(This, [PlayFromTrash]), from: Trash),
+    ]),
+    "FIX-CSAC": (abilities: [
+        (on: Main, text: [Do([Choose("a", (Your, Battle, []), 1, 1), Destroy(It("a"))])]),
+    ]),
+    "FIX-CRND": (abilities: [
+        (on: Main, text: [Do([DiscardRandom(Enemy, N(1))])]),
+    ]),
+    "FIX-CDISC": (abilities: [
+        (on: Main, text: [Do([Discard(N(1))])]),
+    ]),
+    "FIX-USHUF": (abilities: [
+        (on: On(Shuffled, You), text: [Do([Give(This, [Ap(1)], Turn)])]),
+    ]),
+    "FIX-UBOUN": (abilities: [
+        (on: On(ReturnedToHand, Card(Your, [Is(Unit)])), text: [Do([Draw(N(1))])]),
+    ]),
+    "FIX-UOTHD": (abilities: [
+        (on: On(Destroyed, Card(Your, [Is(Unit), Other])), text: [Do([Draw(N(1))])]),
+    ]),
+    "FIX-CFIGHT": (abilities: [
+        (on: Action, text: [Do([Choose("a", (Enemy, Battle, [BattlingYours]), 1, 1), Damage(It("a"), N(1))])]),
+    ]),
+    "FIX-CFIGHT2": (abilities: [
+        (on: Action, text: [Do([Choose("a", (Your, Battle, [Battling]), 1, 1), Recover(It("a"), N(1))])]),
+    ]),
+    "FIX-CSLASH": (abilities: [
+        (on: Main, text: [Do([Choose("a", (Your, Trash, [Is(Unit), Trait(["Gamma", "Delta"])]), 1, 1), ToHand(It("a"))])]),
+    ]),
+    "FIX-CPERM": (abilities: [
+        (on: Main, text: [Do([Choose("a", (Your, Battle, []), 1, 1), Give(It("a"), [Has((on: On(Destroyed, This), text: [Do([Draw(N(1))])]))], Turn)])]),
+    ]),
+    "FIX-UTHEN": (abilities: [
+        (on: On(Deployed, This), text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Rest(It("a"))]), Then([Draw(N(1))])]),
+    ]),
+    "FIX-UIFDO": (abilities: [
+        (on: On(Deployed, This), text: [Do([May([Discard(N(1))])]), IfYouDo([Draw(N(2))])]),
+    ]),
+    "FIX-CNEW": (abilities: [
+        (on: Main, text: [Do([DeployTokens("FIX-TOK", N(1), true)])]),
+    ]),
+    "FIX-UDRST": (abilities: [
+        (on: On(SetActive, This), text: [Do([Draw(N(1))])]),
+    ]),
+    "FIX-UATKA": (abilities: [
+        (on: Always(This, [MayAttackActive([])])),
+    ]),
+    "FIX-UBLKD": (keywords: [(Blocker, 0)], abilities: [
+        (on: On(Blocks, This), text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), N(3))])]),
+    ]),
+    "FIX-CACTIV": (abilities: [
+        (on: MainAction, text: [Do([Choose("a", (Your, Battle, []), 1, 1), Ready(It("a"))])]),
+    ]),
+    "FIX-CBDMG": (abilities: [
+        (on: MainAction, text: [Do([Choose("a", (Enemy, Base, []), 1, 1), Damage(It("a"), N(5))])]),
+    ]),
+    "FIX-UATKSB": (abilities: [
+        (on: On(Attacks, This), text: [Do([ToHand(This)])]),
+    ]),
+    "FIX-USTKILL": (abilities: [
+        (on: On(TurnStart, You), text: [Do([Choose("a", (Any, Battle, []), 1, 1), Destroy(It("a"))])]),
+    ]),
+    "FIX-CHP2": (abilities: [
+        (on: MainAction, text: [Do([Choose("a", (Enemy, Battle, [HpMax(2)]), 1, 1), Destroy(It("a"))])]),
+    ]),
+    "FIX-UDDMG": (abilities: [
+        (on: On(DestroyedByDamage, Card(Enemy, [Is(Unit)])), text: [Do([Draw(N(1))])]),
+    ]),
+    "FIX-CMODE": (abilities: [
+        (on: Main, text: [Do([Modes([[Choose("a", (Enemy, Battle, [HpMax(2)]), 1, 1), Destroy(It("a"))], [Draw(N(1))]])])]),
+    ]),
+    "FIX-UGUARD": (abilities: [
+        (on: Instead(BeDestroyed, Card(Your, [Is(Unit), Other]), true), text: [Do([Destroy(This)])]),
+    ]),
+    "FIX-USELF": (abilities: [
+        (on: On(Attacks, This), text: [Do([Recover(This, N(1))])]),
+    ]),
+    "FIX-UEXP2": (abilities: [
+        (on: On(TurnEffectEnded, This), text: [Do([Give(All((Your, Battle, [Trait(["Gamma"])])), [Ap(1)], Turn)])]),
+    ]),
+    "FIX-BDES": (abilities: [
+        (on: On(Destroyed, This), text: [Do([Draw(N(1))])]),
+    ]),
+    "FIX-USUPF": (abilities: [
+        (on: ActivateMain, cost: [RestThis], text: [Do([Choose("a", (Friendly, Battle, []), 1, 1), Give(It("a"), [Ap(1)], Turn)])]),
+    ]),
+    "FIX-CYOUR": (abilities: [
+        (on: Main, text: [Do([Choose("a", (Your, Battle, []), 1, 1), Give(It("a"), [Ap(1)], Turn)])]),
+    ]),
+    "FIX-CSHD": (abilities: [
+        (on: Main, text: [Do([DestroyShields(Enemy, N(1))])]),
+    ]),
+    "FIX-UOPTT": (abilities: [
+        (on: On(Damaged, This), once: true, text: [Do([Draw(N(1))])]),
+    ]),
+    "FIX-CGBLK": (abilities: [
+        (on: Main, text: [Do([Give(All((Your, Battle, [])), [Kw(Blocker, 0), Kw(FirstStrike, 0), Kw(HighManeuver, 0), Kw(Suppression, 0)], Turn)])]),
+    ]),
+    "FIX-CGNUM": (abilities: [
+        (on: Main, text: [Do([Choose("a", (Your, Battle, []), 1, 1), Give(It("a"), [Kw(Breach, 1), Kw(Support, 1)], Turn)])]),
+    ]),
+    "FIX-CHRST": (abilities: [
+        (on: Main, text: [Do([Choose("a", (Your, Hand, [Is(Unit)]), 1, 1), DeployRested(It("a"))])]),
+    ]),
+    "FIX-UACTE": (abilities: [
+        (on: On(SetActiveByEffect, This), text: [Do([Draw(N(1))])]),
+    ]),
+    "FIX-CUNP": (abilities: [
+        (on: MainAction, text: [Do([Choose("a", (Your, Pilots, []), 1, 1), ToHand(It("a"))])]),
+    ]),
+    "FIX-PWPD": (names: ["Sol"], abilities: [
+        (on: On(Paired, This), below: true, text: [Do([May([Choose("a", (Your, Hand, [Is(Unit), LvMax(2)]), 1, 1), Deploy(It("a"))])])]),
+    ]),
+    "FIX-CTHENT": (abilities: [
+        (on: Main, text: [Do([Draw(N(1))]), Then([If(AtLeast(Count(All((Your, Trash, [])), []), 2), [Draw(N(1))])])]),
+    ]),
+    "FIX-TOKB": (keywords: [(Blocker, 0)]),
+    "FIX-CNOTOK": (abilities: [
+        (on: Burst, text: [Do([If(AtMost(Count(All((Your, Battle, [Is(Unit), Token, Trait(["Alpha"])])), []), 0), [DeployTokens("FIX-TOK", N(1), false)])])]),
+        (on: Main, text: [Do([If(AtMost(Count(All((Your, Battle, [Is(Unit), Token, Trait(["Alpha"])])), []), 0), [
+            Modes([[DeployTokens("FIX-TOK", N(1), false)], [DeployTokens("FIX-TOKB", N(1), false)]]),
+        ])])]),
+    ]),
+    "FIX-CBHEAL": (abilities: [
+        (on: Main, text: [Do([Choose("a", (Your, Base, []), 1, 1), Recover(It("a"), N(2))])]),
+    ]),
+    "FIX-UNDES": (abilities: [
+        (on: Always(This, [CantBeDestroyedByEnemyEffects])),
+    ]),
+    "FIX-UOTHE": (abilities: [
+        (on: On(DestroyedByEffect, Card(Your, [Is(Unit), Other])), text: [Do([Draw(N(1))])]),
+    ]),
+    "FIX-UBOMB": (abilities: [
+        (on: ActivateAction, cost: [DestroyThis], text: [Do([Choose("a", (Enemy, Battled, []), 1, 1), Damage(It("a"), N(6))])]),
+    ]),
+    "FIX-UCHN": (abilities: [
+        (on: On(Deployed, This), text: [Do([Choose("a", (Your, Hand, [Is(Unit)]), 1, 1), Deploy(It("a"))])]),
+    ]),
+    "FIX-UWATCH": (abilities: [
+        (on: On(Deployed, Card(Your, [Is(Unit), Other])), text: [Do([Draw(N(1))])]),
+    ]),
+    "FIX-UBIF": (abilities: [
+        (on: Always(This, [Kw(Blocker, 0)]), cond: AtLeast(Count(All((Your, Battle, [Other])), []), 2)),
+    ]),
+    "FIX-UIFT": (abilities: [
+        (on: On(Deployed, This), text: [Do([If(AtLeast(Count(All((Your, Battle, [Trait(["Gamma"])])), []), 1), [Draw(N(1))])]), Then([Discard(N(1))])]),
+    ]),
+    "FIX-CIFT": (abilities: [
+        (on: Main, text: [Do([If(AtLeast(Count(All((Enemy, Battle, [])), []), 2), [Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), N(1))])])]),
+    ]),
+    "FIX-UIF5": (abilities: [
+        (on: On(Attacks, This), text: [Do([If(AtLeast(ThisAp, 5), [Draw(N(1))])])]),
+    ]),
+    "FIX-PATKB": (names: ["Ulm"], abilities: [
+        (on: On(Attacks, This), below: true, text: [Do([Give(This, [Ap(2)], Battle)])]),
+    ]),
+    "FIX-BSUB": (abilities: [
+        (on: Instead(BeRestedByUnit, Card(Your, [Is(Unit)]), true), text: [Do([Rest(This)])]),
+    ]),
+    "FIX-UTRAN": (abilities: [
+        (on: ActivateAction, cost: [Resources(1)], text: [Do([Choose("a", (Your, Battle, [Other]), 1, 1), PassDamage(This, It("a"), Battle)])]),
+    ]),
+    "FIX-UMPD": (abilities: [
+        (on: Destroys(by: This, how: Battle, whose: Enemy, what: [Shield]), text: [Do([AnyMay(Hit, [Discard(N(1))])]), IfNot([Draw(N(1))])]),
+    ]),
+    "FIX-CNENE": (abilities: [
+        (on: Main, text: [Do([Draw(Players(Enemy))])]),
+    ]),
+    "FIX-UOPTA": (abilities: [
+        (on: Destroys(by: Card(Your, [Is(Unit), Other]), how: Battle, whose: Enemy, what: [Unit]), once: true, text: [Do([Ready(This)])]),
+    ]),
+    "FIX-UFSL": (abilities: [
+        (on: Always(This, [Kw(FirstStrike, 0)]), cond: Fights([Is(Unit), LvMax(2)])),
+    ]),
+    "FIX-UBL4": (keywords: [(Blocker, 0)]),
+    "FIX-USPL": (abilities: [
+        (on: Always(This, [Kw(Suppression, 0)]), cond: AtLeast(Count(All((Enemy, Battle, [Rested])), []), 1)),
+    ]),
+    "FIX-CAPAIR": (abilities: [
+        (on: Action, text: [Do([Choose("p", (Your, Hand, [Is(Pilot)]), 1, 1), Choose("u", (Your, Battle, [Not(Paired)]), 1, 1), Pair(It("p"), It("u"))])]),
+    ]),
+    "FIX-CADEP": (abilities: [
+        (on: Action, text: [Do([Choose("a", (Your, Hand, [Is(Unit)]), 1, 1), Deploy(It("a"))])]),
+    ]),
+}

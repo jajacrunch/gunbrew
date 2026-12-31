@@ -1,0 +1,86 @@
+// Effects of GD01-087 to GD01-099. How to write them: docs/CARD_WRITING.md.
+{
+    "GD01-087": [(
+        abilities: [
+            (on: Burst, text: [Do([ToHand(Card)])]),
+            (on: Always(This, [Kw(Repair, 1)]), below: true, cond: AtLeast(Count(This, [Colour(Blue)]), 1)),
+        ],
+    )],
+    "GD01-088": [(
+        abilities: [
+            (on: Burst, text: [Do([ToHand(Card)])]),
+            (on: On(Linked, This), below: true, text: [Do([Draw(N(1))])]),
+        ],
+    )],
+    "GD01-089": [(
+        abilities: [
+            (on: Burst, text: [Do([ToHand(Card)])]),
+            (on: Always(This, [Ap(1)]), below: true, cond: AtLeast(Count(This, [Has(Repair)]), 1)),
+        ],
+    )],
+    "GD01-090": [(
+        // Reductions that were there before the link are covered too (SO-7).
+        abilities: [
+            (on: Burst, text: [Do([ToHand(Card)])]),
+            (on: Always(This, [ApNotReducedByEnemies]), needs: [Linked], below: true),
+        ],
+    )],
+    "GD01-091": [(
+        abilities: [
+            (on: Burst, text: [Do([ToHand(Card)])]),
+            (on: Always(This, [NoBattleDamageFrom([ApMax(3)])]), below: true, cond: All([YourTurn, AtLeast(Count(This, [Has(Breach)]), 1)])),
+        ],
+    )],
+    "GD01-092": [(
+        abilities: [
+            (on: Burst, text: [Do([ToHand(Card)])]),
+            (on: Always(This, [Kw(Breach, 1)]), below: true, cond: AtLeast(Count(This, [Trait(["Zeon"])]), 1)),
+        ],
+    )],
+    "GD01-093": [(
+        abilities: [
+            (on: Burst, text: [Do([ToHand(Card)])]),
+            (on: On(Attacks, This), needs: [Linked], below: true, text: [Do([Choose("a", (Enemy, Battle, [LvMaxThis]), 1, 1), Damage(It("a"), N(1))])]),
+        ],
+    )],
+    "GD01-094": [(
+        // Damage from anywhere, but not an effect that says destroy (Q149).
+        abilities: [
+            (on: Burst, text: [Do([ToHand(Card)])]),
+            (on: On(DestroyedByDamage, Card(Enemy, [Is(Unit), Linked])), once: true, needs: [Attacking], below: true, text: [Do([Draw(N(1))])]),
+        ],
+    )],
+    "GD01-095": [(
+        abilities: [
+            (on: Burst, text: [Do([ToHand(Card)])]),
+            (on: On(Linked, This), below: true, text: [Do([Discard(N(1))]), IfYouDo([Draw(N(1))])]),
+        ],
+    )],
+    "GD01-096": [(
+        abilities: [
+            (on: Burst, text: [Do([ToHand(Card)])]),
+            (on: Always(This, [Kw(Blocker, 0)]), below: true, cond: AtLeast(Count(This, [Colour(White)]), 1)),
+        ],
+    )],
+    "GD01-097": [(
+        abilities: [
+            (on: Burst, text: [Do([ToHand(Card)])]),
+            (on: ActivateMain, once: true, below: true, text: [Do([If(HandAtLeast(Enemy, 8), [Ready(This), Give(This, [CantAttack], Turn)])])]),
+        ],
+    )],
+    "GD01-098": [(
+        abilities: [
+            (on: Burst, text: [Do([ToHand(Card)])]),
+            (on: ActivateAction, once: true, below: true, text: [Do([
+                If(AtLeast(Count(All((Enemy, Battle, [ApMax(1)])), []), 1), [Recover(This, N(1))]),
+            ])]),
+        ],
+    )],
+    "GD01-099": [(
+        // A rested Unit may be chosen too: the text asks only for HP.
+        abilities: [
+            (on: Burst, text: [Do([Choose("a", (Enemy, Battle, [HpMax(5)]), 1, 1), Rest(It("a"))])]),
+            (on: MainAction, text: [Do([Choose("a", (Enemy, Battle, [HpMax(3)]), 1, 2), Rest(It("a"))])]),
+        ],
+    )],
+}

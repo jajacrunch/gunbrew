@@ -1,0 +1,30 @@
+# Builds the game engine (engine/) for the browser. Runs only when engine files change.
+name: engine
+on:
+  push:
+    paths: ['engine/**', '.github/workflows/engine.yml']
+  workflow_dispatch:
+jobs:
+  wasm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust with the browser target
+        run: |
+          rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
+          rustup default stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: engine }
+      - name: Test natively
+        working-directory: engine
+        run: cargo test --release -p gunbrew-engine
+      - name: Build wasm
+        working-directory: engine
+        run: |
+          cargo build --release -p gunbrew-engine --target wasm32-unknown-unknown
+          V=$(cargo metadata --format-version 1 --manifest-path wasm/Cargo.toml | python3 -c "import json,sys;print([p['version'] for p in json.load(sys.stdin)['packages'] if p['name']=='wasm-bindgen'][0])")
+          cargo install wasm-bindgen-cli --version "$V" --locked
+          wasm-bindgen target/wasm32-unknown-unknown/release/gunbrew_engine.wasm --out-dir pkg --target web
+          ls -la pkg
+      - uses: actions/upload-artifact@v4
+        with: { name: engine-pkg, path: engine/pkg }

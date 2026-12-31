@@ -1,0 +1,60 @@
+// Effects of ST11-001 to ST11-016. How to write them: docs/CARD_WRITING.md. A card with an effect that is missing here is refused by its number.
+{
+    "ST11-001": [(abilities: [
+        (on: Always(This, [CantBeAttackedBy([])]), needs: [Paired([])], cond: AtLeast(Count(All((Friendly, Battle, [Other, Trait(["Marine"])])), []), 2)),
+        (on: On(Deployed, This), text: [Do([
+            If(AtLeast(Count(All((Friendly, Battle, [Other, Trait(["Marine"])])), []), 1), [Choose("a", (Enemy, Battle, [LvMax(2)]), 1, 1), ToDeckBottom(It("a"))]),
+        ])]),
+    ])],
+    // HP is what is left. Each Unit is asked for its own, so that part stands in an effect every (Marine) Unit has, this one too.
+    "ST11-002": [(abilities: [
+        (on: Always(All((Friendly, Battle, [Trait(["Marine"])])), [Has((on: Always(This, [NoEnemyEffectDamage]), cond: AtLeast(Count(This, [HpMax(2)]), 1)))]),
+            cond: All([EnemyTurn, AtLeast(Count(This, [Rested]), 1)])),
+    ])],
+    "ST11-003": [(abilities: [
+        (on: Always(This, [Kw(Blocker, 0)]), cond: AtLeast(Count(All((Friendly, Battle, [Other, Trait(["Marine"])])), []), 1)),
+    ])],
+    "ST11-004": [(abilities: [
+        (on: On(Deployed, This), text: [Do([DeployTokens("T-028", N(1), true)])]),
+    ])],
+    "ST11-005": [(keywords: [(Repair, 2)])],
+    // Looked at once, when the turn starts; what it gives then stays for the turn (SO-52).
+    "ST11-006": [(abilities: [
+        (on: On(TurnStart, Foe), text: [Do([If(AtLeast(Count(All((Friendly, Battle, [Other, Trait(["Marine"])])), []), 1), [ReduceArea(5, Turn)])])]),
+        (on: On(Deployed, This), text: [Do([Choose("a", (Your, Trash, [Is(Unit), Trait(["Marine"])]), 1, 1), ToHand(It("a"))])]),
+    ])],
+    // It counts itself for the second half of its condition (Q432), so only the turn is left to ask for.
+    "ST11-009": [(abilities: [
+        (on: On(Destroyed, This), text: [Do([If(EnemyTurn, [Draw(N(1))])])]),
+    ])],
+    "ST11-010": [(keywords: [(Blocker, 0)])],
+    "ST11-011": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Paired, This), below: true, text: [Do([Give(All((Friendly, Battle, [Trait(["Marine"])])), [Ap(1)], Turn)])]),
+    ])],
+    "ST11-012": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Paired, This), below: true, text: [Do([Choose("a", (Friendly, Battle, [Trait(["Marine"])]), 1, 1), Give(It("a"), [Reduce(2, EnemyBattle([]))], Turn)])]),
+    ])],
+    "ST11-013": [(abilities: [
+        (on: Burst, text: [Do([Choose("a", (Enemy, Battle, [Rested, HpMax(3)]), 1, 1), ToHand(It("a"))])]),
+        (on: MainAction, text: [
+            Do([Choose("a", (Enemy, Battle, [Rested, HpMax(3)]), 1, 1), ToHand(It("a"))]),
+            IfYouDo([Draw(N(1))]),
+        ]),
+    ])],
+    // It may still block (SO-53).
+    "ST11-014": [(abilities: [
+        (on: Action, text: [Do([Choose("a", (Friendly, Battle, [Trait(["Marine"])]), 1, 1), Give(It("a"), [CantBeAttackedBy([])], Turn)])]),
+    ])],
+    "ST11-015": [(abilities: [
+        (on: Main, text: [Do([Choose("a", (Your, Trash, [Is(Unit), Trait(["Marine"]), LvMax(4)]), 1, 1), DeployRested(It("a"))])]),
+    ])],
+    "ST11-016": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [
+            Do([ShieldsToHand(N(1))]),
+            Then([If(AtLeast(Count(All((Enemy, Battle, [])), []), 4), [Choose("a", (Enemy, Battle, [Rested]), 1, 1), Damage(It("a"), N(2))])]),
+        ]),
+    ])],
+}

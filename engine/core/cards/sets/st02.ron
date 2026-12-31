@@ -1,0 +1,49 @@
+// Effects of ST02-001 to ST02-016. How to write them: docs/CARD_WRITING.md.
+{
+    "ST02-001": [(keywords: [(Breach, 5)], abilities: [
+        (on: Always(This, [MayAttackActive([LvMax(4)])])),
+    ])],
+    "ST02-002": [(abilities: [
+        (on: On(Deployed, This), text: [Do([PlaceExResources(N(1))])]),
+    ])],
+    "ST02-003": [(abilities: [
+        (on: Destroys(by: This, how: Battle, whose: Enemy, what: [Unit]), needs: [Paired([])], cond: YourTurn, text: [Do([
+            Damage(All((Enemy, Battle, [LvMax(3)])), N(1)),
+        ])]),
+    ])],
+    "ST02-006": [(abilities: [
+        (on: ActivateMain, once: true, cost: [Resources(4)], text: [Do([Ready(This)])]),
+    ])],
+    "ST02-008": [(keywords: [(Blocker, 0)])],
+    "ST02-009": [(keywords: [(Blocker, 0)])],
+    "ST02-010": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: Always(This, [Ap(1), Hp(1)]), needs: [Linked], below: true),
+    ])],
+    "ST02-011": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: Destroys(by: This, how: Battle, whose: Enemy, what: [Unit]), needs: [Linked], below: true, cond: YourTurn, text: [Do([Draw(N(1))])]),
+    ])],
+    "ST02-012": [(abilities: [
+        (on: Main, text: [Do([Choose("a", (Your, Battle, []), 1, 1), Give(It("a"), [Kw(Breach, 3)], Turn)])]),
+    ])],
+    // Battle damage and damage from effects of these Units, <Breach> too (Q151).
+    "ST02-013": [(abilities: [
+        (on: Action, text: [Do([GuardArea([LvMax(4)], Battle)])]),
+    ])],
+    "ST02-014": [(abilities: [
+        (on: Burst, text: [Do([ActivateMain(Card)])]),
+        (on: MainAction, text: [Do([Choose("a", (Enemy, Battle, [HpMax(5)]), 1, 1), Rest(It("a"))])]),
+    ])],
+    "ST02-015": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [Do([ShieldsToHand(N(1))]), Then([Look(2, Nothing, OneOnTop)])]),
+    ])],
+    // The two Leo take the place of the Tallgeese; outside its owner's turn there is no token at all.
+    "ST02-016": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [Do([ShieldsToHand(N(1))]), Then([If(YourTurn, [
+            IfElse(AtLeast(Count(All((Your, Trash, [NameHas("Corsica Base")])), []), 1), [DeployTokens("T-004", N(2), false)], [DeployTokens("T-005", N(1), false)]),
+        ])])]),
+    ])],
+}

@@ -1,0 +1,67 @@
+// Effects of GD01-056 to GD01-086. How to write them: docs/CARD_WRITING.md.
+{
+    "GD01-056": [(abilities: [
+        (on: On(Destroyed, This), text: [Do([Choose("a", (Enemy, Battle, [ApMax(5)]), 1, 1), Damage(It("a"), N(1))])]),
+    ])],
+    // Anybody's Unit (Q134).
+    "GD01-058": [(abilities: [
+        (on: ActivateAction, once: true, cost: [Resources(1)], text: [Do([Choose("a", (Any, Battle, [LvMin(4)]), 1, 1), Give(It("a"), [Ap(1)], Battle)])]),
+    ])],
+    "GD01-059": [(abilities: [
+        (on: On(AttacksPlayer, This), text: [Do([Give(This, [Ap(2)], Battle)])]),
+    ])],
+    "GD01-061": [(keywords: [(Support, 1)])],
+    "GD01-063": [(abilities: [
+        (on: Always(This, [Kw(FirstStrike, 0)]), cond: All([YourTurn, Fights([LvMax(2)])])),
+    ])],
+    // The Unit is white itself, so the second kind includes the first.
+    "GD01-065": [(keywords: [(Blocker, 0)], abilities: [
+        (on: On(Paired, Card(Your, [Is(Unit), Colour(White)])), once: true, needs: [Paired([])], text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Give(It("a"), [Ap(-2)], Turn)])]),
+    ])],
+    // The permission only matters on the turn a token arrives, so it need not last longer.
+    "GD01-066": [(abilities: [
+        (on: On(Deployed, This), text: [Do([DeployTokens("T-011", N(1), false)])]),
+        (on: On(Attacks, This), needs: [Paired([])], text: [Do([Choose("a", (Your, Battle, [Token, Trait(["Triple Ship Alliance"])]), 1, 1), Give(It("a"), [MayAttackWhenDeployed], Turn)])]),
+    ])],
+    "GD01-067": [(abilities: [
+        (on: On(Paired, This), text: [Do([Choose("a", (Your, Trash, [Is(Command), LvMax(5)]), 1, 1), ToHand(It("a"))])]),
+    ])],
+    "GD01-068": [(keywords: [(Blocker, 0)], abilities: [
+        (on: On(Deployed, This), text: [Do([Choose("a", (Enemy, Battle, [HpMin(1), HpMax(1)]), 1, 1), ToHand(It("a"))])]),
+    ])],
+    "GD01-069": [(abilities: [
+        (on: ActivateMain, once: true, cost: [Resources(1)], text: [Do([Choose("a", (Your, Battle, [Rested, Colour(White), Has(Blocker)]), 1, 1), Ready(It("a")), Give(It("a"), [CantAttack], Turn)])]),
+    ])],
+    "GD01-070": [(abilities: [
+        (on: Always(This, [Cost(-2)]), from: Hand, cond: AtLeast(Count(All((Your, Trash, [Is(Command)])), []), 4)),
+    ])],
+    "GD01-071": [(abilities: [
+        (on: On(Attacks, This), needs: [Linked], text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Give(It("a"), [Ap(-2)], Battle)])]),
+    ])],
+    "GD01-072": [(keywords: [(Blocker, 0)])],
+    "GD01-073": [(abilities: [
+        (on: On(Attacks, This), needs: [Linked], text: [Do([Choose("a", (Enemy, Battle, [HpMax(2)]), 1, 1), ToHand(It("a"))])]),
+    ])],
+    "GD01-074": [(abilities: [
+        (on: On(Attacks, This), text: [Do([Draw(N(1))]), Then([Discard(N(1))])]),
+    ])],
+    "GD01-075": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Choose("a", (Enemy, Battle, [HpMin(1), HpMax(1)]), 1, 1), ToHand(It("a"))])]),
+    ])],
+    "GD01-076": [(abilities: [
+        (on: Always(This, [Ap(1), Hp(1)]), cond: AtLeast(Count(All((Your, Trash, [Is(Command)])), []), 4)),
+    ])],
+    "GD01-078": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Give(It("a"), [Ap(-1)], Turn)])]),
+    ])],
+    "GD01-080": [(abilities: [
+        (on: On(Destroyed, This), text: [Do([Choose("a", (Enemy, Battle, [LvMax(2)]), 1, 1), ToHand(It("a"))])]),
+    ])],
+    "GD01-081": [(abilities: [
+        (on: Always(This, [Ap(1), Kw(Blocker, 0)]), cond: AtLeast(Count(All((Your, Battle, [Trait(["Triple Ship Alliance"]), Other])), []), 1)),
+    ])],
+    "GD01-082": [(abilities: [
+        (on: ActivateAction, once: true, needs: [Paired([])], cost: [Resources(2)], text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Give(It("a"), [Ap(-1)], Battle)])]),
+    ])],
+    "GD01-086": [(keywords: [(Blocker, 0)])],
+}

@@ -1,0 +1,68 @@
+// Effects of ST14-001 to ST14-016. How to write them: docs/CARD_WRITING.md.
+{
+    // Every one of several with the lowest Lv. (Q462), and each enemy for themselves (Q464).
+    "ST14-001": [(keywords: [(Suppression, 0)], abilities: [
+        (on: Always(All((Enemy, Battle, [Rested, LowestLv([Rested])])), [StaysRested])),
+    ])],
+    "ST14-002": [(keywords: [(Blocker, 0)])],
+    // Two cards or none (Q557).
+    "ST14-003": [(abilities: [
+        (on: On(Deployed, This), text: [Do([ChoosePlayer(Enemy, [AtLeast(Count(All((Your, Trash, [Is(Unit)])), []), 2)]), EachChoose("a", Chosen, (Your, Trash, [Is(Unit)]), 2), Exile(It("a"))])]),
+    ])],
+    // Neither the Base nor the Shields (Q465).
+    "ST14-004": [(keywords: [(Blocker, 0)], abilities: [
+        (on: Always(This, [CantAttackPlayer])),
+    ])],
+    // A Unit that is rested already may be chosen too (Q466).
+    "ST14-005": [(abilities: [
+        (on: On(Deployed, This), text: [
+            Do([Choose("a", (Enemy, Battle, [LvMax(6)]), 1, 1), Rest(It("a"))]),
+            Then([If(AtLeast(Count(All((Your, Trash, [])), []), 7), [Give(It("a"), [Ap(-2)], Turn)])]),
+        ]),
+    ])],
+    // As many cards as there are enemy players or none, and only damage that is kept away uses the second effect up.
+    "ST14-006": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Look(3, Just([], Players(Enemy)), Random)])]),
+        (on: Always(This, [NoBattleDamageFrom([ApUpTo(ThisAp)])]), once: true, needs: [Paired([])]),
+    ])],
+    "ST14-007": [(keywords: [(Breach, 3)])],
+    "ST14-009": [(abilities: [
+        (on: On(Destroyed, This), text: [Do([PlaceExResources(N(1))])]),
+    ])],
+    // The rested Units are counted once, when this is carried out (SO-22); with none a Unit is chosen all the same.
+    "ST14-011": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Attacks, This), below: true, text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Give(It("a"), [ApBy(-1, Count(All((Enemy, Battle, [Rested])), []))], Battle)])]),
+    ])],
+    "ST14-012": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Paired, This), below: true, text: [Do([Choose("a", (Friendly, Battle, [LvMin(5)]), 1, 1), Give(It("a"), [MayAttackActive([ApMax(5)])], Turn)])]),
+    ])],
+    "ST14-013": [(abilities: [
+        (on: Burst, text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Give(It("a"), [Ap(-3)], Turn)])]),
+        (on: MainAction, text: [Do([Modes([
+            [Choose("a", (Enemy, Battle, [HpMax(3)]), 1, 2), Rest(It("a"))],
+            [Choose("a", (Enemy, Battle, []), 1, 1), Give(It("a"), [Ap(-3)], Turn)],
+        ])])]),
+    ])],
+    // The Command at work is not in the trash yet, so it does not count itself.
+    "ST14-014": [(abilities: [
+        (on: MainAction, text: [Do([
+            IfElse(AtLeast(Count(All((Your, Trash, [Is(Command)])), []), 4), [Choose("a", (Enemy, Battle, []), 1, 1)], [Choose("a", (Enemy, Battle, [LvMax(5)]), 1, 1)]),
+            Give(It("a"), [Ap(-3)], Turn),
+        ])]),
+    ])],
+    // One choice of exactly that many Resources, and one that is active already may be among them.
+    "ST14-015": [(abilities: [
+        (on: Burst, text: [Do([PlaceExResources(N(1))])]),
+        (on: Main, text: [
+            Do([PlaceRested(N(1))]),
+            Then([If(Not(ThisTurn(ReadiedResource)), [ChooseJust("a", (Your, Resources, []), Players(Enemy)), Ready(It("a"))])]),
+        ]),
+    ])],
+    "ST14-016": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [Do([ShieldsToHand(N(1))])]),
+        (on: On(Linked, Card(Friendly, [Is(Unit)])), once: true, cond: YourTurn, text: [Do([Choose("a", (Enemy, Battle, [LvMax(5)]), 1, 1), Give(It("a"), [Ap(-1)], Turn)])]),
+    ])],
+}

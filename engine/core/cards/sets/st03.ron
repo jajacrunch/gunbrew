@@ -1,0 +1,54 @@
+// Effects of ST03-001 to ST03-016. How to write them: docs/CARD_WRITING.md.
+{
+    // The second effect needs no Pilot (Q164), and a Base counts as well as a Shield (Q116).
+    "ST03-001": [(abilities: [
+        (on: Always(This, [Kw(HighManeuver, 0)]), needs: [Paired([])]),
+        (on: Destroys(by: This, how: Battle, whose: Enemy, what: [Base, Shield]), cond: YourTurn, text: [Do([
+            Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), N(2)),
+        ])]),
+    ])],
+    "ST03-002": [(keywords: [(Support, 2)])],
+    "ST03-004": [(keywords: [(Support, 2)])],
+    // The look is not optional, only the taking is (Q470).
+    "ST03-006": [(abilities: [
+        (on: On(Destroyed, This), text: [Do([Look(3, Hand([Is(Unit), Trait(["Zeon", "Neo Zeon"])], 1), Random)])]),
+    ])],
+    "ST03-008": [(abilities: [
+        (on: On(Attacks, This), text: [Do([Give(This, [Ap(2)], Turn)])]),
+    ])],
+    "ST03-009": [(abilities: [
+        (on: On(Deployed, This), text: [Do([DeployTokens("T-007", N(1), true)])]),
+    ])],
+    "ST03-010": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Paired, This), below: true, text: [Do([May([
+            Choose("a", (Your, Hand, [Is(Unit), Trait(["Neo Zeon", "Zeon"]), LvMax(4)]), 1, 1), Deploy(It("a")),
+        ])])]),
+    ])],
+    "ST03-011": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Attacks, This), below: true, text: [Do([
+            Give(This, [Ap(1)], Turn),
+            If(AtLeast(Count(This, [Linked]), 1), [Give(This, [Kw(HighManeuver, 0)], Turn)]),
+        ])]),
+    ])],
+    "ST03-012": [(abilities: [
+        (on: MainAction, text: [Do([Choose("a", (Friendly, Battle, []), 1, 1), Give(It("a"), [Ap(2)], Turn)])]),
+    ])],
+    "ST03-013": [(abilities: [
+        (on: Burst, text: [Do([ActivateMain(Card)])]),
+        (on: MainAction, text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), N(2))])]),
+    ])],
+    // Battle damage only (Q152). The AP counts when the damage would be dealt (SO-3).
+    "ST03-014": [(abilities: [
+        (on: Action, text: [Do([Choose("a", (Friendly, Battle, []), 1, 1), Give(It("a"), [NoBattleDamageFrom([ApMax(2)])], Battle)])]),
+    ])],
+    "ST03-015": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [Do([ShieldsToHand(N(1))]), Then([Choose("a", (Enemy, Battle, [ApMax(5)]), 1, 1), Damage(It("a"), N(1))])]),
+    ])],
+    "ST03-016": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [Do([ShieldsToHand(N(1))]), Then([If(YourTurn, [DeployTokens("T-006", N(1), true)])])]),
+    ])],
+}

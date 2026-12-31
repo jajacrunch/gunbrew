@@ -1,0 +1,37 @@
+// Effects of ST09-001 to ST09-010. How to write them: docs/CARD_WRITING.md.
+{
+    // The deployed Unit costs nothing (Q256).
+    "ST09-001": [(abilities: [
+        (on: ActivateMain, cost: [Resources(2), BottomThis], text: [Do([Choose("a", (Your, Trash, [Is(Unit), NameHas("Impulse Gundam"), LvMin(4)]), 1, 1), Deploy(It("a"))])]),
+    ])],
+    "ST09-002": [(abilities: [
+        (on: On(Destroyed, This), text: [Do([Choose("a", (Your, Trash, [Is(Unit), Trait(["Minerva Squad"]), Not(NameHas("Force Impulse Gundam"))]), 1, 1), ToHand(It("a"))])]),
+    ])],
+    // Both sides, itself included if its AP is low enough (Q258).
+    "ST09-003": [(keywords: [(Breach, 3)], abilities: [
+        (on: On(Linked, This), text: [Do([If(AtLeast(Count(All((Your, Trash, [Colour(Purple)])), []), 5), [Damage(All((Any, Battle, [ApMax(5)])), N(2))])])]),
+    ])],
+    // An EX Base is a Base as well (Q259).
+    "ST09-004": [(keywords: [(Blocker, 0)], abilities: [
+        (on: Always(This, [Kw(Suppression, 0)]), cond: AtLeast(Count(All((Friendly, Base, [])), []), 1)),
+    ])],
+    "ST09-006": [(abilities: [
+        (on: On(Deployed, This), text: [Do([If(FromTrash, [Choose("a", (Enemy, Battle, [LvMax(3)]), 1, 1), Destroy(It("a"))])])]),
+    ])],
+    "ST09-007": [(keywords: [(Blocker, 0)])],
+    // Any own Resource may be chosen, an active one and an EX Resource too (Q260, Q261).
+    "ST09-008": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Attacks, This), below: true, text: [Do([If(AtLeast(Count(This, [Trait(["Minerva Squad"])]), 1), [Choose("a", (Your, Resources, []), 1, 1), Ready(It("a"))])])]),
+    ])],
+    "ST09-009": [(abilities: [
+        (on: MainAction, text: [Do([Choose("a", (Enemy, Battle, [Active, ApMax(4)]), 1, 1), Destroy(It("a"))])]),
+    ])],
+    "ST09-010": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [
+            Do([ShieldsToHand(N(1))]),
+            Then([If(YourTurn, [Look(2, Nothing, TopOrTrash)])]),
+        ]),
+    ])],
+}

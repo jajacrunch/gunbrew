@@ -1,0 +1,58 @@
+// Effects of ST13-001 to ST13-016 and T-029. How to write them: docs/CARD_WRITING.md.
+{
+    "ST13-001": [(abilities: [
+        (on: On(Paired, Card(Your, [Is(Unit)])), once: true, cond: YourTurn, text: [Do([ChooseNumber(2), DeployTokens("T-029", Chosen, false)])]),
+        (on: ActivateMain, once: true, cost: [Resources(1)], text: [Do([Choose("a", (Your, Battle, [Token]), 1, 1), Choose("b", (Enemy, Battle, []), 1, 1), Battle(It("a"), It("b"))])]),
+    ])],
+    "ST13-002": [(abilities: [
+        (on: On(Deployed, This), text: [Do([DeployTokens("T-029", N(1), false)])]),
+    ])],
+    "ST13-004": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Look(1, Nothing, TopOrBottom)])]),
+    ])],
+    // The look is not optional, only the card is (Q457).
+    "ST13-005": [(abilities: [
+        (on: On(Deployed, This), text: [Do([If(AtLeast(Count(All((Enemy, Battle, [])), []), 4), [Look(5, Hand([Is(Pilot)], 1), Random)])])]),
+    ])],
+    // It may rest itself, or a teammate's Unit (SO-36).
+    "ST13-006": [(abilities: [
+        (on: On(AttacksPlayer, This), needs: [Paired([])], text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), N(2))])]),
+        (on: ActivateAction, once: true, cost: [Rest(1, Friendly, [])], text: [Do([Choose("a", (Enemy, Battle, [LvMax(4)]), 1, 1), Damage(It("a"), N(1))])]),
+    ])],
+    "ST13-007": [(keywords: [(Support, 1)])],
+    // Two cards or none (Q556).
+    "ST13-009": [(abilities: [
+        (on: On(Attacks, This), text: [Do([ChoosePlayer(Enemy, [AtLeast(Count(All((Your, Trash, [Is(Unit)])), []), 2)]), EachChoose("a", Chosen, (Your, Trash, [Is(Unit)]), 2), Exile(It("a"))])]),
+    ])],
+    // A teammate's token will do (SO-36), an EX Base will not.
+    "ST13-010": [(abilities: [
+        (on: ActivateMain, once: true, cost: [Destroy(1, Friendly, [Token])], text: [Do([Give(This, [Kw(Breach, 3)], Turn)])]),
+    ])],
+    // The Lv. is that of the Unit this Pilot was paired with.
+    "ST13-011": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Paired, This), below: true, text: [Do([Look(5, Hand([Is(Pilot), LvMaxThis], 1), Random)])]),
+    ])],
+    // The damage may come from any card's effect; an effect that says destroy does not count (Q459).
+    "ST13-012": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: Destroys(by: Card(Any, []), how: EffectDamage, whose: Enemy, what: [Unit]), once: true, needs: [Attacking], below: true, text: [Do([Draw(N(1))])]),
+    ])],
+    "ST13-013": [(abilities: [
+        (on: Main, text: [Do([ChooseNumber(2), DeployTokens("T-029", Chosen, false)])]),
+    ])],
+    "ST13-014": [(abilities: [
+        (on: Main, text: [Do([Choose("a", (Your, Battle, []), 1, 1), Destroy(It("a"))]), IfYouDo([Look(4, Deploy([Is(Unit), LvMax(4)], 1), Random)])]),
+    ])],
+    "ST13-015": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: MainAction, text: [Do([Choose("a", (Your, Trash, [Is(Unit)]), 3, 3), Exile(It("a"))]), IfYouDo([Choose("b", (Enemy, Battle, []), 1, 1), Damage(It("b"), N(3))])]),
+    ])],
+    "ST13-016": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [Do([ShieldsToHand(N(1))]), Then([DeployTokens("T-029", N(1), false)])]),
+    ])],
+    "T-029": [(abilities: [
+        (on: Always(This, [CantBePaired, CantAttack])),
+    ])],
+}

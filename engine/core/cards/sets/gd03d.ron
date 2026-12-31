@@ -1,0 +1,88 @@
+// Effects of GD03-072 to GD03-091. How to write them: docs/CARD_WRITING.md. A card with an effect that is missing here is refused by its number.
+{
+    // The condition stands before both sentences: without the other Unit nothing is discarded either (Q233).
+    "GD03-072": [(keywords: [(Blocker, 0)], abilities: [
+        (on: On(Deployed, This), text: [
+            Do([If(AtLeast(Count(All((Your, Battle, [Trait(["Triple Ship Alliance"]), Other])), []), 1), [Draw(N(1))])]),
+            Then([Discard(N(1))]),
+        ]),
+    ])],
+    "GD03-073": [(keywords: [(Blocker, 0)], abilities: [
+        (on: ActivateAction, once: true, needs: [Linked], text: [Do([
+            If(AtLeast(Count(All((Your, Trash, [Trait(["Gjallarhorn"])])), []), 6), [Choose("a", (Enemy, Battle, [BattlingThis]), 1, 1), Give(It("a"), [Ap(-3)], Battle)]),
+        ])]),
+    ])],
+    // Without another such Unit, or while it is active, it draws no attack.
+    "GD03-074": [(abilities: [
+        (on: Always(This, [MustBeAttackedBy([])]), needs: [Paired([])], cond: All([AtLeast(Count(All((Your, Battle, [Trait(["Superpower Bloc"]), Other])), []), 1), AtLeast(Count(This, [Rested]), 1)])),
+    ])],
+    "GD03-075": [(abilities: [
+        (on: On(Attacks, This), needs: [Linked], text: [Do([Choose("a", (Enemy, Battle, [Not(Paired)]), 1, 1), Give(It("a"), [Ap(-2)], Turn)])]),
+    ])],
+    // Its own battle damage counts as well. A Unit that the damage destroys does not come back (Q235); the condition asks for it at the head, so that
+    // such a battle leaves the one use of the turn unspent (Q197).
+    "GD03-076": [(abilities: [
+        (on: Deals(by: Card(Your, [Is(Unit), Trait(["Triple Ship Alliance"])]), to: Card(Enemy, [Is(Unit)])), once: true, cond: YourTurn, text: [Do([If(AtLeast(Count(It("event"), []), 1), [May([ToHand(It("event"))])])])]),
+    ])],
+    "GD03-077": [(abilities: [
+        (on: On(Linked, This), text: [Do([Choose("a", (Enemy, Battle, [HpMax(3)]), 1, 3), ToHand(It("a"))])]),
+    ])],
+    "GD03-078": [(abilities: [
+        (on: On(Destroyed, This), needs: [Linked], text: [Do([ToHand(ThisPilot)])]),
+    ])],
+    // It stands in for a Base that could be rested (Q425), and only for the effect of an own Unit.
+    "GD03-079": [(abilities: [
+        (on: Instead(BeRestedByYourUnit, Card(Your, [Is(Base)]), true), text: [Do([Rest(This)])]),
+    ])],
+    "GD03-080": [(abilities: [
+        (on: On(Linked, This), text: [Do([Choose("a", (Your, Trash, [Is(Command), Trait(["Gjallarhorn"])]), 1, 1), ToHand(It("a"))])]),
+    ])],
+    // Its own deployment counts (Q236).
+    "GD03-081": [(abilities: [
+        (on: Always(This, [CantAttack]), cond: Not(ThisTurn(Deployed([Is(Unit), Trait(["Superpower Bloc", "UN"])])))),
+    ])],
+    // Only the cost falls, the Lv. stays (Q237).
+    "GD03-082": [(abilities: [
+        (on: Always(This, [Cost(-1)]), from: Hand, cond: AtLeast(Count(All((Your, Battle, [Trait(["Superpower Bloc", "UN"])])), []), 2)),
+    ])],
+    "GD03-083": [(keywords: [(Blocker, 0)])],
+    // The trait is asked of the chosen Unit, not of the one with this Pilot.
+    "GD03-084": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Linked, This), below: true, text: [
+            Do([Choose("a", (Your, Battle, [Other]), 1, 1), Give(It("a"), [Kw(Repair, 2)], Turn)]),
+            Then([If(AtLeast(Count(It("a"), [Trait(["Jupitris"])]), 1), [Draw(N(1))])]),
+        ]),
+    ])],
+    // The Lv. stays (Q238).
+    "GD03-085": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: Always(This, [CostOnIs([NameHas("Gundam NT-1")], 0)]), from: Hand),
+    ])],
+    // The Lv. is that of the paired Unit (Q239), which may choose itself.
+    "GD03-086": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Attacks, This), below: true, text: [Do([Choose("a", (Your, Battle, [Trait(["Titans"]), LvMaxThis]), 1, 1), Give(It("a"), [Ap(1)], Turn)])]),
+    ])],
+    "GD03-087": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Linked, This), below: true, text: [Do([Choose("a", (Enemy, Battle, [LvMax(3)]), 1, 1), Rest(It("a"))])]),
+    ])],
+    "GD03-088": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: Always(This, [Ap(1), Kw(Breach, 1)]), needs: [Linked], below: true, cond: AtLeast(Count(This, [Trait(["AGE System"])]), 1)),
+    ])],
+    // Two cards with one name count once (Q240).
+    "GD03-089": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: Always(This, [ApBy(1, Names(All((Your, Trash, [OneOf([Is(Pilot), Is(Command)]), Trait(["Cyclops Team"])])), []))]), below: true),
+    ])],
+    "GD03-090": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Attacks, This), below: true, text: [Do([Choose("a", (Your, Battle, [Trait(["Cyclops Team"])]), 1, 1), Give(It("a"), [Kw(Breach, 1)], Turn)])]),
+    ])],
+    "GD03-091": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Linked, This), below: true, text: [Do([Choose("a", (Your, Trash, [Is(Base), Trait(["ZAFT"])]), 1, 1), ToHand(It("a"))])]),
+    ])],
+}

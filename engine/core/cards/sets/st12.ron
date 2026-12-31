@@ -1,0 +1,72 @@
+// Effects of ST12-001 to ST12-016. How to write them: docs/CARD_WRITING.md.
+{
+    // Once per turn comes from the erratum (err-st12-001-en), which is older than the release; the page and the table do not show it.
+    "ST12-001": [(printed: {"keywords": "[During Pair]; [Once per Turn]; [Deploy]"}, abilities: [
+        (on: Destroys(by: This, how: Damage, whose: Enemy, what: [Unit]), once: true, needs: [Paired([LvMin(5)])], cond: YourTurn, text: [Do([Damage(All((Enemy, Battle, [ApMax(5)])), N(2))])]),
+        (on: On(Deployed, This), text: [Do([Choose("a", (Enemy, Base, []), 1, 1), Damage(It("a"), N(5))])]),
+    ])],
+    "ST12-002": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Choose("a", (Friendly, Battle, [ApMin(5)]), 1, 1), Give(It("a"), [Kw(Breach, 3)], Turn)])]),
+    ])],
+    // Damage of either kind (Q439).
+    "ST12-003": [(abilities: [
+        (on: Destroys(by: This, how: Damage, whose: Enemy, what: [Unit]), once: true, cond: YourTurn, text: [Do([Damage(All((Enemy, Battle, [ApMax(3)])), N(1))])]),
+    ])],
+    "ST12-004": [(keywords: [(Breach, 3)])],
+    "ST12-005": [(abilities: [
+        (on: On(Attacks, This), text: [Do([May([Discard(N(1))])]), IfYouDo([Draw(N(1))])]),
+    ])],
+    // The second effect asks for no Pilot, and neither has a limit per turn.
+    "ST12-006": [(abilities: [
+        (on: ActivateMain, needs: [Paired([])], cost: [Exile(4, [])], text: [Do([Give(This, [Kw(FirstStrike, 0)], Turn)])]),
+        (on: ActivateAction, cost: [Exile(4, [])], text: [Do([Give(This, [Kw(Suppression, 0)], Battle)])]),
+    ])],
+    "ST12-007": [(abilities: [
+        (on: On(Linked, This), text: [Do([Give(This, [Kw(FirstStrike, 0)], Turn)])]),
+    ])],
+    // Any player counts, oneself too (Q442), and a Base is no Shield (Q443).
+    "ST12-009": [(abilities: [
+        (on: On(Destroyed, This), text: [
+            Do([If(Someone(Each, AtMost(Shields(You), 3)), [Choose("a", (Your, Trash, [Is(Unit), LvMin(6)]), 1, 1), ToHand(It("a"))])]),
+            IfYouDo([Discard(N(1))]),
+        ]),
+    ])],
+    "ST12-011": [(also_named: ["Zechs Merquise"], abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: ActivateAction, once: true, below: true, text: [Do([Choose("a", (Enemy, Battle, [Damaged, BattlingThis]), 1, 1), Damage(It("a"), N(2))])]),
+    ])],
+    // Whoever has few Shields, the card that would go back on top goes to the hand, and nobody else sees it.
+    "ST12-012": [(also_named: ["Marida Cruz"], abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Linked, This), below: true, text: [Do([IfElse(Someone(Each, AtMost(Shields(You), 3)), [Look(2, Nothing, HandOrTrash)], [Look(2, Nothing, TopOrTrash)])])]),
+    ])],
+    // A player without a Unit could not make the choice, so only one with a Unit is on offer (10-2-2).
+    "ST12-013": [(abilities: [
+        (on: Burst, text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), N(1))])]),
+        (on: Main, text: [Do([
+            ChoosePlayer(Enemy, [AtLeast(Count(All((Your, Battle, [])), []), 1)]),
+            Choose("a", (Your, Battle, []), 1, 1),
+            EachChoose("b", Chosen, (Your, Battle, []), 1),
+            Battle(It("a"), It("b")),
+        ])]),
+    ])],
+    // The given effect belongs to the Unit that was chosen, so "this" in it is that Unit.
+    "ST12-014": [(abilities: [
+        (on: Action, text: [Do([Choose("a", (Friendly, Battle, []), 1, 1), Give(It("a"), [Has(
+            (on: Destroys(by: This, how: Battle, whose: Enemy, what: [Unit]), text: [Do([Choose("a", (Enemy, Battle, [ApMax(2)]), 1, 1), Destroy(It("a"))])]),
+        )], Battle)])]),
+    ])],
+    // The Lv. is asked of the enemy Unit alone (Q451), and the second effect needs both.
+    "ST12-015": [(abilities: [
+        (on: Action, text: [Do([Modes([
+            [Choose("a", (Enemy, Battle, [LvMax(2)]), 1, 1), Destroy(It("a"))],
+            [Choose("b", (Friendly, Battle, []), 1, 1), Choose("b", (Enemy, Battle, [LvMin(5)]), 1, 1), Damage(It("b"), N(2))],
+        ])])]),
+    ])],
+    // The Pilot has to be there when the enemy Unit is destroyed; a teammate's Unit counts.
+    "ST12-016": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [Do([ShieldsToHand(N(1))])]),
+        (on: ActivateMain, cost: [RestThis], text: [Do([If(ThisTurn(Beat([Paired])), [Choose("a", (Enemy, Battle, [LvMax(4)]), 1, 1), Damage(It("a"), N(1))])])]),
+    ])],
+}

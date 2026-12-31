@@ -1,0 +1,89 @@
+// Effects of GD05-023 to GD05-048. How to write them: docs/CARD_WRITING.md.
+{
+    "GD05-023": [(abilities: [
+        (on: On(Deployed, This), text: [Do([PlaceExResources(N(1))])]),
+    ])],
+    // The Pilot that was under it lies in the trash by then and may be the one (Q353).
+    "GD05-024": [(abilities: [
+        (on: On(Destroyed, This), text: [
+            Do([Choose("a", (Your, Trash, [Is(Pilot), Colour(Green), Trait(["Earth Federation"])]), 1, 1), ToHand(It("a"))]),
+            IfYouDo([Discard(N(1))]),
+        ]),
+    ])],
+    // The look is not optional, only the taking is (Q478).
+    "GD05-025": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Look(3, Hand([Is(Command)], 1), Random)])]),
+    ])],
+    // It has neither of the two names itself, so it is the one that is added.
+    "GD05-026": [(abilities: [
+        (on: Always(This, [EnemiesArriveRested([LvUpTo(Plus(Count(All((Your, Battle, [OneOf([NameHas("Gundam Lfrith"), NameHas("Gundnode")])])), []), N(1)))])])),
+    ])],
+    // It may choose itself.
+    "GD05-028": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Choose("a", (Your, Battle, [Trait(["Londo Bell"])]), 1, 1), Give(It("a"), [MayAttackActive([ApMax(4)])], Turn)])]),
+    ])],
+    "GD05-029": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Look(1, Nothing, TopOrBottom)])]),
+    ])],
+    // Only a rested Unit, whatever other effects allow (Q355).
+    "GD05-030": [(abilities: [
+        (on: Always(This, [MayAttackUnitsWhenDeployed])),
+    ])],
+    // A Base takes all of it, and without one it is the first Shield alone (Q356).
+    "GD05-033": [(abilities: [
+        (on: On(Attacks, This), text: [
+            Do([May([Choose("a", (Your, Trash, [Is(Command), Trait(["Special Move"])]), 2, 2), Exile(It("a"))])]),
+            IfYouDo([DamageArea(Enemy, N(5))]),
+        ]),
+    ])],
+    // A Base counts as well as a Shield (Q357). In a team battle both enemies may discard, one of them does (Q486).
+    "GD05-034": [(abilities: [
+        (on: Destroys(by: This, how: Battle, whose: Enemy, what: [Base, Shield]), once: true, needs: [Paired([])], text: [
+            Do([AnyMay(Hit, [Discard(N(1))])]),
+            IfNot([May([Choose("a", (Your, Hand, [Is(Unit), Trait(["Phantom Pain"]), LvMax(4)]), 1, 1), Deploy(It("a"))])]),
+        ]),
+    ])],
+    // Damage of either kind (Q361). The Command stays under the Unit and costs nothing (Q362, Q363).
+    "GD05-035": [(abilities: [
+        (on: Destroys(by: This, how: Damage, whose: Enemy, what: [Base, Shield]), once: true, text: [Do([Choose("a", (Enemy, Battle, [ApMax(3)]), 1, 1), Damage(It("a"), N(2))])]),
+        (on: On(Attacks, This), needs: [Linked], text: [Do([ActivateMain(This)])]),
+    ])],
+    // The border is the Lv. of the Unit that was rested.
+    "GD05-036": [(abilities: [
+        (on: On(Paired, This), text: [
+            Do([May([Choose("a", (Your, Battle, [Other, Active, Trait(["MF"])]), 1, 1), Rest(It("a"))])]),
+            IfYouDo([Damage(All((Enemy, Battle, [LvUpTo(Lv(It("a")))])), N(2))]),
+        ]),
+    ])],
+    // One enemy alone has to have the seven; two trashes are not added up (OQ-33).
+    "GD05-037": [(abilities: [
+        (on: Always(This, [Lv(-3), Cost(-3)]), from: Hand, cond: Someone(Enemy, AtLeast(Count(All((Your, Trash, [])), []), 7))),
+        (on: Always(This, [Kw(Breach, 3)]), needs: [Linked]),
+    ])],
+    // It may be one of the three itself.
+    "GD05-038": [(abilities: [
+        (on: Always(This, [Kw(Suppression, 0)]), needs: [Linked]),
+        (on: ActivateMain, once: true, cost: [Rest(3, Your, [Trait(["CB"])])], text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), N(4))])]),
+    ])],
+    "GD05-039": [(abilities: [
+        (on: On(Attacks, This), text: [Do([Choose("a", (Your, Battle, [Trait(["Phantom Pain"]), Linked]), 1, 1), Give(It("a"), [Kw(HighManeuver, 0)], Turn)])]),
+    ])],
+    "GD05-040": [(keywords: [(Support, 2)])],
+    // A discard that the enemy was free to refuse counts too (SO-60). The Lv. stays.
+    "GD05-041": [(abilities: [
+        (on: Always(This, [Cost(-2)]), from: Hand, cond: ThisTurn(EnemyDiscarded)),
+    ])],
+    // The Command stays under the Unit and costs nothing (Q364, Q365).
+    "GD05-044": [(abilities: [
+        (on: On(Attacks, This), needs: [Linked], text: [Do([ActivateMain(This)])]),
+    ])],
+    "GD05-045": [(keywords: [(Breach, 3)])],
+    // The enemy picks the card.
+    "GD05-046": [(abilities: [
+        (on: On(Paired, This), needs: [Paired([Trait(["Phantom Pain"])])], text: [Do([ChoosePlayer(Enemy, [HandAtLeast(You, 4)]), Each(Chosen, [Discard(N(1))])])]),
+    ])],
+    // Only a rested Unit, whatever other effects allow (Q366).
+    "GD05-048": [(abilities: [
+        (on: Always(This, [MayAttackUnitsWhenDeployed])),
+    ])],
+}

@@ -1,0 +1,61 @@
+// Effects of GD02-066 to GD02-086. How to write them: docs/CARD_WRITING.md.
+{
+    "GD02-066": [(abilities: [
+        (on: Always(This, [CantAttackPlayer])),
+    ])],
+    "GD02-068": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Damage(This, N(2))])]),
+    ])],
+    // The Base may be that of a teammate, here and on the other cards that say Friendly.
+    "GD02-069": [(abilities: [
+        (on: ActivateMain, once: true, needs: [Linked], text: [
+            Do([Choose("a", (Friendly, Base, [Active]), 1, 1), Rest(It("a"))]),
+            IfYouDo([Ready(This), Give(This, [CantAttackPlayer], Turn)]),
+        ]),
+    ])],
+    // Cards of every type count in the trash, Commands with the trait too (SO-10).
+    "GD02-070": [(abilities: [
+        (on: On(Deployed, This), text: [Do([If(AtLeast(Count(All((Your, Trash, [Trait(["Gjallarhorn"])])), []), 4), [Draw(N(2))])]), IfYouDo([Discard(N(2))])]),
+    ])],
+    "GD02-071": [(abilities: [
+        (on: On(Deployed, This), text: [Do([If(AtLeast(Count(All((Friendly, Base, [Colour(White)])), []), 1), [May([
+            Choose("a", (Your, Hand, [Is(Pilot), Trait(["AEUG"])]), 1, 1), Pair(It("a"), This),
+        ])])])]),
+    ])],
+    "GD02-072": [(keywords: [(Blocker, 0)], abilities: [
+        (on: Always(This, [Kw(Repair, 1)]), cond: AtLeast(Count(All((Friendly, Base, [Colour(White)])), []), 1)),
+    ])],
+    "GD02-073": [(abilities: [
+        (on: Always(All((Enemy, Battle, [BattlingThis])), [Kw(FirstStrike, 0)]), cond: EnemyTurn),
+    ])],
+    "GD02-074": [(keywords: [(HighManeuver, 0)], abilities: [
+        (on: Always(This, [Kw(Blocker, 0)]), needs: [Paired([])], cond: AtLeast(Count(All((Your, Trash, [Is(Command)])), []), 4)),
+    ])],
+    "GD02-075": [(abilities: [
+        (on: On(Attacks, This), text: [
+            Do([Choose("a", (Friendly, Base, [Active]), 1, 1), Rest(It("a"))]),
+            IfYouDo([Choose("b", (Enemy, Battle, [LvMax(4)]), 1, 1), Give(It("b"), [Ap(-2)], Battle)]),
+        ]),
+    ])],
+    "GD02-076": [(abilities: [
+        (on: Always(This, [Kw(Blocker, 0)]), cond: AtLeast(ThisAp, 5)),
+    ])],
+    "GD02-079": [(keywords: [(Blocker, 0)])],
+    "GD02-081": [(abilities: [
+        (on: On(Deployed, This), text: [Do([If(AtLeast(Count(All((Friendly, Base, [Colour(White)])), []), 1), [Choose("a", (Enemy, Battle, []), 1, 1), Give(It("a"), [Ap(-2)], Turn)])])]),
+    ])],
+    "GD02-082": [(abilities: [
+        (on: Always(This, [Kw(Blocker, 0)]), cond: AtLeast(Count(All((Your, Battle, [Trait(["Gjallarhorn"]), Other])), []), 1)),
+    ])],
+    "GD02-083": [(abilities: [
+        (on: On(Destroyed, This), text: [Do([If(EnemyTurn, [Choose("a", (Your, Battle, [Trait(["Gjallarhorn"])]), 1, 1), Ready(It("a"))])])]),
+    ])],
+    "GD02-085": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Recovered, This), once: true, needs: [Linked], below: true, cond: YourTurn, text: [Do([If(AtMost(Count(All((Your, Hand, [])), []), 4), [Draw(N(1))])])]),
+    ])],
+    "GD02-086": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: Always(This, [Ap(1)]), below: true, cond: AtLeast(Count(All((Your, Battle, [Trait(["Titans"]), Other])), []), 1)),
+    ])],
+}

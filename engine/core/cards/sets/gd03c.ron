@@ -1,0 +1,89 @@
+// Effects of GD03-049 to GD03-071. How to write them: docs/CARD_WRITING.md. A card with an effect that is missing here is refused by its number.
+{
+    // A Base counts as well as a Shield; two Shields at once are one event. HP is what is left (Q224).
+    "GD03-049": [(keywords: [(Suppression, 0)], abilities: [
+        (on: Destroys(by: This, how: Battle, whose: Enemy, what: [Base, Shield]), text: [Do([If(AtLeast(Count(All((Your, Trash, [Trait(["CB"])])), []), 10), [
+            Choose("a", (Enemy, Battle, [LowestHp([])]), 1, 1), Destroy(It("a")),
+        ])])]),
+    ])],
+    // The three cards belong to the text, not to a price before a colon; no limit for each turn.
+    "GD03-050": [(abilities: [
+        (on: ActivateMain, text: [
+            Do([Choose("a", (Your, Trash, [Is(Unit), Trait(["Tekkadan", "Teiwaz"])]), 3, 3), Exile(It("a"))]),
+            IfYouDo([Choose("b", (Enemy, Battle, []), 1, 1), Damage(It("b"), N(2))]),
+        ]),
+    ])],
+    // A card that is too dear may be chosen as well and then stays in the trash (SO-14).
+    "GD03-051": [(abilities: [
+        (on: On(Linked, This), text: [Do([May([Choose("a", (Your, Trash, [Is(Unit), LvMax(4)]), 1, 1), DeployPaying(It("a"))])])]),
+    ])],
+    // In any turn, also in a battle that destroys this Unit. What it destroys is destroyed by an effect (Q228).
+    "GD03-052": [(keywords: [(Support, 2)], abilities: [
+        (on: Deals(by: This, to: Card(Enemy, [Is(Unit), LvMax(5)])), text: [Do([If(AtLeast(Count(All((Your, Battle, [PilotIs([Trait(["CB"])])])), []), 1), [Destroy(It("event"))])])]),
+    ])],
+    // Damage of an own effect counts too.
+    "GD03-053": [(keywords: [(Blocker, 0)], abilities: [
+        (on: On(DamagedByEffect, Card(Your, [Is(Unit), Trait(["Tekkadan", "Teiwaz"])])), once: true, needs: [Paired([])], cond: YourTurn, text: [Do([
+            Choose("a", (Enemy, Battle, [LvMax(4)]), 1, 1), Rest(It("a")),
+        ])]),
+    ])],
+    "GD03-054": [(keywords: [(HighManeuver, 0)], abilities: [
+        (on: On(Paired, This), needs: [Paired([Trait(["X-Rounder"])])], text: [
+            Do([May([Choose("a", (Your, Trash, [Trait(["Vagan"])]), 4, 4), Exile(It("a"))])]),
+            IfYouDo([Choose("b", (Enemy, Battle, [LvMax(4)]), 1, 1), Destroy(It("b"))]),
+        ]),
+    ])],
+    "GD03-055": [(abilities: [
+        (on: On(Paired, This), needs: [Paired([Colour(Purple)])], text: [Do([Choose("a", (Enemy, Battle, [LvMax(2)]), 1, 1), Destroy(It("a"))])]),
+    ])],
+    // Both Units are needed (Q230); the own one may be this Unit.
+    "GD03-056": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Choose("a", (Your, Battle, []), 1, 1), Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), N(1))])]),
+    ])],
+    "GD03-057": [(keywords: [(Blocker, 0)])],
+    // The Lv. stays (Q231).
+    "GD03-058": [(abilities: [
+        (on: Always(This, [Cost(-1)]), from: Trash),
+    ])],
+    "GD03-059": [(abilities: [
+        (on: On(Attacks, This), text: [
+            Do([May([Choose("a", (Your, Trash, [Trait(["Vagan"])]), 1, 1), Exile(It("a"))])]),
+            IfYouDo([Choose("b", (Your, Battle, [Trait(["Vagan"])]), 1, 1), Give(It("b"), [Ap(2)], Turn)]),
+        ]),
+    ])],
+    // It works even if the damage destroys this Unit (SO-13).
+    "GD03-060": [(abilities: [
+        (on: On(DamagedByEffect, This), once: true, cond: YourTurn, text: [Do([DeployTokens("T-015", N(1), true)])]),
+    ])],
+    // HP is what is left, with the bonus of a Pilot; exactly 1, for one that has just been destroyed by damage has none (OQ-45).
+    "GD03-061": [(abilities: [
+        (on: Always(This, [Kw(Repair, 3)]), cond: AtLeast(Count(This, [HpMin(1), HpMax(1)]), 1)),
+    ])],
+    "GD03-062": [(abilities: [
+        (on: On(Deployed, This), text: [Do([If(FromTrash, [Choose("a", (Enemy, Battle, [ApMax(4)]), 1, 1), Damage(It("a"), N(2))])])]),
+    ])],
+    // Any card with the trait, a Command too (SO-10); the card just taken may be the one discarded.
+    "GD03-064": [(abilities: [
+        (on: On(Deployed, This), text: [Do([May([Choose("a", (Your, Trash, [Trait(["X-Rounder"])]), 1, 1), ToHand(It("a"))])]), IfYouDo([Discard(N(1))])]),
+    ])],
+    // The bonus does not hang on the damage.
+    "GD03-067": [(abilities: [
+        (on: On(Deployed, This), text: [Do([May([Choose("a", (Your, Battle, []), 1, 1), Damage(It("a"), N(1)), Give(It("a"), [Ap(1)], Turn)])])]),
+    ])],
+    "GD03-068": [(abilities: [
+        (on: Always(This, [Kw(Blocker, 0)]), cond: AtLeast(Count(All((Friendly, Base, [])), []), 1)),
+    ])],
+    // The Pilot has to have come in this very turn, and the link has to stand at its end.
+    // The turn of the pairing, whoever has it: one effect, but it stands here twice, for the own turn and for that of an enemy, as with GD04-069.
+    "GD03-069": [(keywords: [(HighManeuver, 0)], abilities: [
+        (on: On(TurnEnd, You), needs: [Linked], text: [Do([If(PairedThisTurn, [Ready(This)])])]),
+        (on: On(TurnEnd, Foe), needs: [Linked], text: [Do([If(PairedThisTurn, [Ready(This)])])]),
+    ])],
+    // Shields only, those of a teammate too; a Base, <Breach> and Commands are not stopped.
+    "GD03-070": [(abilities: [
+        (on: Always(This, [GuardShields([])]), cond: AtLeast(Count(This, [Rested]), 1)),
+    ])],
+    "GD03-071": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Give(It("a"), [ApBy(-1, Count(All((Your, Trash, [Is(Unit), Trait(["AEUG"])])), []))], Turn)])]),
+    ])],
+}

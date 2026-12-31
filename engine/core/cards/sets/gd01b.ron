@@ -1,0 +1,65 @@
+// Effects of GD01-028 to GD01-055. How to write them: docs/CARD_WRITING.md.
+{
+    "GD01-028": [(abilities: [
+        (on: On(Deployed, This), text: [Do([May([Choose("a", (Your, Hand, [Is(Unit), Trait(["Maganac Corps"])]), 1, 1), Deploy(It("a"))])])]),
+    ])],
+    "GD01-029": [(keywords: [(Breach, 4)], abilities: [
+        (on: On(Attacks, This), text: [Do([Choose("a", (Enemy, Battle, [Has(Blocker), LvMax(3)]), 1, 1), Destroy(It("a"))])]),
+    ])],
+    "GD01-030": [(keywords: [(Breach, 2)])],
+    "GD01-032": [(abilities: [
+        (on: On(Paired, This), needs: [Paired([Trait(["Zeon"])])], text: [Do([Choose("a", (Enemy, Battle, [Has(Blocker), LvMax(2)]), 1, 1), Destroy(It("a"))])]),
+    ])],
+    "GD01-033": [(keywords: [(Repair, 1)])],
+    "GD01-034": [(abilities: [
+        (on: Always(This, [Kw(Breach, 3)]), needs: [Paired([])]),
+    ])],
+    "GD01-038": [(abilities: [
+        (on: On(Deployed, This), text: [Do([If(AtLeast(Count(All((Enemy, Battle, [])), []), 5), [Damage(All((Enemy, Battle, [])), N(1))])])]),
+    ])],
+    "GD01-039": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Look(1, Nothing, TopOrBottom)])]),
+    ])],
+    "GD01-041": [(keywords: [(Breach, 3)])],
+    "GD01-042": [(abilities: [
+        (on: Always(This, [MayAttackActive([LvMax(2)])])),
+    ])],
+    // It may choose itself.
+    "GD01-043": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Choose("a", (Your, Battle, [Colour(Green)]), 1, 1), Give(It("a"), [MayAttackActive([ApMax(4)])], Turn)])]),
+    ])],
+    "GD01-044": [(abilities: [
+        (on: On(Paired, This), needs: [Paired([Trait(["Cyber-Newtype", "Newtype"])])], text: [Do([Choose("a", (Enemy, Battle, []), 1, 2), Damage(It("a"), N(1))])]),
+    ])],
+    // The look is not optional, only the deployment is (Q471).
+    "GD01-045": [(abilities: [
+        (on: On(Paired, This), text: [Do([Look(3, Deploy([Is(Unit), Trait(["ZAFT"]), LvMax(4)], 1), Random)])]),
+    ])],
+    "GD01-046": [(keywords: [(Support, 3)], abilities: [
+        (on: Supports([Trait(["ZAFT"])]), once: true, needs: [Paired([Trait(["Coordinator"])])], text: [Do([Ready(This)])]),
+    ])],
+    // The rested ones may be a teammate's.
+    "GD01-047": [(abilities: [
+        (on: On(Attacks, This), text: [Do([If(AtLeast(Count(All((Friendly, Battle, [Rested, Other])), []), 2), [Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), N(3))])])]),
+    ])],
+    "GD01-048": [(keywords: [(Support, 1)], abilities: [
+        (on: On(Deployed, This), text: [Do([LookTake(1, [Is(Unit), Trait(["Zeon", "Neo Zeon"])], 1)])]),
+    ])],
+    "GD01-049": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Choose("a", (Your, Battle, [Trait(["ZAFT"]), ApMin(5)]), 1, 1), Give(It("a"), [Kw(FirstStrike, 0)], Turn)])]),
+    ])],
+    // Both conditions are read when the effect is activated, so a Pilot's effect may raise the AP first (Q550).
+    "GD01-050": [(abilities: [
+        (on: On(Attacks, This), text: [Do([If(AtLeast(ThisAp, 5), [If(Fights([]), [Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), N(2))])])])]),
+    ])],
+    "GD01-052": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), N(1))])]),
+    ])],
+    "GD01-053": [(abilities: [
+        (on: ActivateMain, once: true, cost: [Resources(1)], text: [Do([Choose("a", (Enemy, Battle, [ApMax(2)]), 1, 1), Damage(It("a"), N(1))])]),
+    ])],
+    "GD01-054": [(abilities: [
+        (on: Always(This, [Kw(Breach, 3)]), cond: AtLeast(ThisAp, 5)),
+    ])],
+    "GD01-055": [(keywords: [(Support, 2)])],
+}

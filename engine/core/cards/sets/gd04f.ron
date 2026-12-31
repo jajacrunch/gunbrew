@@ -1,0 +1,106 @@
+// Effects of GD04-112 to GD04-130. How to write them: docs/CARD_WRITING.md. A card with an effect that is missing here is refused by its number.
+{
+    // The Units of every player, the own ones too.
+    "GD04-112": [(abilities: [
+        (on: Main, text: [Do([Damage(All((Any, Battle, [LvMax(2)])), N(1))])]),
+    ])],
+    "GD04-113": [(abilities: [
+        (on: Burst, text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Give(It("a"), [Ap(-2)], Turn)])]),
+        (on: Action, text: [Do([Choose("a", (Your, Battle, []), 1, 1), Give(It("a"), [Reduce(3, AnyBattle)], Battle)])]),
+    ])],
+    // Both targets are needed (Q293).
+    "GD04-114": [(abilities: [
+        (on: Burst, text: [Do([Choose("a", (Your, Trash, [Is(Unit), NameHas("Trans-Am")]), 1, 1), ToHand(It("a"))])]),
+        (on: MainAction, text: [Do([Choose("a", (Your, Battle, []), 1, 1), Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), N(1))])]),
+    ])],
+    "GD04-115": [(abilities: [
+        (on: Burst, text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), N(1))])]),
+        (on: Main, text: [Do([
+            Choose("a", (Your, Battle, []), 1, 1),
+            Give(It("a"), [Has((on: Deals(by: This, to: Card(Enemy, [Is(Unit), LvMax(5)])), text: [Do([Destroy(It("event"))])]))], Turn),
+        ])]),
+    ])],
+    // Cards of every type count (SO-10).
+    "GD04-116": [(abilities: [
+        (on: Main, text: [
+            Do([Mill(You, N(2))]),
+            IfYouDo([Choose("a", (Enemy, Battle, [ApMax(4)]), 1, 1), Damage(It("a"), Count(It("milled"), [Trait(["Minerva Squad"])]))]),
+        ]),
+    ])],
+    // The [Burst] uses the one command effect of the card, here an [Action].
+    "GD04-117": [(abilities: [
+        (on: Burst, text: [Do([ActivateMain(Card)])]),
+        (on: Action, text: [Do([Choose("a", (Enemy, Battle, [LvMax(3)]), 1, 2), ToHand(It("a"))])]),
+    ])],
+    "GD04-118": [(abilities: [
+        (on: MainAction, text: [Do([
+            If(AtLeast(Count(All((Friendly, Battle, [Trait(["UN"])])), []), 2), [Choose("a", (Enemy, Battle, [HpMax(5)]), 1, 1), ToHand(It("a"))]),
+        ])]),
+    ])],
+    // Only effects of Units are stopped, not those of Commands.
+    "GD04-119": [(abilities: [
+        (on: MainAction, text: [Do([Choose("a", (Friendly, Battle, [PilotIs([Trait(["Newtype"])])]), 1, 1), Give(It("a"), [NoEffectDamageFrom([])], Turn)])]),
+    ])],
+    "GD04-120": [(abilities: [
+        (on: MainAction, text: [Do([Choose("a", (Friendly, Battle, [Trait(["Militia", "Dianna Counter"])]), 1, 1), Give(It("a"), [Ap(2)], Turn)])]),
+    ])],
+    "GD04-121": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [
+            Do([ShieldsToHand(N(1))]),
+            Then([If(All([YourTurn, AtLeast(Count(All((Friendly, Battle, [Trait(["League Militaire"])])), []), 1)]), [DeployTokens("T-021", N(1), false)])]),
+        ]),
+    ])],
+    "GD04-122": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [Do([ShieldsToHand(N(1))])]),
+        (on: ActivateMain, once: true, cost: [Rest(1, Your, [Trait(["Earth Federation"])])], text: [Do([Choose("a", (Enemy, Battle, [LvMax(3)]), 1, 1), Rest(It("a"))])]),
+    ])],
+    // Damage of <Breach> goes through (Q295).
+    "GD04-123": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [Do([ShieldsToHand(N(1))])]),
+        (on: Always(This, [NoBattleDamageFrom([LvMax(4)])]), cond: AtLeast(Count(All((Your, Battle, [Rested, Trait(["Zeon"])])), []), 1)),
+    ])],
+    "GD04-124": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [Do([ShieldsToHand(N(1))])]),
+        (on: On(ExPlaced, You), text: [Do([Choose("a", (Friendly, Battle, [Trait(["Academy"])]), 1, 1), Give(It("a"), [Ap(2)], Turn)])]),
+    ])],
+    // A Unit of the teammate may be the price (SO-36).
+    "GD04-125": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [Do([ShieldsToHand(N(1))])]),
+        (on: ActivateMain, once: true, cost: [Resources(1), Rest(1, Friendly, [Trait(["CB"])])], text: [Do([Choose("a", (Enemy, Battle, [LvMax(5)]), 1, 1), Damage(It("a"), N(1))])]),
+    ])],
+    // It works also when that damage destroys the Base.
+    "GD04-126": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [Do([ShieldsToHand(N(1))])]),
+        (on: Deals(by: Card(Enemy, [Is(Unit), ApMax(3)]), to: This), text: [Do([Damage(It("event"), N(1))])]),
+    ])],
+    "GD04-127": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [
+            Do([ShieldsToHand(N(1))]),
+            Then([If(AtLeast(Count(All((Your, Trash, [Trait(["Vulture"])])), []), 7), [Choose("a", (Enemy, Battle, [ApMax(2)]), 1, 1), Destroy(It("a"))])]),
+        ]),
+    ])],
+    "GD04-128": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [Do([ShieldsToHand(N(1))])]),
+        (on: On(Destroyed, This), text: [Do([Each(Each, [Draw(N(1))])])]),
+    ])],
+    "GD04-129": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [Do([ShieldsToHand(N(1))]), Then([Damage(This, N(3))])]),
+        // "Friendly", where the other cards of this kind say "one of your Units": the teammate's payment counts too (SO-128).
+        (on: On(Paid, Us), once: true, cond: YourTurn, text: [Do([Recover(This, N(2))])]),
+    ])],
+    // A Command card with a Pilot part is one too.
+    "GD04-130": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [Do([ShieldsToHand(N(1))])]),
+        (on: ActivateMain, once: true, cost: [Exile(1, [Is(Command)])], text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Give(It("a"), [Ap(-1)], Turn)])]),
+    ])],
+}

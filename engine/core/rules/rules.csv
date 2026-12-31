@@ -1,0 +1,1030 @@
+rule,first_version,changed_in,removed_in,summary,status,na_reason,scenarios
+1-1,1.0,,,Number of players,na,heading,
+1-1-1,1.0,,,Two players by default; other counts use the multiplayer chapter,test,,c1-01
+1-2,1.0,,,Winning and losing,na,heading,
+1-2-1,1.0,,,The game ends when a player is defeated; the undefeated opponent wins,test,,c1-02 c1-09
+1-2-2,1.0,,,Introduces the two defeat conditions,na,heading: the conditions are 1-2-2-1 and 1-2-2-2,
+1-2-2-1,1.0,,,Battle damage from a Unit with no card in the shield area is a defeat condition,test,,c1-02 c1-03 c1-04 c1-05
+1-2-2-2,1.0,,,An empty deck is a defeat condition,test,,c1-06 c1-07
+1-2-3,1.1.0,,,A player who meets a condition loses at the next rules management,test,,c1-06 c1-08
+1-2-4,1.0 as 1-2-3,,,A player may concede at any moment and loses at once,test,,c1-10 c1-11
+1-2-5,1.0 as 1-2-4,,,"No card can force a concession, and no substitution effect replaces a loss by concession",test,,c1-11
+1-3,1.0,,,Fundamental rules,na,heading,
+1-3-1,1.0,,,Card text beats the rulebook,test,,c1-12
+1-3-2,1.0,,,Impossible instructions are skipped; partly possible ones are done as far as possible,test,,c1-13 c1-14
+1-3-2-1,1.0,,,Putting something into the state it is already in does nothing and is not an event,test,,c1-15 c1-16 c1-27 c1-28 c1-29 c13-55
+1-3-2-2,1.0,,,"Zero or a negative number of repetitions does nothing, never the opposite",test,,c1-17 c1-18 c1-19
+1-3-3,1.0,,,A prohibition in force beats an instruction,test,,c1-20 c1-21 c8-30
+1-3-4,1.0,,,"Simultaneous selections: active player chooses first, then the standby player",test,,c1-22
+1-3-5,1.0,,,A chosen number is a whole number of at least one unless stated,test,,c1-23
+1-3-6,1.0,,,Modified values stay whole; a negative result counts as zero but keeps its real value for later modifiers,test,,c1-24 c1-25
+1-3-7,1.0,,,Effects are carried out in the order of the text,test,,c1-26 c10-44
+2-1,1.0,,,Card number,na,heading,
+2-1-1,1.0,,,Cards with the same number are the same card in the game,test,,c2-01 c2-02
+2-1-2,1.1.0,,,At most four copies of one card number in the deck,test,,c2-01 c2-02 c2-03
+2-2,1.0,,,Card name,na,heading,
+2-2-1,1.0,,,A card has a name,na,definition: use of names is tested by 2-2-2 and 2-2-3,
+2-2-2,1.0,,,A name given alone in card text means exactly that card name,test,,c2-04 c7-06
+2-2-3,1.0,,,"""With ... in its name"" matches any name containing the words",test,,c2-05
+2-2-4,1.0,,,One card can have several names,test,,c2-06
+2-2-5,1.3.0,,,Several cards of one name may be on the field,test,,c2-03 c2-07
+2-3,1.0,,,Card type,na,heading,
+2-3-1,1.0,,,A card has a type,na,definition: covered by 2-3-2,
+2-3-2,1.0,,,"Five card types: Unit, Pilot, Command, Base, Resource",test,,c2-08
+2-4,1.0,,,Colour,na,heading,
+2-4-1,1.0,,,Card text may refer to colour,test,,c2-09
+2-4-2,1.0,,,Every card but Resources and tokens has a colour,test,,c2-10 c2-32
+2-4-2-1,1.0,1.2.0,,Five colours; purple since 1.2.0,test,,c2-11 sw-purple-new sw-purple-old
+2-4-3,1.0,,,A paired card does not change a Unit's colour,test,,c2-09
+2-5,1.0,,,Trait,na,heading,
+2-5-1,1.0,1.1.0,,Traits exist and card text may refer to them,na,definition: covered by 2-5-3,
+2-5-2,1.0,,,A card may have several traits,test,,c2-12
+2-5-3,1.0,,,A card with several traits matches text naming any one of them,test,,c2-12
+2-5-4,1.0,,,Which card types usually carry traits,na,print: describes where traits are printed; 2-5-3 is what plays,
+2-5-5,1.1.0,,,A Pilot's traits do not pass to the Unit,test,,c2-13
+2-6,1.1.0,,,Zone,na,heading,
+2-6-1,1.1.0,,,Card text may refer to a card's zone (terrain),test,,c2-14
+2-6-2,1.1.0,,,Which card types usually carry a zone,na,print: describes where zones are printed,
+2-7,1.0 as 2-6,,,AP,na,heading,
+2-7-1,1.0 as 2-6-1,,,AP is offensive strength in battle,na,definition: covered by 8-5-3-2 and 8-5-2-3,
+2-7-2,1.0 as 2-6-2,,,Which card types usually carry AP,na,print: describes where AP is printed,
+2-7-3,1.0 as 2-6-3,,,A Pilot's AP modifier is added to the Unit while paired,test,,c2-15
+2-8,1.0 as 2-7,,,HP,na,heading,
+2-8-1,1.0 as 2-7-1,,,HP is defensive strength,na,definition: covered by 2-8-2,
+2-8-2,1.0 as 2-7-1-1,,,At HP 0 a card that has HP is destroyed,test,,c2-16 c2-17 c2-18 c10-04
+2-8-3,1.0 as 2-7-2,,,Which card types usually carry HP,na,print: describes where HP is printed,
+2-8-4,1.0 as 2-7-3,,,A Pilot's HP modifier is added to the Unit while paired,test,,c2-15
+2-9,1.0 as 2-8,,,Lv.,na,heading,
+2-9-1,1.0 as 2-8-1,,,"Lv. condition: at least that many Resources in the resource area, active or rested",test,,c2-19 c2-20
+2-9-2,1.0 as 2-8-2,,,Every card but Resources and tokens has a Lv.,test,,c2-22 c2-33
+2-9-3,1.0 as 2-8-3,,,A token's Lv. counts as zero,test,,c2-22
+2-9-4,1.1.0,,,"A player's Lv. is the number of their Resources, EX Resources included",test,,c2-24 c2-25 c5-35
+2-10,1.0 as 2-9,,,Cost,na,heading,
+2-10-1,1.0 as 2-9-1,,,A cost is paid by resting that many active Resources,test,,c2-21
+2-10-2,1.0 as 2-9-2,,,Every card but Resources and tokens has a cost,test,,c2-23 c2-34
+2-10-3,1.0 as 2-9-3,,,A token's cost counts as zero,test,,c2-23
+2-11,1.0 as 2-10,,,Card text,na,heading,
+2-11-1,1.0 as 2-10-1,,,Card text is the card's own effects,na,definition: covered by 10-1-1,
+2-11-2,1.0 as 2-10-2,1.1.0,,Unit and Base text works only in the battle or shield area unless it says otherwise,test,,c2-26 c2-27 c2-28
+2-11-3,1.1.0,1.5.0,,"Pilot text above the name is the Pilot's, below the name goes to the Unit, unless it names a place to activate",test,,c2-29 c3-18 c3-40
+2-11-4,1.0 as 2-10-4,,,Text in brackets explains and has no effect,test,,c2-30
+2-12,1.0 as 2-11,,,Link condition,na,heading,
+2-12-1,1.0 as 2-11-1,,,A link condition names Pilots or traits,na,definition: covered by 3-2-6-2,
+2-12-2,1.0 as 2-11-2,,,Link conditions are found on Unit cards only,test,,c2-31
+2-13,1.0 as 2-12,,,Card art,na,heading,
+2-13-1,1.0 as 2-12-1,,,Artwork,na,print: no effect on play,
+2-14,1.0 as 2-13,,,Illustrator,na,heading,
+2-14-1,1.0 as 2-13-1,,,Illustrator's name,na,print: no effect on play,
+2-15,1.0 as 2-14,,,Copyright,na,heading,
+2-15-1,1.0 as 2-14-1,,,Copyright notice,na,print: no effect on play,
+2-16,1.0 as 2-15,,,Rarity,na,heading,
+2-16-1,1.0 as 2-15-1,,,Rarity,na,print: no effect on play,
+3-1,1.1.0,,,Five card types; most print elements occur on all,na,covered: by 2-3-2,
+3-2,1.1.0,,,Units,na,heading,
+3-2-1,1.1.0,,,"Unit cards are deployed to the battle area; ""Unit"" means there, ""Unit card"" means anywhere else",test,,c3-01 c3-02
+3-2-2,1.0 as 2-3-3,1.1.0,,Unit cards belong in the deck,na,covered: by 6-1-1-1,
+3-2-3,1.1.0,,,Only Units attack,test,,c3-03
+3-2-4,1.1.0,,,No attack by a Unit in the turn of its deployment unless something says so,test,,c1-12 c3-04 c7-25
+3-2-5,1.1.0,,,Units have AP and HP,na,definition: covered by 3-2-5-2 and 8-5-3-2,
+3-2-5-1,1.1.0,,,AP is offensive strength,na,definition: covered by 8-5-3-2,
+3-2-5-2,1.1.0,,,HP is defensive strength; at zero the Unit is destroyed,test,,c2-18
+3-2-6,1.1.0,,,Only Units have link conditions,test,,c2-31
+3-2-6-1,1.1.0,,,A link condition names Pilots or traits,na,definition: covered by 3-2-6-2,
+3-2-6-2,1.0 as 2-11-3,,,A Unit whose Pilot meets its link condition is a Link Unit,test,,c3-05 c3-06 c3-07 c3-23 c3-24 sw-link-new sw-link-old c3-36 c3-37 c3-38 c3-39
+3-2-6-3,1.0 as 2-11-4,1.1.0,,A Link Unit may attack on the turn it is deployed,test,,c3-04 c3-05 c3-06 c3-07 c3-36 c3-37 c3-38
+3-2-6-4,1.3.0,,,A bracketed name in a link condition matches any Pilot name containing it,test,,c3-08 sw-link-new sw-link-old
+3-3,1.1.0,,,Pilots,na,heading,
+3-3-1,1.1.0,,,"Pilot cards go under a Unit; ""Pilot"" means paired, ""Pilot card"" means anywhere else",test,,c3-09
+3-3-2,1.0 as 2-3-4,1.1.0,,Pilot cards belong in the deck,na,covered: by 6-1-1-1,
+3-3-3,1.0 as 2-3-4-3,1.1.0,,A Pilot is in the battle area only while paired,test,,c3-10
+3-3-4,1.0 as 6-5-2-3-3,1.1.0 1.9.0,,"At most one Pilot per Unit, on one's own Units; the ownership part is explicit since 1.9.0",test,,c3-11 c3-12 c3-27 c12-40 c12-41
+3-3-5,1.0 as 6-5-2-3-3-1,,,A paired Pilot cannot be removed or exchanged at will,test,,c3-11 c3-12
+3-3-6,1.0 as 6-5-2-3-4,,,The Pilot goes to the same location as its Unit,test,,c3-13 c3-14 c3-15 c3-16 c3-27
+3-3-7,1.1.0,,,Pilot traits are not gained by the Unit,test,,c2-13
+3-3-8,1.1.0,,,Pilots have AP and HP,na,covered: by 3-3-8-1,c2-15
+3-3-8-1,1.1.0,,,They are modifiers added to the Unit while paired,test,,c2-15
+3-3-9,1.1.0,,,Pilots have text above and below the name,na,covered: by 3-3-9-1 and 3-3-9-2,c2-29
+3-3-9-1,1.1.0,,,"Text above the name is the Pilot card's own, typically Burst",test,,c2-29 c3-17
+3-3-9-2,1.1.0,1.5.0,,"Text below the name is gained by the Unit while paired, unless it names a place to activate",test,,c2-29 c3-19 c3-39 c3-40
+3-3-9-2-1,1.5.0,,,Text that states its own place of activation is activated by the Pilot card there,test,,c3-18 c3-19 c3-20 c3-40
+3-4,1.1.0,,,Commands,na,heading,
+3-4-1,1.1.0,,,"A played Command activates its effect; ""Command"" while active, ""Command card"" otherwise",test,,c3-21
+3-4-2,1.0 as 2-3-5,1.1.0,,Command cards belong in the deck,na,covered: by 6-1-1-1,
+3-4-3,1.0 as 2-3-5-1,1.1.0,,An active Command is in no location until its effect ends,test,,c4-04 c4-31
+3-4-4,1.0 as 2-3-5-2,1.1.0,,A Command goes to the trash after its effect unless told otherwise,test,,c3-21 c3-22 c10-53
+3-4-5,1.1.0,,,Main and Action show when a Command can be played,na,covered: by 13-2-3-1 and 13-2-4-1,
+3-4-6,1.0 as 2-3-5-4,1.1.0,,Some Commands also have a Pilot part,na,covered: by 3-4-6-2,
+3-4-6-1,1.1.0,,,"The Pilot part carries traits, AP, HP and a second name",test,,c3-23 c3-24
+3-4-6-2,1.0 as 6-5-2-3-5,1.1.0,,Such a Command may be played as a Pilot instead of for its effect,test,,c3-23 c3-25
+3-4-6-3,1.1.0,,,Paired it is a Pilot; anywhere else a Command card,test,,c3-26
+3-4-6-3-1,1.8.0,,,"If something activates the Command part of a paired one, that is a Command effect",test,,c3-28 c3-29
+3-4-6-4,1.1.0,,,While paired it follows the Pilot rules,test,,c3-27
+3-4-7,1.1.0,,,Some Commands also have a Burst effect,na,covered: by 13-2-5-1,
+3-5,1.1.0,,,Bases,na,heading,
+3-5-1,1.1.0,,,"Base cards are deployed to the base section; ""Base"" means there, ""Base card"" anywhere else",test,,c3-30
+3-5-2,1.0 as 2-3-6,1.1.0,,Base cards belong in the deck,na,covered: by 6-1-1-1,
+3-5-3,1.1.0,,,Damage to the shield area goes to the Base first,test,,c3-31
+3-5-4,1.1.0,,,Bases have AP and HP,na,definition: covered by 3-5-4-1 and 3-5-4-2,
+3-5-4-1,1.1.0,,,A Base's AP is its offensive strength in battle,test,,c3-32 c3-33
+3-5-4-2,1.1.0,,,A Base at zero HP is destroyed,test,,c3-34
+3-6,1.1.0,,,Resources,na,heading,
+3-6-1,1.1.0,,,"Resources come from the resource deck; ""Resource"" means in the resource area, ""Resource card"" in the resource deck",test,,c3-35
+3-6-2,1.0 as 2-3-7,1.1.0,,Resource cards make up the resource deck,na,covered: by 6-1-1-4,
+4-1,1.0 as 3-1,,,Locations,na,heading,
+4-1-1,1.0 as 3-1-1,,,The eight kinds of location,test,,c4-01
+4-1-1-1,1.0 as 3-1-1-1,,,Every location exists once per player,test,,c4-01
+4-1-1-2,1.0 as 3-1-1-2,,,"Resource area, battle area and shield area together are the field",test,,c4-02
+4-1-2,1.0 as 3-1-2,1.1.0,,A Command or Burst card whose effect is running is in no location,test,,c4-04 c4-05 c7-23 c4-31 c4-32
+4-1-3,1.0 as 3-1-3,,,The number of cards in every location is public,test,,c4-01 c4-09
+4-1-4,1.0 as 3-1-4,,,Locations are public or private,na,"definition: covered by the rule for each location, 4-2-2 to 4-9-2",
+4-1-5,1.0 as 3-1-5,,,A card that changes location is a new card; earlier effects on it are gone,test,,c4-06 c4-07 c13-23
+4-1-6,1.0 as 3-1-6,,,The owner orders their cards that enter a location together,test,,c4-08 c3-15
+4-1-7,1.0 as 3-1-7,,,The order given to cards going from a public to a private location stays secret from the others,test,,c4-08 c3-15 c10-47
+4-2,1.0 as 3-2,,,Deck area,na,heading,
+4-2-1,1.0 as 3-2-1,,,The deck starts here,na,covered: by 6-2-1-2,
+4-2-2,1.0 as 3-2-2,,,The deck is private and ordered; nobody may look or reorder,test,,c4-09
+4-2-3,1.0 as 3-2-3,,,Several cards leaving the deck together count as simultaneous although moved one by one,test,,c4-10
+4-2-4,1.0 as 3-2-4,,,"Shuffling randomises the order, done by the owner",test,,c4-11
+4-3,1.0 as 3-3,,,Resource deck area,na,heading,
+4-3-1,1.0 as 3-3-1,,,The resource deck starts here,na,covered: by 6-2-1-3,
+4-3-2,1.0 as 3-3-2,,,The resource deck is private and ordered,test,,c4-12
+4-3-3,1.0 as 3-3-3,,,Several cards leaving the resource deck together count as simultaneous,test,,c4-13
+4-4,1.0 as 3-4,,,Resource area,na,heading,
+4-4-1,1.0 as 3-4-1,,,Resources are placed here,na,covered: by 7-4-1,
+4-4-2,1.0 as 3-4-2,,,At most 15 Resources,test,,c4-14 c4-15
+4-4-2-1,1.0 as 3-4-2-1,,,At most five EX Resources among them,test,,c4-16 c4-17
+4-4-3,1.0 as 3-4-3,,,The resource area is public,test,,c4-18
+4-5,1.0 as 3-5,,,Battle area,na,heading,
+4-5-1,1.0 as 3-5-1,,,Units and Pilots are placed here,na,covered: by 3-2-1 and 3-3-1,
+4-5-2,1.1.0,,,Units enter face up,na,covered: by 4-5-5,
+4-5-3,1.1.0,,,Pilots lie face up under their Unit,na,covered: by 4-5-5,
+4-5-4,1.0 as 3-5-2,,,At most six Units,test,,c4-20
+4-5-5,1.0 as 3-5-3,,,The battle area is public,test,,c4-18
+4-6,1.0 as 3-6,,,Shield area,na,heading,
+4-6-1,1.0 as 3-6-1,,,This area is checked when the player is attacked,na,covered: by 8-5-2-1,
+4-6-2,1.0 as 3-6-2,,,It has a shield section and a base section,na,definition: covered by 4-6-3 and 4-6-4,
+4-6-3,1.0 as 3-6-3,1.1.0,,"At most one Base, face up",test,,c4-21
+4-6-3-1,1.0 as 3-6-3-1,,,Base section: public,test,,c4-18
+4-6-4,1.0 as 3-6-4,,,Shields lie face down in the shield section,test,,c4-22
+4-6-4-1,1.0 as 3-6-4-1,,,Shields are hidden from both players and keep their order; the top one is taken when one moves,test,,c4-22 c4-23 c12-17
+4-6-4-2,1.0 as 3-6-4-2,,,Each Shield has 1 HP,test,,c4-24
+4-7,1.0 as 3-7,,,Removal area,na,heading,
+4-7-1,1.0 as 3-7-1,,,Removed cards are placed here,na,covered: by 5-12-1,
+4-7-2,1.0 as 3-7-2,1.1.0,,The removal area is public and may be reordered freely,test,,c4-18 c4-19
+4-8,1.0 as 3-8,,,Hand,na,heading,
+4-8-1,1.0 as 3-8-1,,,Drawn cards are placed here,na,covered: by 5-14-1,
+4-8-2,1.0 as 3-8-2,,,The hand is private; the owner may look and reorder,test,,c4-25
+4-8-3,1.0 as 3-8-3,,,A player may not look at another hand unless an effect says so,test,,c4-25 c4-26 c12-17 c12-23
+4-8-4,1.0 as 3-8-4,1.1.0,,"Hand limit ten, checked only in one's own end phase",test,,c4-27 c4-28 c4-29
+4-9,1.0 as 3-9,,,Trash,na,heading,
+4-9-1,1.0 as 3-9-1,,,Destroyed cards and used Commands go here,test,,c4-30
+4-9-2,1.0 as 3-9-2,1.1.0,,The trash is public and may be reordered freely,test,,c4-18 c4-19
+5-1,1.0 as 4-1,,,Effect,na,heading,
+5-1-1,1.0 as 4-1-1,,,An effect is text in the text box of a card,na,definition: what effects do is tested under 10-1,
+5-1-2,1.0 as 4-1-2,,,Some effects are keyword effects,na,definition: each keyword is tested under 13-1,
+5-2,1.0 as 4-2,,,Player,na,heading,
+5-2-1,1.0 as 4-2-1,,,The player is the owner of their cards,na,definition: covered by 5-2-2,
+5-2-2,1.0 as 4-2-2,,,"""Owner"" means the player who owns the card",test,,c5-01
+5-2-3,1.0 as 4-2-3,,,Everyone takes their cards back after the game,na,physical: happens after the game,
+5-3,1.0 as 4-3,,,Active and standby player,na,heading,
+5-3-1,1.0 as 4-3-1,,,The active player is the one whose turn it is,na,covered: by 7-1-2,
+5-3-2,1.0 as 4-3-2,,,The standby player is the other one,na,covered: by 9-2,
+5-4,1.0 as 4-4,,,Active and rested,na,heading,
+5-4-1,1.0 as 4-4-1,1.1.0,,"Active or rested applies to cards of these places: battle area; base section; resource area",test,,c5-02
+5-4-1-1,1.0 as 4-4-1-1,,,Active is upright,na,physical: card orientation; the state is tested by 5-4-1,
+5-4-1-2,1.0 as 4-4-1-2,,,Rested is sideways,na,physical: card orientation; the state is tested by 5-4-1,
+5-4-2,1.0 as 4-4-4,1.1.0,,Cards normally enter those places active,test,,c3-02 c3-30 c5-03 c7-24
+5-5,1.0 as 4-5,,,Damage,na,heading,
+5-5-1,1.0 as 4-5-1,1.1.0,,"Damage dealt to Units, Bases and Shields is shown with counters",test,,c5-04 c5-06
+5-5-1-1,1.0 as 4-5-1-1,1.1.0,,How to place the counters,na,physical: handling of counters; the amount is tested by 5-5-1,
+5-5-2,1.0 as 4-5-1-2,1.1.0,,Damage equal to or above HP destroys the card by rules management,test,,c2-16 c2-17
+5-5-3,1.0 as 4-5-2,,,Battle damage: each of the two battling Units deals its AP to the other,test,,c5-04 c5-05 c10-58
+5-5-4,1.0 as 4-5-3,,,Effect damage: damage from card effects,test,,c1-05 c5-05 c10-58
+5-5-5,1.0 as 4-5-4,,,Zero damage is not dealt,test,,c1-03 c5-07 c8-19 c8-20
+5-5-6,1.0 as 4-5-5,,,Damage beyond a Base's or Shield's HP does not carry over,test,,c5-08 c5-09
+5-6,1.0 as 4-6,,,HP recovery,na,heading,
+5-6-1,1.0 as 4-6-1,1.1.0,,Recovery removes that much damage,test,,c5-10 c5-13 c5-59 c5-60
+5-6-2,1.0 as 4-6-2,1.1.0,,Recovery beyond the damage removes all of it and raises nothing,test,,c5-10 c5-11 c5-60
+5-6-3,1.0 as 4-6-3,,,An undamaged Unit cannot recover,test,,c5-12 c5-13 c13-02
+5-7,1.0 as 4-7,,,Play,na,heading,
+5-7-1,1.0 as 4-7-1,1.1.0,,To play is to reveal a hand card and pay its cost to use it,test,,c5-14
+5-7-1-1,1.1.0,,,Effects can let a card be played from elsewhere,test,,c5-15
+5-8,1.0 as 4-8,,,Deploy,na,heading,
+5-8-1,1.0 as 4-8-1,,,A Unit or Base arriving on the field,test,,c3-02 c3-30
+5-9,1.0 as 4-9,,,Pair,na,heading,
+5-9-1,1.0 as 4-9-1,,,"Placing a Pilot card, or a Command with a Pilot part, under a Unit",test,,c5-16
+5-10,1.0 as 4-10,,,Destroy,na,heading,
+5-10-1,1.1.0,,,"Destroyed: damage reaches HP, or an effect puts the card from the field into the trash",test,,c5-17 c5-18 c5-19 c5-20 c5-61 c5-62
+5-10-2,1.1.0,,,A destroyed Unit or Base goes face up to its owner's trash,test,,c5-01
+5-10-3,1.1.0,,,"A destroyed Shield is revealed, checked for Burst, then put into the trash",test,,c5-21 c5-22
+5-10-4,1.1.0,,,Cards put into the trash because an area is full are not destroyed,test,,c5-18
+5-11,1.0 as 4-11,,,Discard,na,heading,
+5-11-1,1.0 as 4-11-1,,,From the hand into the trash,test,,c5-23
+5-12,1.0 as 4-12,,,Remove,na,heading,
+5-12-1,1.0 as 4-12-1,,,From any location into the removal area,test,,c5-24
+5-12-2,1.0 as 4-12-2,,,Removing a Unit or Base does not count as destroying it,test,,c5-24
+5-13,1.0 as 4-13,,,Randomly,na,heading,
+5-13-1,1.0 as 4-13-1,,,Random handling is free of player influence,test,,c4-11 c5-25
+5-14,1.0 as 4-14,,,Draw,na,heading,
+5-14-1,1.0 as 4-14-1,1.1.0,,The top card of the deck goes to the hand unseen by the other player,test,,c4-23 c5-26
+5-14-1-1,1.0 as 4-14-2,,,"What ""draw 1"" means",na,example: covered by 5-14-1,
+5-15,1.0 as 4-15,,,Shuffle,na,heading,
+5-15-1,1.0 as 4-15-1,,,Put the deck in random order,test,,c4-11
+5-15-1-1,1.0 as 4-15-1-1,,,Shuffling a one-card deck counts as a shuffle,test,,c5-27
+5-16,1.0 as 4-16,,,Gain,na,heading,
+5-16-1,1.0 as 4-16-1,1.1.0,,An effect adds a new effect to a card,test,,c5-28
+5-17,1.0 as 4-17,,,Token,na,heading,
+5-17-1,1.0 as 4-17-1,,,"Tokens are Units, Bases or Resources placed from outside the game",test,,c5-03
+5-17-2,1.0 as 4-17-2,,,Introduces the token rules,na,heading,
+5-17-2-1,1.0 as 4-17-2-1,,,Rules and effects treat a token like the real thing,test,,c5-29 c11-07
+5-17-2-2,1.0 as 4-17-2-1-1,1.1.0,,A Unit token can have a Pilot,test,,c5-30
+5-17-2-3,1.0 as 4-17-2-2,,,Tokens have no colour,test,,c2-10
+5-17-2-4,1.0 as 4-17-2-3,,,Tokens have Lv. 0 and cost 0,test,,c2-22 c2-23
+5-17-2-5,1.0 as 4-17-2-4,1.1.0,,A token that leaves the field leaves the game,test,,c3-16 c5-31 c5-32 c5-37
+5-17-2-5-1,1.0 as 4-17-2-4-1,1.1.0,,"It counts as having reached the new location first, so triggers see it",test,,c5-31 c5-32
+5-17-3,1.0 as 4-17-3,,,EX Base and EX Resource are the starting tokens,na,covered: by 6-2-3 and 6-2-4,
+5-17-3-1,1.0 as 4-17-4,,,EX Base,na,heading,
+5-17-3-1-1,1.0 as 4-17-4-1,,,Token of type Base: AP 0 and HP 3,test,,c5-33
+5-17-3-1-2,1.0 as 4-17-4-2,1.1.0,,Starts in the base section,na,covered: by 6-2-3,
+5-17-3-2,1.0 as 4-17-5,,,EX Resource,na,heading,
+5-17-3-2-1,1.0 as 4-17-5-1,,,A Resource token that can pay a cost once,test,,c5-34
+5-17-3-2-2,1.0 as 4-17-5-2,,,Player Two starts with one,na,covered: by 6-2-4,
+5-17-3-2-3,1.0 as 4-17-5-3,,,An EX Resource used to pay leaves the game,test,,c2-25 c5-34 c5-35 c10-55 c10-56
+5-17-4,1.5.0,,,"Prepared tokens lie face down outside the game; removed ones return there, not to the removal area",test,,c5-36 c5-37 c5-38
+5-17-4-1,1.5.0,,,At most six prepared tokens of one card number,test,,c5-39 c5-40
+5-17-4-2,1.5.0,,,Their number is public,test,,c5-36 c5-38
+5-17-4-3,1.5.0,,,Their faces are known only to the owner,test,,c5-36 c5-38
+5-17-4-4,1.5.0,,,Tokens that will not be used may lie there too,test,,c5-36
+5-18,1.0 as 4-18,,,Counter,na,heading,
+5-18-1,1.0 as 4-18-1,,,Cards can carry counters,na,"definition: damage is the only counter in the rules, covered by 5-5-1",
+5-18-1-1,1.0 as 4-18-1-1,,,Counters show damage,na,covered: by 5-5-1,
+5-18-2,1.0 as 4-18-2,,,What to use as counters,na,physical: chips or dice,
+5-18-3,1.0 as 4-18-3,,,How to take counters off,na,physical: covered in play by 5-6-1,
+5-19,1.0 as 4-19,,,The slash,na,heading,
+5-19-1,1.0 as 4-19-1,,,"A slash between traits means ""or""",test,,c5-41
+5-20,1.3.0,,,"""If you do"" and ""Then""",na,heading,
+5-20-1,1.3.0,,,"If the part before ""If you do"" cannot be resolved, neither can the part after",test,,c5-42 c5-43 c5-44
+5-20-2,1.3.0,,,"The part after ""Then"" can be resolved even if the part before could not",test,,c1-13 c1-14 c5-45 c5-46 c10-60 c10-61
+5-21,1.6.0,,,Reduce,na,heading,
+5-21-1,1.6.0,,,Damage is lowered before it is received,test,,c5-47 c5-49
+5-21-2,1.6.0,,,Reducing by as much or more makes it zero,test,,c5-48 c5-49
+5-21-2-1,1.6.0,,,Zero damage is neither dealt nor received,test,,c5-48
+5-22,1.8.0,,,Battle,na,heading,
+5-22-1,1.8.0,,,"Attacker and attack target are battling, Bases and Shields included",test,,c5-50 c5-51 c5-63 c5-64
+5-22-2,1.8.0,,,"When the target changes, the old one stops battling and the new one starts",test,,c5-52
+5-22-3,1.8.0,,,"Battle begun by a Unit's own effect: that Unit attacks, the chosen Unit is the target",test,,c5-53 c5-55 c5-58
+5-22-3-1,1.8.0,,,"No attack step, so attack triggers do not trigger",test,,c5-53 c5-54
+5-22-4,1.9.0,,,"Battle begun between two chosen Units: first chosen attacks, second is the target",test,,c5-56 c5-57
+5-22-4-1,1.9.0,,,Again no attack triggers,test,,c5-56
+6-1,1.0 as 5-1,,,"Deck, resource deck and tokens to bring",na,heading,
+6-1-1,1.0 as 5-1-1,,,"Deck of exactly 50 cards, resource deck of exactly 10",test,,c6-01 c6-02
+6-1-1-1,1.0 as 5-1-1-1,,,"A deck holds Unit, Pilot, Command and Base cards only",test,,c2-08 c6-03
+6-1-1-2,1.0 as 5-1-1-2,,,A deck has one or two colours,test,,c6-04
+6-1-1-2-1,1.0 as 5-1-1-2-1,,,Examples of legal colour combinations,na,example: covered by 6-1-1-2,
+6-1-1-3,1.0 as 5-1-1-3,,,At most four copies of one card number in a deck,test,,c6-05
+6-1-1-4,1.0 as 5-1-1-4,,,A resource deck holds Resource cards only,test,,c2-08 c6-06
+6-1-1-5,1.0 as 5-1-1-5,,,Any number of copies of one Resource card number,test,,c6-06
+6-1-2,1.0 as 5-1-2,1.1.0,,Each player brings one EX Base and one EX Resource token,na,"covered: by 6-2-3 and 6-2-4; both come out of the copies that are prepared (5-17-4-1), and the engine supplies what a list leaves out",
+6-1-2-1,1.0 as 5-1-2-1,,,Bring the other tokens you need,na,physical: having the token cards at hand; their number is tested by 5-17-4-1,
+6-2,1.0 as 5-2,,,Before the game,na,heading,
+6-2-1,1.0 as 5-2-1,,,Introduces the steps,na,heading,
+6-2-1-1,1.0 as 5-2-1-1,1.1.0,,Decks are presented and must satisfy 6-1 at that moment,test,,c6-01 c6-02
+6-2-1-2,1.0 as 5-2-1-2,,,Shuffle the deck and put it face down in the deck area,test,,c6-07
+6-2-1-3,1.0 as 5-2-1-3,,,Put the resource deck face down in its area,test,,c6-07
+6-2-1-4,1.0 as 5-2-1-4,1.6.0,,A random method picks who decides which player is Player One,test,,c6-08
+6-2-1-4-1,1.6.0,,,Dice used for it must suit both players,na,physical: choice of dice; the jp text dropped this line by 1.7.0,
+6-2-1-5,1.0 as 5-2-1-5,,,Starting hand of five,test,,c6-09
+6-2-1-6,1.0 as 5-2-1-6,,,"Starting with Player One, each player may redraw once",test,,c6-09 c6-10 c6-11
+6-2-1-6-1,1.0 as 5-2-1-6-1,,,"Redraw: whole hand to the bottom of the deck, draw five, then shuffle",test,,c6-10
+6-2-1-7,1.0 as 5-2-1-7,1.1.0,,Player Two decides after Player One has announced,test,,c6-09
+6-2-2,1.0 as 5-2-2,1.1.0,,"Six cards from the top of the deck become Shields one by one, unseen, each on top of the last",test,,c6-12
+6-2-3,1.0 as 5-2-3,1.1.0,,Each player starts with an active EX Base,test,,c6-13
+6-2-4,1.0 as 5-2-4,,,Player Two starts with an active EX Resource,test,,c6-13
+6-2-5,1.0 as 5-2-5,,,Player One takes the first turn,test,,c6-14 c7-01
+7-1,1.0 as 6-1,,,Turn flow,na,heading,
+7-1-1,1.0 as 6-1-1,,,"Five phases in order: start, draw, resource, main, end",test,,c7-01
+7-1-2,1.0 as 6-1-2,,,The active player runs the phases,test,,c7-01
+7-1-3,1.0 as 6-1-3,,,A phase does not end while effects triggered in it wait,test,,c7-04
+7-2,1.0 as 6-2,,,Start phase,na,heading,
+7-2-1,1.0 as 6-2-1,,,"Two steps: active step, start step",test,,c7-02
+7-2-2,1.1.0,,,A step does not end while effects triggered in it wait,test,,c7-03
+7-2-3,1.0 as 6-2-2,,,Active step,na,heading,
+7-2-3-1,1.0 as 6-2-2-1,1.1.0,,"All rested cards of the active player's battle area, resource area and base section become active",test,,c7-02 c7-24 c1-28
+7-2-3-2,1.0 as 6-2-2-2,,,They do so at the same moment,test,,c7-02 c7-03
+7-2-4,1.0 as 6-2-3,,,Start step,na,heading,
+7-2-4-1,1.0 as 6-2-3-1,,,Effects for the start of the turn activate,test,,c7-04 c7-23
+7-2-5,1.1.0,,,Then the draw phase begins,na,covered: by 7-1-1,
+7-3,1.0 as 6-3,,,Draw phase,na,heading,
+7-3-1,1.0 as 6-3-1,,,"Draw of one card by the active player, always",test,,c7-05
+7-3-1-1,1.0 as 6-3-1-1,,,A player whose deck is empty after the draw loses at once,test,,c7-06 c7-07
+7-4,1.0 as 6-4,,,Resource phase,na,heading,
+7-4-1,1.0 as 6-4-1,,,"One Resource goes from the resource deck to the resource area, face up and active",test,,c7-08 c7-09
+7-5,1.0 as 6-5,,,Main phase,na,heading,
+7-5-1,1.0 as 6-5-1,,,"Play cards, activate Main effects, attack, in any order and number; not while a triggered effect waits",test,,c7-10 c7-11 c7-12 c7-26
+7-5-2,1.0 as 6-5-2,,,Playing cards from the hand,na,heading,
+7-5-2-1,1.1.0,,,"Units, Bases, Pilots and Commands with Main can be played, each for its cost",test,,c7-10
+7-5-2-2,1.1.0,,,Introduces the steps,na,heading,
+7-5-2-2-1,1.1.0,,,Reveal the card,test,,c5-14 c7-14
+7-5-2-2-2,1.1.0,,,Check the Lv. condition,test,,c2-19 c2-20 c7-14 c7-15
+7-5-2-2-3,1.1.0,,,Choose and rest the Resources for the cost,test,,c2-21 c5-34 c7-14 c7-15
+7-5-2-2-4,1.1.0,,,The card is played,test,,c7-14
+7-5-3,1.0 as 6-5-3,,,Activating Main effects,na,heading,
+7-5-3-1,1.0 as 6-5-3-1,1.1.0 1.3.0,,Effects with Activate Main can be activated,test,,c7-10 c7-13
+7-5-4,1.0 as 6-5-4,,,Attacking,na,heading,
+7-5-4-1,1.0 as 6-5-4-1,1.1.0 1.3.0,,Attack targets: the opposing player or a rested enemy Unit,test,,c7-10 c7-16 c7-25
+7-5-5,1.0 as 6-5-5,,,End of the main phase,na,heading,
+7-5-5-1,1.0 as 6-5-5-1,,,The main phase ends when the active player says so,test,,c7-10
+7-5-5-2,1.0 as 6-5-5-2,,,The end phase begins at once,test,,c7-17
+7-6,1.0 as 6-6,,,End phase,na,heading,
+7-6-1,1.0 as 6-6-1,,,"Four steps: action, end, hand, cleanup",test,,c7-01 c7-17
+7-6-2,1.1.0,,,A step does not end while effects triggered in it wait,test,,c7-19 c7-20 c9-07
+7-6-3,1.0 as 6-6-2,,,Action step,na,heading,
+7-6-3-1,1.0 as 6-6-2-1,1.1.0,,"Starting with the standby player, players take turns with Action Commands and Activate Action effects",test,,c7-18 c7-22
+7-6-4,1.0 as 6-6-3,,,End step,na,heading,
+7-6-4-1,1.0 as 6-6-3-1,,,Effects for the end of the turn activate,test,,c7-19 c7-21 c12-35
+7-6-5,1.0 as 6-6-4,,,Hand step,na,heading,
+7-6-5-1,1.0 as 6-6-4-1,,,Discard down to ten cards of one's choice,test,,c4-27 c4-28 c7-19
+7-6-6,1.0 as 6-6-5,,,Cleanup step,na,heading,
+7-6-6-1,1.0 as 6-6-5-1,,,"""During this turn"" effects end; whatever that triggers is resolved",test,,c2-18 c7-20 c7-21 c10-52
+7-6-7,1.0 as 6-6-6,1.1.0,,The turn passes to the opponent,test,,c7-01
+8-1,1.0 as 7-1,1.1.0,,"An attack leads into a battle of five steps: attack, block, action, damage, battle end",test,,c8-01
+8-2,1.0 as 7-3,,,Attack step,na,heading,
+8-2-1,1.0 as 7-3-1,,,Rest one active Unit and name the target: the opposing player or a rested enemy Unit,test,,c8-02 c8-16 c8-30
+8-2-2,1.0 as 7-3-2,1.1.0 1.1.1,,Attack effects activate,test,,c8-03 c8-27 c8-28
+8-2-3,1.0 as 7-3-4,,,"""During this battle"" effects apply from here",test,,c8-03
+8-2-4,1.0 as 7-3-5-1,,,"If attacker or target has left, go to the battle end step",test,,c8-04 c8-05 c8-06 c8-29
+8-3,1.0 as 7-4,,,Block step,na,heading,
+8-3-1,1.0 as 7-4-1,,,"Blocker may be used by the standby player: an active Unit with it becomes the target",test,,c5-52 c8-07 c8-08 c12-16 c8-31
+8-3-2,1.0 as 7-4-2,,,Once per attack,test,,c8-09
+8-3-3,1.0 as 7-4-3,,,The Unit first named as target cannot use its own Blocker,test,,c8-10
+8-3-4,1.0 as 7-4-4,,,Blocking is optional,test,,c8-06 c8-09
+8-3-5,1.0 as 7-4-5-1,,,"If attacker or target has left, go to the battle end step",test,,c8-11
+8-4,1.0 as 7-5,,,Action step,na,heading,
+8-4-1,1.0 as 7-5-1,,,"Players take turns with Action Commands and Activate Action effects, standby player first",test,,c8-12
+8-4-2,1.0 as 7-5-2-1,,,"If attacker or target has left, go to the battle end step",test,,c8-13 c8-14 c8-15 c8-16
+8-5,1.0 as 7-6,,,Damage step,na,heading,
+8-5-1,1.0 as 7-6-1-1,1.1.0,,The target at this moment decides which kind of attack succeeds,test,,c8-07 c8-14 c8-15 c8-27 c8-28
+8-5-2,1.0 as 7-6-2,,,Attack on a player,na,heading,
+8-5-2-1,1.0 as 7-6-2-1,,,The shield area is checked now,test,,c8-17
+8-5-2-2,1.0 as 7-6-2-2,,,"No Base and no Shield: battle damage to the player, who loses",test,,c1-02 c8-18 c8-19
+8-5-2-3,1.0 as 7-6-2-4,1.1.0,,Shields but no Base: damage to the top Shield,test,,c8-17
+8-5-2-3-1,1.0 as 7-6-2-4-1,1.1.0,,"One or more damage destroys a Shield; it is revealed, Burst may be used, then it goes to the trash",test,,c4-24 c5-21 c8-20 c8-21
+8-5-2-4,1.0 as 7-6-2-3,,,A Base takes the damage,test,,c1-04 c3-32 c3-33
+8-5-2-4-1,1.0 as 7-6-2-3-1,1.1.0,,A Base without HP left is destroyed,test,,c3-34
+8-5-2-4-2,1.0 as 7-6-2-3-2,,,First Strike deals its damage to the Base before normal damage,test,,c8-22
+8-5-3,1.0 as 7-6-3,,,Attack on a Unit,na,heading,
+8-5-3-1,1.0 as 7-6-3-1,1.1.0,,The two Units deal damage to each other,na,covered: by 8-5-3-2,
+8-5-3-2,1.0 as 7-6-3-2,,,Both deal damage equal to their AP at the same time,test,,c5-04 c8-03 c8-23
+8-5-3-2-1,1.0 as 7-6-3-2-1,1.1.0,,A Unit without HP left is destroyed,test,,c8-23
+8-5-3-2-2,1.0 as 7-6-3-2-2,1.3.0,,First Strike deals its damage before normal damage,test,,c8-22 c8-24
+8-5-3-2-3,1.0 as 7-6-3-2-3,,,Both destroyed means destroyed at the same time,test,,c8-25
+8-5-4,1.0 as 7-6-2-5,,,All effects of the step are resolved before the battle end step,test,,c8-26 c5-58
+8-6,1.0 as 7-7,,,Battle end step,na,heading,
+8-6-1,1.0 as 7-7-1,,,"""During this battle"" effects end",test,,c8-03 c8-26 c8-29
+8-6-2,1.0 as 7-7-2,,,"After all effects are resolved, back to the main phase",test,,c8-01
+9-1,1.0 as 8-1,,,Action steps come after the block step and in the end phase,test,,c9-01
+9-2,1.0 as 8-2,,,"Standby player first, then in turn",test,,c7-18 c9-02
+9-3,1.0 as 8-3,,,"The standby player plays an Action Command, activates an Activate Action effect, or passes",test,,c8-12 c9-02 c9-07
+9-3-1,1.0 as 8-3-1,,,Playing an Action Command means paying its cost from the hand,test,,c9-02 c9-03 c9-04 c9-08
+9-3-2,1.0 as 8-3-2,,,Activating an Activate Action effect means meeting its conditions,test,,c9-02 c9-03
+9-3-3,1.0 as 8-3-3,,,Passing hands over the right to act,test,,c9-02
+9-4,1.0 as 8-4,,,Then the active player has the same three choices,test,,c7-22 c9-05
+9-4-1,1.0 as 8-4-1,,,The step goes on unless both have passed in a row,test,,c9-05 c12-42
+9-4-2,1.0 as 8-4-2,,,It alternates until both pass in a row,na,covered: by 9-4-1,
+9-5,1.0 as 8-5,,,Two passes in a row end the step,test,,c9-05 c9-06
+10-1,1.0 as 9-1,,,Effects,na,heading,
+10-1-1,1.0 as 9-1-1,,,"An effect is an instruction and its price, taken from card text",na,definition: price and effect are tested by 10-1-7-2,
+10-1-2,1.0 as 9-1-2,1.1.0,,"Effects reach only cards on the field and work only from battle or shield area, unless the text says otherwise",test,,c2-26 c10-01
+10-1-3,1.0 as 9-1-3,,,"""Do"" is mandatory as far as possible; ""you may"" is optional",test,,c5-44 c10-02 c10-35
+10-1-4,1.0 as 9-1-4,,,"Five kinds: constant, triggered, activated, command, substitution",na,"definition: each kind is tested in its own section, 10-1-5 to 10-1-9",
+10-1-5,1.0 as 9-1-5,,,Constant effects,na,heading,
+10-1-5-1,1.0 as 9-1-5-1,,,A constant effect is always on,na,definition: covered by 10-1-5-2,
+10-1-5-2,1.0 as 9-1-5-2,,,It is on as long as it is where it works,test,,c2-27 c10-03 c10-04
+10-1-5-3,1.0 as 9-1-5-3,,,A conditional one is on while its condition holds,test,,c10-05
+10-1-5-4,1.0 as 9-1-5-4,,,"It works at once, without waiting its turn",test,,c10-03
+10-1-5-5,1.0 as 9-1-5-5,,,Several add up,test,,c10-06
+10-1-5-6,1.0 as 9-1-5-6,,,"""Can't"" beats what conflicts with it",test,,c1-20 c10-07 c8-30
+10-1-5-7,1.0 as 9-1-5-7,,,It applies to a fitting target the moment that target appears,test,,c10-08 c10-09
+10-1-6,1.0 as 9-1-6,,,Triggered effects,na,heading,
+10-1-6-1,1.0 as 9-1-6-1,1.1.1,,They activate by themselves when their event happens,test,,c10-11 c10-53 c10-56 c10-58 c5-62
+10-1-6-1-1,1.0 as 9-1-6-1-1,,,"Every time, unless limited",test,,c10-11 c13-53
+10-1-6-2,1.0 as 9-1-6-2,,,Not without their condition,test,,c10-12 c10-64 c10-65 c10-66
+10-1-6-3,1.0 as 9-1-6-3,,,Several simultaneous events trigger once,test,,c10-13
+10-1-6-4,1.0 as 9-1-6-4,,,A waiting effect still activates after its card has left,test,,c10-10 c10-14 c10-52 c10-54
+10-1-6-5,1.0 as 9-1-6-5,,,Several of one player's effects: that player orders them,test,,c9-07 c10-14 c10-15 c10-55 c7-26
+10-1-6-6,1.0 as 9-1-6-6,1.1.0,,Effects of both players: all of the active player's first,test,,c8-25 c10-16 c12-05
+10-1-6-7,1.0 as 9-1-6-7,,,A new trigger goes ahead of waiting ones,test,,c10-17
+10-1-6-8,1.0 as 9-1-6-8,1.1.0,,Burst goes ahead of every other waiting effect,test,,c10-18
+10-1-6-8-1,1.3.0,,,A trigger that arises between several Bursts goes ahead of the next Burst,test,,c10-19 c10-20
+10-1-7,1.0 as 9-1-7,,,Activated effects,na,heading,
+10-1-7-1,1.0 as 9-1-7-1,,,The player activates them at will,na,covered: by 13-2-1-1 and 13-2-2-1,
+10-1-7-2,1.0 as 9-1-7-2,,,"Do what stands before the colon, get what stands after it",test,,c10-21
+10-1-7-3,1.0 as 9-1-7-3,,,A circled number is a cost in Resources,test,,c10-21
+10-1-7-4,1.0 as 9-1-7-4,,,Several conditions must all be met,test,,c10-22 c10-23
+10-1-7-5,1.0 as 9-1-7-5,,,"Without a condition, declaring is enough",test,,c10-24
+10-1-8,1.0 as 9-1-8,,,Command effects,na,heading,
+10-1-8-1,1.0 as 9-1-8-1,,,A Command works when played at the timing printed on it,test,,c10-25
+10-1-8-1-1,1.0 as 9-1-8-1-1,1.4.0,,A Command whose target cannot be chosen cannot be played,test,,c10-26 c10-27 c10-28 c10-31
+10-1-8-1-2,1.4.0,,,In a text of several parts only the first part's targets must be there,test,,c10-32 c10-33
+10-1-9,1.0 as 9-1-9,,,Substitution effects,na,heading,
+10-1-9-1,1.0 as 9-1-9-1,,,The event is replaced by another and does not happen,test,,c10-49 c10-50 c10-51 c10-67 c10-68 c10-69
+10-1-9-1-1,1.0 as 9-1-9-1-1,,,"""Instead"" marks them",na,definition: covered by 10-1-9-1,
+10-2,1.0 as 9-2,,,Conditions,na,heading,
+10-2-1,1.0 as 9-2-1,,,An effect with unmet conditions does not activate,test,,c4-03 c4-05 c10-23 c4-32 c10-59 c10-60 c10-61 c10-62 c10-63 c10-64 c10-65
+10-2-2,1.0 as 9-2-2,,,An effect whose target cannot be chosen does not activate,test,,c5-45 c10-26 c10-28 c10-30 c10-31 c10-37 c10-38 c10-57 c13-27 c13-40 c13-41
+10-2-2-1,1.4.0,,,Choosing a target means a player or a card in a public place,test,,c10-34 c10-35 c10-36
+10-2-3,1.0 as 9-2-3,,,A prohibition stops an effect whose conditions are met,test,,c1-20 c10-39
+10-3,1.0 as 9-3,,,Activation steps,na,heading,
+10-3-1,1.0 as 9-3-1,,,Introduces the steps,na,heading,
+10-3-1-1,1.0 as 9-3-1-1,,,"Conditions first, or no activation",test,,c4-03 c4-05 c10-23 c10-59 c10-62 c10-63
+10-3-1-2,1.0 as 9-3-1-2,,,Declare; reveal a hand card whose effect is used,test,,c2-28 c10-40
+10-3-1-3,1.0 as 9-3-1-3,,,Activate the declared effect,na,covered: by 10-1-7-2,
+10-3-1-4,1.0 as 9-3-1-4,,,Resolve everything that follows from it,test,,c10-41
+10-3-2,1.0 as 9-3-2,,,A Command is shown and its effect carried out,na,covered: by 10-1-8-1,
+10-3-3,1.0 as 9-3-3,1.3.0 1.4.0,,When targets are chosen,test,,c10-42 c10-43 c10-44
+10-3-3-1,1.0 as 9-3-3-1,,,An effect whose target cannot be chosen does not activate,test,,c5-45 c10-26 c10-37 c10-38 c10-43
+10-3-4,1.0 as 9-3-5,,,Without a named target the effect means its own card or that card's owner,test,,c10-45 c10-46 c10-54
+10-3-5,1.0 as 9-3-6,,,Choosing from the deck means looking at its top cards,test,,c10-47 c10-48
+11-1,1.0 as 10-1,,,Fundamentals,na,heading,
+11-1-1,1.0 as 10-1-1,,,Rules management happens by itself,na,definition: covered by 11-1-2,
+11-1-2,1.0 as 10-1-2,,,"It happens at once, in the middle of anything else",test,,c1-08 c1-26 c4-10 c11-01 c11-02
+11-2,1.0 as 10-2,,,Defeat,na,heading,
+11-2-1,1.0 as 10-2-1,,,Every player who meets a condition for defeat loses at the same moment,test,,c1-09 c11-03
+11-2-1-1,1.0 as 10-2-1-1,,,Battle damage from a Unit with an empty shield area,test,,c11-03
+11-2-1-2,1.0 as 10-2-1-2,,,An empty deck,test,,c10-48 c11-01 c11-04
+11-3,1.0 as 10-3,,,Destruction,na,heading,
+11-3-1,1.0 as 10-3-1,,,"A Unit, Base or Shield without HP left is destroyed and goes to the trash",test,,c2-16 c10-04 c11-02 c11-11
+11-3-1-1,1.0 as 10-3-1-1,,,Shields have 1 HP,na,covered: by 4-6-4-2,
+11-4,1.0 as 10-4,,,Too many Units,na,heading,
+11-4-1,1.0 as 10-4-1,,,At most six Units,test,,c4-20 c11-05
+11-4-2,1.0 as 10-4-2,,,"With a full battle area, playing or deploying a Unit first costs one Unit already there",test,,c11-05 c11-06
+11-4-2-1,1.0 as 10-4-2-1,,,That Unit is not destroyed,test,,c5-18 c11-05
+11-4-2-2,1.0 as 10-4-2-2,,,Several arriving together cost as many,test,,c11-07 c11-08
+11-5,1.0 as 10-5,,,Too many Bases,na,heading,
+11-5-1,1.0 as 10-5-1,1.1.0,,At most one Base,test,,c4-21 c11-09
+11-5-2,1.0 as 10-5-2,1.1.0,,A new Base puts the old one into the trash,test,,c11-09 c11-10 c12-29 c13-39
+11-5-2-1,1.0 as 10-5-2-1,,,That Base is not destroyed,test,,c11-09
+12-1,1.1.0,,,Games for three or more players; team battle needs four,test,,c12-01 c12-02
+12-2,1.1.0,,,"Battle royale: everyone against everyone, two-player rules otherwise",test,,c12-02 c12-03 c12-17
+12-2-1,1.1.0,,,Player One picks the direction of play; turns pass that way,test,,c12-03
+12-2-2,1.1.0,,,Everybody but Player One starts with an EX Resource,test,,c12-03
+12-2-3,1.1.0,,,Redraws in order from Player One,test,,c12-03
+12-2-4,1.1.0,,,Simultaneous duties are done one player at a time from the active player on,test,,c12-04 c12-05 c12-46 c12-47
+12-2-5,1.1.0,,,Two ways to win; one is agreed on beforehand,test,,c12-06 c12-09
+12-2-5-1,1.1.0,,,Winner takes all: whoever deals battle damage to a player without shield area cards wins alone; an empty deck eliminates,test,,c12-06 c12-07 c12-08
+12-2-5-2,1.1.0,,,Last player standing: defeated players leave with all cards and effects,test,,c12-09 c12-10 c12-11
+12-2-6,1.1.0,,,"""Enemy"" and ""opponent"" mean every other player",test,,c12-04 c12-12
+12-2-7,1.1.0,,,Any other player or any rested Unit of theirs can be attacked,test,,c12-12
+12-2-8,1.1.0,,,Action steps start with the next player and end when all pass,test,,c12-13
+12-2-9,1.10.0,,,Block only for yourself or your own Units,test,,c12-14 c12-15 c12-16
+12-3,1.1.0,,,"Team battle: two teams of two, two-player rules otherwise",na,covered: by 12-1,
+12-3-1,1.1.0,,,A team goes through each phase together,test,,c12-18 c12-19 c12-42
+12-3-2,1.1.0,,,The right-hand player leads; the leaders settle who goes first,test,,c12-20
+12-3-3,1.1.0,,,"Nothing but the shield area is shared: no lending, no paying, no Lv. of the teammate",test,,c12-21 c12-22
+12-3-4,1.1.0,,,Teammates may share information; the leader decides disputes,test,,c12-19 c12-23
+12-3-5,1.1.0,1.10.0,,"Team redraw, then four Shields each, in turn, into the shared area",test,,c12-23 c12-24 c12-25 c12-26 c12-27
+12-3-6,1.1.0,,,Each player of Team Two starts with an EX Resource,test,,c12-28
+12-3-7,1.1.0,,,One Base and one EX Base per team,test,,c12-28 c12-29
+12-3-8,1.1.0,,,The top shared Shield is taken; it goes to its owner's trash or hand,test,,c12-30 c12-31 c12-43 c12-44
+12-3-9,1.1.0,,,Defeat as in two-player games,na,covered: by 12-3-9-1 and 12-3-9-2,
+12-3-9-1,1.1.0,,,Battle damage to a player of a team without shield area cards defeats the team,test,,c12-32
+12-3-9-2,1.1.0,,,An empty deck defeats the team,test,,c12-33
+12-3-10,1.1.0,,,"""Friendly"" includes the teammate's cards",test,,c12-34
+12-3-11,1.1.0,,,"""You"" and ""your"" mean the card's owner alone",test,,c12-34 c12-35 c12-43 c12-44 c12-45
+12-3-12,1.1.0,,,Attack a rested Unit of the other team or the team itself,test,,c12-32 c12-36
+12-3-13,1.1.0,,,Blocking for the teammate's Unit is allowed,test,,c12-37
+12-3-14,1.4.0,,,Six Units per team,test,,c12-38 c12-39
+12-3-14-1,1.4.0,,,One of the team's Units goes to its owner's trash to make room,test,,c12-38
+12-3-15,1.9.0,,,Pilots go on one's own Units,test,,c12-40 c12-41
+13-1,1.0 as 11-1,,,Keyword effects,na,heading,
+13-1-1,1.0 as 11-1-1,,,Repair,na,heading,
+13-1-1-1,1.0 as 11-1-1-1,1.1.0,,Repair n: n HP back for this Unit at the end of your turn,test,,c12-35 c13-01 c13-02
+13-1-1-2,1.0 as 11-1-1-4,1.1.0,,Numbers add up,test,,c13-03
+13-1-2,1.0 as 11-1-2,,,Breach,na,heading,
+13-1-2-1,1.0 as 11-1-2-2,1.1.0,,"Breach n: in your turn, battle damage of this Unit that destroys an enemy Unit also puts n damage on the first card of that player's shield area",test,,c13-04 c13-06 c13-07
+13-1-2-2,1.0 as 11-1-2-3,1.1.0,,"First card: the Base, else the top Shield",test,,c13-04 c13-05 c13-22
+13-1-2-3,1.0 as 11-1-2-4,,,Works when both Units are destroyed,test,,c13-08
+13-1-2-4,1.0 as 11-1-2-5,,,Does not activate against an empty shield area,test,,c13-09
+13-1-2-5,1.0 as 11-1-2-6,1.1.0,,Numbers add up,test,,c13-10
+13-1-3,1.0 as 11-1-3,,,Support,na,heading,
+13-1-3-1,1.0 as 11-1-3-1,1.1.0,,"Support n: in the main phase, rest this Unit, another friendly Unit gets AP+n this turn",test,,c13-11 c13-12
+13-1-3-2,1.0 as 11-1-3-3,1.1.0,,Numbers add up,test,,c13-10
+13-1-4,1.0 as 11-1-4,,,Blocker,na,heading,
+13-1-4-1,1.0 as 11-1-4-1,,,Blocker: rest this Unit to become the attack target,test,,c13-13 c8-31
+13-1-4-2,1.0 as 11-1-4-2,,,A Unit has it once at most,test,,c13-14
+13-1-5,1.0 as 11-1-5,,,First Strike,na,heading,
+13-1-5-1,1.0 as 11-1-5-1,1.1.0,,First Strike: an attacking Unit deals battle damage before its opponent,test,,c13-15 c13-56 c13-57
+13-1-5-2,1.0 as 11-1-5-2,1.1.0 1.3.0,,A Unit or Base destroyed that way deals none back,test,,c13-16 c13-56 c13-57
+13-1-5-3,1.0 as 11-1-5-4,,,A Unit has it once at most,test,,c13-14
+13-1-5-4,1.8.0,1.9.0,,It counts in battles begun by an effect,test,,c13-17
+13-1-6,1.0 as 11-1-6,,,High-Maneuver,na,heading,
+13-1-6-1,1.0 as 11-1-6-1,1.1.0,,High-Maneuver: no enemy Blocker while this Unit attacks,test,,c13-18
+13-1-6-2,1.0 as 11-1-6-2,,,A Unit has it once at most,test,,c13-14
+13-1-7,1.2.0,,,Suppression,na,heading,
+13-1-7-1,1.2.0,,,Suppression: battle damage to a Shield hits the first two at once,test,,c13-19 c13-21 c13-22 c13-24 c13-58
+13-1-7-2,1.2.0,,,A Unit has it once at most,test,,c13-14
+13-1-7-3,1.2.0,,,With one Shield only that one is hit,test,,c13-20
+13-1-7-4,1.2.0,,,Two destroyed Shields are revealed together; their owner orders the Bursts,test,,c10-19 c10-20 c13-19 c13-23
+13-1-8,1.7.0,,,Development,na,heading,
+13-1-8-1,1.7.0,,,Development n: you may exile n (G Generation) cards from your trash to activate the text that follows,test,,c13-25 c13-26 c13-27 c13-28
+13-1-8-2,1.7.0,,,All text after the mark depends on it,test,,c13-25
+13-2,1.0 as 11-2,,,Keywords,na,heading,
+13-2-1,1.0 as 11-2-1,,,Activate Main,na,heading,
+13-2-1-1,1.0 as 11-2-1-1,1.1.0,,Usable in one's own main phase while no Unit is attacking,test,,c13-29 c13-30
+13-2-2,1.0 as 11-2-2,,,Activate Action,na,heading,
+13-2-2-1,1.0 as 11-2-2-1,1.1.0,,Usable in action steps only,test,,c13-31
+13-2-3,1.0 as 11-2-3,,,Main,na,heading,
+13-2-3-1,1.0 as 11-2-3-1,1.1.0,,Command effect for one's own main phase while no Unit is attacking,test,,c13-29
+13-2-3-2,1.1.0,,,Main and Action together: either time,test,,c13-32
+13-2-4,1.0 as 11-2-4,,,Action,na,heading,
+13-2-4-1,1.0 as 11-2-4-1,1.1.0,,Command effect for action steps,test,,c13-32
+13-2-4-2,1.0 as 11-2-4-2-2,1.1.0,,No pairing of a Command as a Pilot in an action step,test,,c13-33
+13-2-4-3,1.1.0,,,Main and Action together: either time,na,covered: by 13-2-3-2,
+13-2-5,1.0 as 11-2-5,,,Burst,na,heading,
+13-2-5-1,1.0 as 11-2-5-2,1.1.0,,May be activated for free when the Shield is destroyed and revealed,test,,c3-17 c13-34 c13-35 c13-36 c13-40 c13-41 c10-59
+13-2-5-2,1.0 as 11-2-5-3,,,May be declined,test,,c8-21 c13-37
+13-2-5-3,1.1.0,,,It works before the card reaches the trash; the card goes there afterwards unless it moved,test,,c4-05 c13-38 c13-39 c4-32
+13-2-6,1.0 as 11-2-6,,,Deploy,na,heading,
+13-2-6-1,1.0 as 11-2-6-1,1.1.0,,Activates when the card is deployed,test,,c13-39 c13-42
+13-2-7,1.0 as 11-2-7,,,Attack,na,heading,
+13-2-7-1,1.0 as 11-2-7-1,1.1.0,,Activates when the Unit declares an attack,test,,c13-43
+13-2-8,1.0 as 11-2-8,,,Destroyed,na,heading,
+13-2-8-1,1.0 as 11-2-8-1,1.1.0,,Activates when the Unit or Base is destroyed and put into the trash,test,,c5-17 c11-11 c13-44
+13-2-8-2,1.0 as 11-2-8-3,1.1.0,,It works from the trash as an effect of that card,test,,c13-44
+13-2-8-2-1,1.0 as 11-2-8-3-1,1.1.0,,It looks at the card's state just before,test,,c13-45 c13-46
+13-2-9,1.0 as 11-2-9,,,When Paired,na,heading,
+13-2-9-1,1.0 as 11-2-9-1,1.1.0,,Triggers on the pairing of a Pilot with this Unit,test,,c13-47
+13-2-9-2,1.0 as 11-2-9-2,1.1.0,,"With a qualification, only for a Pilot that meets it",test,,c13-47
+13-2-10,1.0 as 11-2-10,,,During Pair,na,heading,
+13-2-10-1,1.0 as 11-2-10-1,1.1.0 1.5.0,,The Unit has the effect while it has a Pilot,test,,c13-48
+13-2-10-2,1.0 as 11-2-10-2,1.1.0 1.2.0,,"With a qualification, only for a Pilot that meets it",test,,c13-48
+13-2-11,1.1.0,,,When Linked,na,heading,
+13-2-11-1,1.1.0,,,Activates when a Pilot meeting the link condition is paired,test,,c13-49 c13-51
+13-2-12,1.1.0,,,During Link,na,heading,
+13-2-12-1,1.1.0,1.5.0,,The Unit has the effect while it is a Link Unit,test,,c13-50 c13-51
+13-2-12-2,1.2.0,,,How it is written; may stand before another timing,test,,c13-50
+13-2-13,1.0 as 11-2-12,,,Once per Turn,na,heading,
+13-2-13-1,1.0 as 11-2-12-1,,,Once in a turn,test,,c13-52 c13-53 c13-55
+13-2-13-2,1.0 as 11-2-12-2,1.1.0,,Each copy counts for itself,test,,c13-54
+1.0/1-2-3,1.0,,1.1.0,A player may concede at any moment and loses at once,na,renumbered: now 1-2-4,
+1.0/1-2-4,1.0,,1.1.0,"No card can force a concession, and no substitution effect replaces a loss by concession",na,renumbered: now 1-2-5,
+1.0/2-3-3,1.0,,1.1.0,Unit cards belong in the deck,na,renumbered: now 3-2-2,
+1.0/2-3-3-1,1.0,,1.1.0,Folded into 3-2-1,na,covered: by 3-2-1,
+1.0/2-3-3-2,1.0,,1.1.0,Folded into 3-2-1,na,covered: by 3-2-1,
+1.0/2-3-4,1.0,,1.1.0,Pilot cards belong in the deck,na,renumbered: now 3-3-2,
+1.0/2-3-4-1,1.0,,1.1.0,Folded into 3-3-1,na,covered: by 3-3-1,
+1.0/2-3-4-1-1,1.0,,1.1.0,Folded into 3-4-6-2,na,covered: by 3-4-6-2,
+1.0/2-3-4-2,1.0,,1.1.0,Folded into 3-3-1,na,covered: by 3-3-1,
+1.0/2-3-4-3,1.0,,1.1.0,A Pilot is in the battle area only while paired,na,renumbered: now 3-3-3,
+1.0/2-3-4-4,1.0,,1.1.0,Folded into 3-3-8-1 and 3-3-9-2,na,covered: by 3-3-8-1 and 3-3-9-2,
+1.0/2-3-5,1.0,,1.1.0,Command cards belong in the deck,na,renumbered: now 3-4-2,
+1.0/2-3-5-1,1.0,,1.1.0,An active Command is in no location until its effect ends,na,renumbered: now 3-4-3,
+1.0/2-3-5-2,1.0,,1.1.0,A Command goes to the trash after its effect unless told otherwise,na,renumbered: now 3-4-4,
+1.0/2-3-5-3,1.0,,1.1.0,Folded into 3-4-1,na,covered: by 3-4-1,
+1.0/2-3-5-4,1.0,,1.1.0,Some Commands also have a Pilot part,na,renumbered: now 3-4-6,
+1.0/2-3-5-4-1,1.0,,1.1.0,Folded into 3-4-6-2,na,covered: by 3-4-6-2,
+1.0/2-3-5-4-1-1,1.0,,1.1.0,Folded into 3-4-6-3,na,covered: by 3-4-6-3,
+1.0/2-3-5-4-2,1.0,,1.1.0,Folded into 13-2-5-1,na,covered: by 13-2-5-1,
+1.0/2-3-6,1.0,,1.1.0,Base cards belong in the deck,na,renumbered: now 3-5-2,
+1.0/2-3-6-1,1.0,,1.1.0,Folded into 3-5-1,na,covered: by 3-5-1,
+1.0/2-3-6-2,1.0,,1.1.0,Folded into 3-5-1,na,covered: by 3-5-1,
+1.0/2-3-7,1.0,,1.1.0,Resource cards make up the resource deck,na,renumbered: now 3-6-2,
+1.0/2-3-7-1,1.0,,1.1.0,Folded into 3-6-1,na,covered: by 3-6-1,
+1.0/2-6,1.0,,1.1.0,AP,na,renumbered: now 2-7,
+1.0/2-6-1,1.0,,1.1.0,AP is offensive strength in battle,na,renumbered: now 2-7-1,
+1.0/2-6-2,1.0,,1.1.0,Which card types usually carry AP,na,renumbered: now 2-7-2,
+1.0/2-6-3,1.0,,1.1.0,A Pilot's AP modifier is added to the Unit while paired,na,renumbered: now 2-7-3,
+1.0/2-7,1.0,,1.1.0,HP,na,renumbered: now 2-8,
+1.0/2-7-1,1.0,,1.1.0,HP is defensive strength,na,renumbered: now 2-8-1,
+1.0/2-7-1-1,1.0,,1.1.0,At HP 0 a card that has HP is destroyed,na,renumbered: now 2-8-2,
+1.0/2-7-2,1.0,,1.1.0,Which card types usually carry HP,na,renumbered: now 2-8-3,
+1.0/2-7-3,1.0,,1.1.0,A Pilot's HP modifier is added to the Unit while paired,na,renumbered: now 2-8-4,
+1.0/2-8,1.0,,1.1.0,Lv.,na,renumbered: now 2-9,
+1.0/2-8-1,1.0,,1.1.0,"Lv. condition: at least that many Resources in the resource area, active or rested",na,renumbered: now 2-9-1,
+1.0/2-8-2,1.0,,1.1.0,Every card but Resources and tokens has a Lv.,na,renumbered: now 2-9-2,
+1.0/2-8-3,1.0,,1.1.0,A token's Lv. counts as zero,na,renumbered: now 2-9-3,
+1.0/2-9,1.0,,1.1.0,Cost,na,renumbered: now 2-10,
+1.0/2-9-1,1.0,,1.1.0,A cost is paid by resting that many active Resources,na,renumbered: now 2-10-1,
+1.0/2-9-2,1.0,,1.1.0,Every card but Resources and tokens has a cost,na,renumbered: now 2-10-2,
+1.0/2-9-3,1.0,,1.1.0,A token's cost counts as zero,na,renumbered: now 2-10-3,
+1.0/2-10,1.0,,1.1.0,Card text,na,renumbered: now 2-11,
+1.0/2-10-1,1.0,,1.1.0,Card text is the card's own effects,na,renumbered: now 2-11-1,
+1.0/2-10-2,1.0,,1.1.0,Unit and Pilot text works only in the battle area unless it says otherwise,na,renumbered: now 2-11-2,
+1.0/2-10-3,1.0,,1.1.0,Base text works only in the base section of the shield area unless it says otherwise,na,covered: by 2-11-2,
+1.0/2-10-4,1.0,,1.1.0,Text in brackets explains and has no effect,na,renumbered: now 2-11-4,
+1.0/2-11,1.0,,1.1.0,Link condition,na,renumbered: now 2-12,
+1.0/2-11-1,1.0,,1.1.0,A link condition names Pilots or traits,na,renumbered: now 2-12-1,
+1.0/2-11-2,1.0,,1.1.0,Link conditions are found on Unit cards only,na,renumbered: now 2-12-2,
+1.0/2-11-3,1.0,,1.1.0,A Unit whose Pilot meets its link condition is a Link Unit,na,renumbered: now 3-2-6-2,
+1.0/2-11-4,1.0,,1.1.0,A Link Unit may attack on the turn it is deployed,na,renumbered: now 3-2-6-3,
+1.0/2-12,1.0,,1.1.0,Card art,na,renumbered: now 2-13,
+1.0/2-12-1,1.0,,1.1.0,Artwork,na,renumbered: now 2-13-1,
+1.0/2-13,1.0,,1.1.0,Illustrator,na,renumbered: now 2-14,
+1.0/2-13-1,1.0,,1.1.0,Illustrator's name,na,renumbered: now 2-14-1,
+1.0/2-14,1.0,,1.1.0,Copyright,na,renumbered: now 2-15,
+1.0/2-14-1,1.0,,1.1.0,Copyright notice,na,renumbered: now 2-15-1,
+1.0/2-15,1.0,,1.1.0,Rarity,na,renumbered: now 2-16,
+1.0/2-15-1,1.0,,1.1.0,Rarity,na,renumbered: now 2-16-1,
+1.0/3-1,1.0,,1.1.0,Locations,na,renumbered: now 4-1,
+1.0/3-1-1,1.0,,1.1.0,The eight kinds of location,na,renumbered: now 4-1-1,
+1.0/3-1-1-1,1.0,,1.1.0,Every location exists once per player,na,renumbered: now 4-1-1-1,
+1.0/3-1-1-2,1.0,,1.1.0,"Resource area, battle area and shield area together are the field",na,renumbered: now 4-1-1-2,
+1.0/3-1-2,1.0,,1.1.0,A Command or Burst card whose effect is running is in no location,na,renumbered: now 4-1-2,
+1.0/3-1-3,1.0,,1.1.0,The number of cards in every location is public,na,renumbered: now 4-1-3,
+1.0/3-1-4,1.0,,1.1.0,Locations are public or private,na,renumbered: now 4-1-4,
+1.0/3-1-5,1.0,,1.1.0,A card that changes location is a new card; earlier effects on it are gone,na,renumbered: now 4-1-5,
+1.0/3-1-6,1.0,,1.1.0,The owner orders their cards that enter a location together,na,renumbered: now 4-1-6,
+1.0/3-1-7,1.0,,1.1.0,The order given to cards going from a public to a private location stays secret from the others,na,renumbered: now 4-1-7,
+1.0/3-2,1.0,,1.1.0,Deck area,na,renumbered: now 4-2,
+1.0/3-2-1,1.0,,1.1.0,The deck starts here,na,renumbered: now 4-2-1,
+1.0/3-2-2,1.0,,1.1.0,The deck is private and ordered; nobody may look or reorder,na,renumbered: now 4-2-2,
+1.0/3-2-3,1.0,,1.1.0,Several cards leaving the deck together count as simultaneous although moved one by one,na,renumbered: now 4-2-3,
+1.0/3-2-4,1.0,,1.1.0,"Shuffling randomises the order, done by the owner",na,renumbered: now 4-2-4,
+1.0/3-3,1.0,,1.1.0,Resource deck area,na,renumbered: now 4-3,
+1.0/3-3-1,1.0,,1.1.0,The resource deck starts here,na,renumbered: now 4-3-1,
+1.0/3-3-2,1.0,,1.1.0,The resource deck is private and ordered,na,renumbered: now 4-3-2,
+1.0/3-3-3,1.0,,1.1.0,Several cards leaving the resource deck together count as simultaneous,na,renumbered: now 4-3-3,
+1.0/3-4,1.0,,1.1.0,Resource area,na,renumbered: now 4-4,
+1.0/3-4-1,1.0,,1.1.0,Resources are placed here,na,renumbered: now 4-4-1,
+1.0/3-4-2,1.0,,1.1.0,At most 15 Resources,na,renumbered: now 4-4-2,
+1.0/3-4-2-1,1.0,,1.1.0,At most five EX Resources among them,na,renumbered: now 4-4-2-1,
+1.0/3-4-3,1.0,,1.1.0,The resource area is public,na,renumbered: now 4-4-3,
+1.0/3-5,1.0,,1.1.0,Battle area,na,renumbered: now 4-5,
+1.0/3-5-1,1.0,,1.1.0,Units and Pilots are placed here,na,renumbered: now 4-5-1,
+1.0/3-5-2,1.0,,1.1.0,At most six Units,na,renumbered: now 4-5-4,
+1.0/3-5-3,1.0,,1.1.0,The battle area is public,na,renumbered: now 4-5-5,
+1.0/3-6,1.0,,1.1.0,Shield area,na,renumbered: now 4-6,
+1.0/3-6-1,1.0,,1.1.0,This area is checked when the player is attacked,na,renumbered: now 4-6-1,
+1.0/3-6-2,1.0,,1.1.0,It has a shield section and a base section,na,renumbered: now 4-6-2,
+1.0/3-6-3,1.0,,1.1.0,"At most one Base, face up",na,renumbered: now 4-6-3,
+1.0/3-6-3-1,1.0,,1.1.0,Base section: public,na,renumbered: now 4-6-3-1,
+1.0/3-6-4,1.0,,1.1.0,Shields lie face down in the shield section,na,renumbered: now 4-6-4,
+1.0/3-6-4-1,1.0,,1.1.0,Shields are hidden from both players and keep their order; the top one is taken when one moves,na,renumbered: now 4-6-4-1,
+1.0/3-6-4-2,1.0,,1.1.0,Each Shield has 1 HP,na,renumbered: now 4-6-4-2,
+1.0/3-7,1.0,,1.1.0,Removal area,na,renumbered: now 4-7,
+1.0/3-7-1,1.0,,1.1.0,Removed cards are placed here,na,renumbered: now 4-7-1,
+1.0/3-7-2,1.0,,1.1.0,The removal area is public and may be reordered freely,na,renumbered: now 4-7-2,
+1.0/3-7-2-1,1.0,,1.1.0,Folded into 4-7-2,na,covered: by 4-7-2,
+1.0/3-8,1.0,,1.1.0,Hand,na,renumbered: now 4-8,
+1.0/3-8-1,1.0,,1.1.0,Drawn cards are placed here,na,renumbered: now 4-8-1,
+1.0/3-8-2,1.0,,1.1.0,The hand is private; the owner may look and reorder,na,renumbered: now 4-8-2,
+1.0/3-8-3,1.0,,1.1.0,A player may not look at another hand unless an effect says so,na,renumbered: now 4-8-3,
+1.0/3-8-4,1.0,,1.1.0,"Hand limit ten, checked only in one's own end phase",na,renumbered: now 4-8-4,
+1.0/3-8-4-1,1.0,,1.1.0,Folded into 4-8-4,na,covered: by 4-8-4,
+1.0/3-9,1.0,,1.1.0,Trash,na,renumbered: now 4-9,
+1.0/3-9-1,1.0,,1.1.0,Destroyed cards and used Commands go here,na,renumbered: now 4-9-1,
+1.0/3-9-2,1.0,,1.1.0,The trash is public and may be reordered freely,na,renumbered: now 4-9-2,
+1.0/3-9-2-1,1.0,,1.1.0,Folded into 4-9-2,na,covered: by 4-9-2,
+1.0/4-1,1.0,,1.1.0,Effect,na,renumbered: now 5-1,
+1.0/4-1-1,1.0,,1.1.0,An effect is text in the text box of a card,na,renumbered: now 5-1-1,
+1.0/4-1-2,1.0,,1.1.0,Some effects are keyword effects,na,renumbered: now 5-1-2,
+1.0/4-2,1.0,,1.1.0,Player,na,renumbered: now 5-2,
+1.0/4-2-1,1.0,,1.1.0,The player is the owner of their cards,na,renumbered: now 5-2-1,
+1.0/4-2-2,1.0,,1.1.0,"""Owner"" means the player who owns the card",na,renumbered: now 5-2-2,
+1.0/4-2-3,1.0,,1.1.0,Everyone takes their cards back after the game,na,renumbered: now 5-2-3,
+1.0/4-3,1.0,,1.1.0,Active and standby player,na,renumbered: now 5-3,
+1.0/4-3-1,1.0,,1.1.0,The active player is the one whose turn it is,na,renumbered: now 5-3-1,
+1.0/4-3-2,1.0,,1.1.0,The standby player is the other one,na,renumbered: now 5-3-2,
+1.0/4-4,1.0,,1.1.0,Active and rested,na,renumbered: now 5-4,
+1.0/4-4-1,1.0,,1.1.0,"Active or rested applies to cards of these places: battle area; base section; resource area",na,renumbered: now 5-4-1,
+1.0/4-4-1-1,1.0,,1.1.0,Active is upright,na,renumbered: now 5-4-1-1,
+1.0/4-4-1-2,1.0,,1.1.0,Rested is sideways,na,renumbered: now 5-4-1-2,
+1.0/4-4-2,1.0,,1.1.0,Active is upright,na,physical: card orientation; the state is tested by 5-4-1,
+1.0/4-4-3,1.0,,1.1.0,Rested is sideways,na,physical: card orientation; the state is tested by 5-4-1,
+1.0/4-4-4,1.0,,1.1.0,Cards normally enter those places active,na,renumbered: now 5-4-2,
+1.0/4-4-5,1.0,,1.1.0,Shields are placed in the rested state,na,"physical: orientation of Shields; no rule or card asks for it, and later versions give Shields no state (4-6-4)",
+1.0/4-5,1.0,,1.1.0,Damage,na,renumbered: now 5-5,
+1.0/4-5-1,1.0,,1.1.0,"Damage dealt to Units, Bases and Shields is shown with counters",na,renumbered: now 5-5-1,
+1.0/4-5-1-1,1.0,,1.1.0,How to place the counters,na,renumbered: now 5-5-1-1,
+1.0/4-5-1-2,1.0,,1.1.0,Damage equal to or above HP destroys the card by rules management,na,renumbered: now 5-5-2,
+1.0/4-5-2,1.0,,1.1.0,Battle damage: each of the two battling Units deals its AP to the other,na,renumbered: now 5-5-3,
+1.0/4-5-3,1.0,,1.1.0,Effect damage: damage from card effects,na,renumbered: now 5-5-4,
+1.0/4-5-4,1.0,,1.1.0,Zero damage is not dealt,na,renumbered: now 5-5-5,
+1.0/4-5-5,1.0,,1.1.0,Damage beyond a Base's or Shield's HP does not carry over,na,renumbered: now 5-5-6,
+1.0/4-6,1.0,,1.1.0,HP recovery,na,renumbered: now 5-6,
+1.0/4-6-1,1.0,,1.1.0,Recovery removes that much damage,na,renumbered: now 5-6-1,
+1.0/4-6-2,1.0,,1.1.0,Recovery beyond the damage removes all of it and raises nothing,na,renumbered: now 5-6-2,
+1.0/4-6-3,1.0,,1.1.0,An undamaged Unit cannot recover,na,renumbered: now 5-6-3,
+1.0/4-7,1.0,,1.1.0,Play,na,renumbered: now 5-7,
+1.0/4-7-1,1.0,,1.1.0,To play is to reveal a hand card and pay its cost to use it,na,renumbered: now 5-7-1,
+1.0/4-8,1.0,,1.1.0,Deploy,na,renumbered: now 5-8,
+1.0/4-8-1,1.0,,1.1.0,A Unit or Base arriving on the field,na,renumbered: now 5-8-1,
+1.0/4-9,1.0,,1.1.0,Pair,na,renumbered: now 5-9,
+1.0/4-9-1,1.0,,1.1.0,"Placing a Pilot card, or a Command with a Pilot part, under a Unit",na,renumbered: now 5-9-1,
+1.0/4-10,1.0,,1.1.0,Destroy,na,renumbered: now 5-10,
+1.0/4-10-1,1.0,,1.1.0,Folded into 5-10-2,na,covered: by 5-10-2,
+1.0/4-10-2,1.0,,1.1.0,Folded into 5-10-2,na,covered: by 5-10-2,
+1.0/4-10-3,1.0,,1.1.0,Folded into 5-10-3,na,covered: by 5-10-3,
+1.0/4-10-4,1.0,,1.1.0,A destroyed Resource goes face down into the resource deck,test,,c5-20
+1.0/4-11,1.0,,1.1.0,Discard,na,renumbered: now 5-11,
+1.0/4-11-1,1.0,,1.1.0,From the hand into the trash,na,renumbered: now 5-11-1,
+1.0/4-12,1.0,,1.1.0,Remove,na,renumbered: now 5-12,
+1.0/4-12-1,1.0,,1.1.0,From any location into the removal area,na,renumbered: now 5-12-1,
+1.0/4-12-2,1.0,,1.1.0,Removing a Unit or Base does not count as destroying it,na,renumbered: now 5-12-2,
+1.0/4-13,1.0,,1.1.0,Randomly,na,renumbered: now 5-13,
+1.0/4-13-1,1.0,,1.1.0,Random handling is free of player influence,na,renumbered: now 5-13-1,
+1.0/4-14,1.0,,1.1.0,Draw,na,renumbered: now 5-14,
+1.0/4-14-1,1.0,,1.1.0,The top card of the deck goes to the hand unseen by the other player,na,renumbered: now 5-14-1,
+1.0/4-14-2,1.0,,1.1.0,"What ""draw 1"" means",na,renumbered: now 5-14-1-1,
+1.0/4-15,1.0,,1.1.0,Shuffle,na,renumbered: now 5-15,
+1.0/4-15-1,1.0,,1.1.0,Put the deck in random order,na,renumbered: now 5-15-1,
+1.0/4-15-1-1,1.0,,1.1.0,Shuffling a one-card deck counts as a shuffle,na,renumbered: now 5-15-1-1,
+1.0/4-16,1.0,,1.1.0,Gain,na,renumbered: now 5-16,
+1.0/4-16-1,1.0,,1.1.0,An effect adds a new effect to a card,na,renumbered: now 5-16-1,
+1.0/4-17,1.0,,1.1.0,Token,na,renumbered: now 5-17,
+1.0/4-17-1,1.0,,1.1.0,"Tokens are Units, Bases or Resources placed from outside the game",na,renumbered: now 5-17-1,
+1.0/4-17-2,1.0,,1.1.0,Introduces the token rules,na,renumbered: now 5-17-2,
+1.0/4-17-2-1,1.0,,1.1.0,Rules and effects treat a token like the real thing,na,renumbered: now 5-17-2-1,
+1.0/4-17-2-1-1,1.0,,1.1.0,A Unit token can have a Pilot,na,renumbered: now 5-17-2-2,
+1.0/4-17-2-2,1.0,,1.1.0,Tokens have no colour,na,renumbered: now 5-17-2-3,
+1.0/4-17-2-3,1.0,,1.1.0,Tokens have Lv. 0 and cost 0,na,renumbered: now 5-17-2-4,
+1.0/4-17-2-4,1.0,,1.1.0,A token that leaves the field leaves the game,na,renumbered: now 5-17-2-5,
+1.0/4-17-2-4-1,1.0,,1.1.0,"It counts as having reached the new location first, so triggers see it",na,renumbered: now 5-17-2-5-1,
+1.0/4-17-3,1.0,,1.1.0,EX Base and EX Resource are the starting tokens,na,renumbered: now 5-17-3,
+1.0/4-17-4,1.0,,1.1.0,EX Base,na,renumbered: now 5-17-3-1,
+1.0/4-17-4-1,1.0,,1.1.0,Token of type Base: AP 0 and HP 3,na,renumbered: now 5-17-3-1-1,
+1.0/4-17-4-2,1.0,,1.1.0,Starts in the base section,na,renumbered: now 5-17-3-1-2,
+1.0/4-17-5,1.0,,1.1.0,EX Resource,na,renumbered: now 5-17-3-2,
+1.0/4-17-5-1,1.0,,1.1.0,A Resource token that can pay a cost once,na,renumbered: now 5-17-3-2-1,
+1.0/4-17-5-2,1.0,,1.1.0,Player Two starts with one,na,renumbered: now 5-17-3-2-2,
+1.0/4-17-5-3,1.0,,1.1.0,An EX Resource used to pay leaves the game,na,renumbered: now 5-17-3-2-3,
+1.0/4-18,1.0,,1.1.0,Counter,na,renumbered: now 5-18,
+1.0/4-18-1,1.0,,1.1.0,Cards can carry counters,na,renumbered: now 5-18-1,
+1.0/4-18-1-1,1.0,,1.1.0,Counters show damage,na,renumbered: now 5-18-1-1,
+1.0/4-18-2,1.0,,1.1.0,What to use as counters,na,renumbered: now 5-18-2,
+1.0/4-18-3,1.0,,1.1.0,How to take counters off,na,renumbered: now 5-18-3,
+1.0/4-19,1.0,,1.1.0,The slash,na,renumbered: now 5-19,
+1.0/4-19-1,1.0,,1.1.0,"A slash between traits means ""or""",na,renumbered: now 5-19-1,
+1.0/5-1,1.0,,1.1.0,"Deck, resource deck and tokens to bring",na,renumbered: now 6-1,
+1.0/5-1-1,1.0,,1.1.0,"Deck of exactly 50 cards, resource deck of exactly 10",na,renumbered: now 6-1-1,
+1.0/5-1-1-1,1.0,,1.1.0,"A deck holds Unit, Pilot, Command and Base cards only",na,renumbered: now 6-1-1-1,
+1.0/5-1-1-2,1.0,,1.1.0,A deck has one or two colours,na,renumbered: now 6-1-1-2,
+1.0/5-1-1-2-1,1.0,,1.1.0,Examples of legal colour combinations,na,renumbered: now 6-1-1-2-1,
+1.0/5-1-1-3,1.0,,1.1.0,At most four copies of one card number in a deck,na,renumbered: now 6-1-1-3,
+1.0/5-1-1-4,1.0,,1.1.0,A resource deck holds Resource cards only,na,renumbered: now 6-1-1-4,
+1.0/5-1-1-5,1.0,,1.1.0,Any number of copies of one Resource card number,na,renumbered: now 6-1-1-5,
+1.0/5-1-2,1.0,,1.1.0,Each player brings one EX Base and one EX Resource token,na,renumbered: now 6-1-2,
+1.0/5-1-2-1,1.0,,1.1.0,Bring the other tokens you need,na,renumbered: now 6-1-2-1,
+1.0/5-2,1.0,,1.1.0,Before the game,na,renumbered: now 6-2,
+1.0/5-2-1,1.0,,1.1.0,Introduces the steps,na,renumbered: now 6-2-1,
+1.0/5-2-1-1,1.0,,1.1.0,Decks are presented and must satisfy 6-1 at that moment,na,renumbered: now 6-2-1-1,
+1.0/5-2-1-2,1.0,,1.1.0,Shuffle the deck and put it face down in the deck area,na,renumbered: now 6-2-1-2,
+1.0/5-2-1-3,1.0,,1.1.0,Put the resource deck face down in its area,na,renumbered: now 6-2-1-3,
+1.0/5-2-1-4,1.0,,1.1.0,A random method picks who decides which player is Player One,na,renumbered: now 6-2-1-4,
+1.0/5-2-1-5,1.0,,1.1.0,Starting hand of five,na,renumbered: now 6-2-1-5,
+1.0/5-2-1-6,1.0,,1.1.0,"Starting with Player One, each player may redraw once",na,renumbered: now 6-2-1-6,
+1.0/5-2-1-6-1,1.0,,1.1.0,"Redraw: whole hand to the bottom of the deck, draw five, then shuffle",na,renumbered: now 6-2-1-6-1,
+1.0/5-2-1-7,1.0,,1.1.0,Player Two decides after Player One has announced,na,renumbered: now 6-2-1-7,
+1.0/5-2-2,1.0,,1.1.0,"Six cards from the top of the deck become Shields one by one, unseen, each on top of the last",na,renumbered: now 6-2-2,
+1.0/5-2-3,1.0,,1.1.0,Each player starts with an active EX Base,na,renumbered: now 6-2-3,
+1.0/5-2-4,1.0,,1.1.0,Player Two starts with an active EX Resource,na,renumbered: now 6-2-4,
+1.0/5-2-5,1.0,,1.1.0,Player One takes the first turn,na,renumbered: now 6-2-5,
+1.0/6-1,1.0,,1.1.0,Turn flow,na,renumbered: now 7-1,
+1.0/6-1-1,1.0,,1.1.0,"Five phases in order: start, draw, resource, main, end",na,renumbered: now 7-1-1,
+1.0/6-1-2,1.0,,1.1.0,The active player runs the phases,na,renumbered: now 7-1-2,
+1.0/6-1-3,1.0,,1.1.0,A phase does not end while effects triggered in it wait,na,renumbered: now 7-1-3,
+1.0/6-2,1.0,,1.1.0,Start phase,na,renumbered: now 7-2,
+1.0/6-2-1,1.0,,1.1.0,"Two steps: active step, start step",na,renumbered: now 7-2-1,
+1.0/6-2-2,1.0,,1.1.0,Active step,na,renumbered: now 7-2-3,
+1.0/6-2-2-1,1.0,,1.1.0,"All rested cards of the active player's battle area, resource area and base section become active",na,renumbered: now 7-2-3-1,
+1.0/6-2-2-2,1.0,,1.1.0,They do so at the same moment,na,renumbered: now 7-2-3-2,
+1.0/6-2-3,1.0,,1.1.0,Start step,na,renumbered: now 7-2-4,
+1.0/6-2-3-1,1.0,,1.1.0,Effects for the start of the turn activate,na,renumbered: now 7-2-4-1,
+1.0/6-3,1.0,,1.1.0,Draw phase,na,renumbered: now 7-3,
+1.0/6-3-1,1.0,,1.1.0,"Draw of one card by the active player, always",na,renumbered: now 7-3-1,
+1.0/6-3-1-1,1.0,,1.1.0,A player whose deck is empty after the draw loses at once,na,renumbered: now 7-3-1-1,
+1.0/6-4,1.0,,1.1.0,Resource phase,na,renumbered: now 7-4,
+1.0/6-4-1,1.0,,1.1.0,"One Resource goes from the resource deck to the resource area, face up and active",na,renumbered: now 7-4-1,
+1.0/6-5,1.0,,1.1.0,Main phase,na,renumbered: now 7-5,
+1.0/6-5-1,1.0,,1.1.0,"Play cards, activate Main effects, attack, in any order and number; not while a triggered effect waits",na,renumbered: now 7-5-1,
+1.0/6-5-2,1.0,,1.1.0,Playing cards from the hand,na,renumbered: now 7-5-2,
+1.0/6-5-2-1,1.0,,1.1.0,Folded into 3-2-1,na,covered: by 3-2-1,
+1.0/6-5-2-1-1,1.0,,1.1.0,Folded into 3-2-1,na,covered: by 3-2-1,
+1.0/6-5-2-2,1.0,,1.1.0,Folded into 3-5-1,na,covered: by 3-5-1,
+1.0/6-5-2-2-1,1.0,,1.1.0,Folded into 3-5-1,na,covered: by 3-5-1,
+1.0/6-5-2-3,1.0,,1.1.0,Folded into 3-3-1,na,covered: by 3-3-1,
+1.0/6-5-2-3-1,1.0,,1.1.0,Folded into 3-3-1,na,covered: by 3-3-1,
+1.0/6-5-2-3-2,1.0,,1.1.0,Folded into 3-2-6-2,na,covered: by 3-2-6-2,
+1.0/6-5-2-3-3,1.0,,1.1.0,"At most one Pilot per Unit, on one's own Units; the ownership part is explicit since 1.9.0",na,renumbered: now 3-3-4,
+1.0/6-5-2-3-3-1,1.0,,1.1.0,A paired Pilot cannot be removed or exchanged at will,na,renumbered: now 3-3-5,
+1.0/6-5-2-3-4,1.0,,1.1.0,The Pilot goes to the same location as its Unit,na,renumbered: now 3-3-6,
+1.0/6-5-2-3-5,1.0,,1.1.0,Such a Command may be played as a Pilot instead of for its effect,na,renumbered: now 3-4-6-2,
+1.0/6-5-2-4,1.0,,1.1.0,Folded into 13-2-3-1,na,covered: by 13-2-3-1,
+1.0/6-5-2-4-1,1.0,,1.1.0,Folded into 13-2-3-1,na,covered: by 13-2-3-1,
+1.0/6-5-3,1.0,,1.1.0,Activating Main effects,na,renumbered: now 7-5-3,
+1.0/6-5-3-1,1.0,,1.1.0,Effects with Activate Main can be activated,na,renumbered: now 7-5-3-1,
+1.0/6-5-4,1.0,,1.1.0,Attacking,na,renumbered: now 7-5-4,
+1.0/6-5-4-1,1.0,,1.1.0,Attack targets: the opposing player or a rested enemy Unit,na,renumbered: now 7-5-4-1,
+1.0/6-5-5,1.0,,1.1.0,End of the main phase,na,renumbered: now 7-5-5,
+1.0/6-5-5-1,1.0,,1.1.0,The main phase ends when the active player says so,na,renumbered: now 7-5-5-1,
+1.0/6-5-5-2,1.0,,1.1.0,The end phase begins at once,na,renumbered: now 7-5-5-2,
+1.0/6-6,1.0,,1.1.0,End phase,na,renumbered: now 7-6,
+1.0/6-6-1,1.0,,1.1.0,"Four steps: action, end, hand, cleanup",na,renumbered: now 7-6-1,
+1.0/6-6-2,1.0,,1.1.0,Action step,na,renumbered: now 7-6-3,
+1.0/6-6-2-1,1.0,,1.1.0,"Starting with the standby player, players take turns with Action Commands and Activate Action effects",na,renumbered: now 7-6-3-1,
+1.0/6-6-3,1.0,,1.1.0,End step,na,renumbered: now 7-6-4,
+1.0/6-6-3-1,1.0,,1.1.0,Effects for the end of the turn activate,na,renumbered: now 7-6-4-1,
+1.0/6-6-4,1.0,,1.1.0,Hand step,na,renumbered: now 7-6-5,
+1.0/6-6-4-1,1.0,,1.1.0,Discard down to ten cards of one's choice,na,renumbered: now 7-6-5-1,
+1.0/6-6-5,1.0,,1.1.0,Cleanup step,na,renumbered: now 7-6-6,
+1.0/6-6-5-1,1.0,,1.1.0,"""During this turn"" effects end; whatever that triggers is resolved",na,renumbered: now 7-6-6-1,
+1.0/6-6-6,1.0,,1.1.0,The turn passes to the opponent,na,renumbered: now 7-6-7,
+1.0/7-1,1.0,,1.1.0,"An attack leads into a battle of five steps: attack, block, action, damage, battle end",na,renumbered: now 8-1,
+1.0/7-2,1.0,,1.1.0,Folded into 8-1,na,covered: by 8-1,
+1.0/7-3,1.0,,1.1.0,Attack step,na,renumbered: now 8-2,
+1.0/7-3-1,1.0,,1.1.0,Rest one active Unit and name the target: the opposing player or a rested enemy Unit,na,renumbered: now 8-2-1,
+1.0/7-3-2,1.0,,1.1.0,Attack effects activate,na,renumbered: now 8-2-2,
+1.0/7-3-3,1.0,,1.1.0,Folded into 10-1-6-7,na,covered: by 10-1-6-7,
+1.0/7-3-4,1.0,,1.1.0,"""During this battle"" effects apply from here",na,renumbered: now 8-2-3,
+1.0/7-3-5,1.0,,1.1.0,Folded into 8-1,na,covered: by 8-1,
+1.0/7-3-5-1,1.0,,1.1.0,"If attacker or target has left, go to the battle end step",na,renumbered: now 8-2-4,
+1.0/7-3-5-2,1.0,,1.1.0,Conditions about what is attacked are judged in the attack step,test,,c8-27 c8-28
+1.0/7-4,1.0,,1.1.0,Block step,na,renumbered: now 8-3,
+1.0/7-4-1,1.0,,1.1.0,"Blocker may be used by the standby player: an active Unit with it becomes the target",na,renumbered: now 8-3-1,
+1.0/7-4-2,1.0,,1.1.0,Once per attack,na,renumbered: now 8-3-2,
+1.0/7-4-3,1.0,,1.1.0,The Unit first named as target cannot use its own Blocker,na,renumbered: now 8-3-3,
+1.0/7-4-4,1.0,,1.1.0,Blocking is optional,na,renumbered: now 8-3-4,
+1.0/7-4-5,1.0,,1.1.0,Folded into 8-1,na,covered: by 8-1,
+1.0/7-4-5-1,1.0,,1.1.0,"If attacker or target has left, go to the battle end step",na,renumbered: now 8-3-5,
+1.0/7-5,1.0,,1.1.0,Action step,na,renumbered: now 8-4,
+1.0/7-5-1,1.0,,1.1.0,"Players take turns with Action Commands and Activate Action effects, standby player first",na,renumbered: now 8-4-1,
+1.0/7-5-2,1.0,,1.1.0,Folded into 9-5,na,covered: by 9-5,c9-08
+1.0/7-5-2-1,1.0,,1.1.0,"If attacker or target has left, go to the battle end step",na,renumbered: now 8-4-2,
+1.0/7-6,1.0,,1.1.0,Damage step,na,renumbered: now 8-5,
+1.0/7-6-1,1.0,,1.1.0,Folded into 8-5-1,na,covered: by 8-5-1,
+1.0/7-6-1-1,1.0,,1.1.0,The target at this moment decides which kind of attack succeeds,na,renumbered: now 8-5-1,
+1.0/7-6-1-2,1.0,,1.1.0,Folded into 8-5-1,na,covered: by 8-5-1,
+1.0/7-6-2,1.0,,1.1.0,Attack on a player,na,renumbered: now 8-5-2,
+1.0/7-6-2-1,1.0,,1.1.0,The shield area is checked now,na,renumbered: now 8-5-2-1,
+1.0/7-6-2-2,1.0,,1.1.0,"No Base and no Shield: battle damage to the player, who loses",na,renumbered: now 8-5-2-2,
+1.0/7-6-2-3,1.0,,1.1.0,A Base takes the damage,na,renumbered: now 8-5-2-4,
+1.0/7-6-2-3-1,1.0,,1.1.0,A Base without HP left is destroyed,na,renumbered: now 8-5-2-4-1,
+1.0/7-6-2-3-2,1.0,,1.1.0,First Strike deals its damage to the Base before normal damage,na,renumbered: now 8-5-2-4-2,
+1.0/7-6-2-4,1.0,,1.1.0,Shields but no Base: damage to the top Shield,na,renumbered: now 8-5-2-3,
+1.0/7-6-2-4-1,1.0,,1.1.0,"One or more damage destroys a Shield; it is revealed, Burst may be used, then it goes to the trash",na,renumbered: now 8-5-2-3-1,
+1.0/7-6-2-5,1.0,,1.1.0,All effects of the step are resolved before the battle end step,na,renumbered: now 8-5-4,
+1.0/7-6-3,1.0,,1.1.0,Attack on a Unit,na,renumbered: now 8-5-3,
+1.0/7-6-3-1,1.0,,1.1.0,The two Units deal damage to each other,na,renumbered: now 8-5-3-1,
+1.0/7-6-3-2,1.0,,1.1.0,Both deal damage equal to their AP at the same time,na,renumbered: now 8-5-3-2,
+1.0/7-6-3-2-1,1.0,,1.1.0,A Unit without HP left is destroyed,na,renumbered: now 8-5-3-2-1,
+1.0/7-6-3-2-2,1.0,,1.1.0,First Strike deals its damage before normal damage,na,renumbered: now 8-5-3-2-2,
+1.0/7-6-3-2-3,1.0,,1.1.0,Both destroyed means destroyed at the same time,na,renumbered: now 8-5-3-2-3,
+1.0/7-6-3-3,1.0,,1.1.0,Folded into 8-5-4,na,covered: by 8-5-4,
+1.0/7-7,1.0,,1.1.0,Battle end step,na,renumbered: now 8-6,
+1.0/7-7-1,1.0,,1.1.0,"""During this battle"" effects end",na,renumbered: now 8-6-1,
+1.0/7-7-2,1.0,,1.1.0,"After all effects are resolved, back to the main phase",na,renumbered: now 8-6-2,
+1.0/8-1,1.0,,1.1.0,Action steps come after the block step and in the end phase,na,renumbered: now 9-1,
+1.0/8-2,1.0,,1.1.0,"Standby player first, then in turn",na,renumbered: now 9-2,
+1.0/8-3,1.0,,1.1.0,"The standby player plays an Action Command, activates an Activate Action effect, or passes",na,renumbered: now 9-3,
+1.0/8-3-1,1.0,,1.1.0,Playing an Action Command means paying its cost from the hand,na,renumbered: now 9-3-1,
+1.0/8-3-2,1.0,,1.1.0,Activating an Activate Action effect means meeting its conditions,na,renumbered: now 9-3-2,
+1.0/8-3-3,1.0,,1.1.0,Passing hands over the right to act,na,renumbered: now 9-3-3,
+1.0/8-4,1.0,,1.1.0,Then the active player has the same three choices,na,renumbered: now 9-4,
+1.0/8-4-1,1.0,,1.1.0,The step goes on unless both have passed in a row,na,renumbered: now 9-4-1,
+1.0/8-4-2,1.0,,1.1.0,It alternates until both pass in a row,na,renumbered: now 9-4-2,
+1.0/8-5,1.0,,1.1.0,Two passes in a row end the step,na,renumbered: now 9-5,
+1.0/9-1,1.0,,1.1.0,Effects,na,renumbered: now 10-1,
+1.0/9-1-1,1.0,,1.1.0,"An effect is an instruction and its price, taken from card text",na,renumbered: now 10-1-1,
+1.0/9-1-2,1.0,,1.1.0,"Effects reach only cards in the battle area and work only from there, those of Bases too, unless the text says otherwise",na,renumbered: now 10-1-2,
+1.0/9-1-3,1.0,,1.1.0,"""Do"" is mandatory as far as possible; ""you may"" is optional",na,renumbered: now 10-1-3,
+1.0/9-1-4,1.0,,1.1.0,"Five kinds: constant, triggered, activated, command, substitution",na,renumbered: now 10-1-4,
+1.0/9-1-5,1.0,,1.1.0,Constant effects,na,renumbered: now 10-1-5,
+1.0/9-1-5-1,1.0,,1.1.0,A constant effect is always on,na,renumbered: now 10-1-5-1,
+1.0/9-1-5-2,1.0,,1.1.0,It is on as long as it is where it works,na,renumbered: now 10-1-5-2,
+1.0/9-1-5-3,1.0,,1.1.0,A conditional one is on while its condition holds,na,renumbered: now 10-1-5-3,
+1.0/9-1-5-4,1.0,,1.1.0,"It works at once, without waiting its turn",na,renumbered: now 10-1-5-4,
+1.0/9-1-5-5,1.0,,1.1.0,Several add up,na,renumbered: now 10-1-5-5,
+1.0/9-1-5-6,1.0,,1.1.0,"""Can't"" beats what conflicts with it",na,renumbered: now 10-1-5-6,
+1.0/9-1-5-7,1.0,,1.1.0,It applies to a fitting target the moment that target appears,na,renumbered: now 10-1-5-7,
+1.0/9-1-6,1.0,,1.1.0,Triggered effects,na,renumbered: now 10-1-6,
+1.0/9-1-6-1,1.0,,1.1.0,They activate by themselves when their event happens,na,renumbered: now 10-1-6-1,
+1.0/9-1-6-1-1,1.0,,1.1.0,"Every time, unless limited",na,renumbered: now 10-1-6-1-1,
+1.0/9-1-6-2,1.0,,1.1.0,Not without their condition,na,renumbered: now 10-1-6-2,
+1.0/9-1-6-3,1.0,,1.1.0,Several simultaneous events trigger once,na,renumbered: now 10-1-6-3,
+1.0/9-1-6-4,1.0,,1.1.0,A waiting effect still activates after its card has left,na,renumbered: now 10-1-6-4,
+1.0/9-1-6-5,1.0,,1.1.0,Several of one player's effects: that player orders them,na,renumbered: now 10-1-6-5,
+1.0/9-1-6-6,1.0,,1.1.0,Effects of both players: all of the active player's first,na,renumbered: now 10-1-6-6,
+1.0/9-1-6-7,1.0,,1.1.0,A new trigger goes ahead of waiting ones,na,renumbered: now 10-1-6-7,
+1.0/9-1-6-8,1.0,,1.1.0,Burst goes ahead of every other waiting effect,na,renumbered: now 10-1-6-8,
+1.0/9-1-7,1.0,,1.1.0,Activated effects,na,renumbered: now 10-1-7,
+1.0/9-1-7-1,1.0,,1.1.0,The player activates them at will,na,renumbered: now 10-1-7-1,
+1.0/9-1-7-2,1.0,,1.1.0,"Do what stands before the colon, get what stands after it",na,renumbered: now 10-1-7-2,
+1.0/9-1-7-3,1.0,,1.1.0,A circled number is a cost in Resources,na,renumbered: now 10-1-7-3,
+1.0/9-1-7-4,1.0,,1.1.0,Several conditions must all be met,na,renumbered: now 10-1-7-4,
+1.0/9-1-7-5,1.0,,1.1.0,"Without a condition, declaring is enough",na,renumbered: now 10-1-7-5,
+1.0/9-1-8,1.0,,1.1.0,Command effects,na,renumbered: now 10-1-8,
+1.0/9-1-8-1,1.0,,1.1.0,A Command works when played at the timing printed on it,na,renumbered: now 10-1-8-1,
+1.0/9-1-8-1-1,1.0,,1.1.0,A Command whose target cannot be chosen cannot be played,na,renumbered: now 10-1-8-1-1,
+1.0/9-1-9,1.0,,1.1.0,Substitution effects,na,renumbered: now 10-1-9,
+1.0/9-1-9-1,1.0,,1.1.0,The event is replaced by another and does not happen,na,renumbered: now 10-1-9-1,
+1.0/9-1-9-1-1,1.0,,1.1.0,"""Instead"" marks them",na,renumbered: now 10-1-9-1-1,
+1.0/9-2,1.0,,1.1.0,Conditions,na,renumbered: now 10-2,
+1.0/9-2-1,1.0,,1.1.0,An effect with unmet conditions does not activate,na,renumbered: now 10-2-1,
+1.0/9-2-2,1.0,,1.1.0,An effect whose target cannot be chosen does not activate,na,renumbered: now 10-2-2,
+1.0/9-2-3,1.0,,1.1.0,A prohibition stops an effect whose conditions are met,na,renumbered: now 10-2-3,
+1.0/9-3,1.0,,1.1.0,Activation steps,na,renumbered: now 10-3,
+1.0/9-3-1,1.0,,1.1.0,Introduces the steps,na,renumbered: now 10-3-1,
+1.0/9-3-1-1,1.0,,1.1.0,"Conditions first, or no activation",na,renumbered: now 10-3-1-1,
+1.0/9-3-1-2,1.0,,1.1.0,Declare; reveal a hand card whose effect is used,na,renumbered: now 10-3-1-2,
+1.0/9-3-1-3,1.0,,1.1.0,Activate the declared effect,na,renumbered: now 10-3-1-3,
+1.0/9-3-1-4,1.0,,1.1.0,Resolve everything that follows from it,na,renumbered: now 10-3-1-4,
+1.0/9-3-2,1.0,,1.1.0,A Command is shown and its effect carried out,na,renumbered: now 10-3-2,
+1.0/9-3-3,1.0,,1.1.0,When targets are chosen,na,renumbered: now 10-3-3,
+1.0/9-3-3-1,1.0,,1.1.0,An effect whose target cannot be chosen does not activate,na,renumbered: now 10-3-3-1,
+1.0/9-3-4,1.0,,1.1.0,"With too few targets, choose as many as possible",test,,c10-29
+1.0/9-3-5,1.0,,1.1.0,Without a named target the effect means its own card or that card's owner,na,renumbered: now 10-3-4,
+1.0/9-3-6,1.0,,1.1.0,Choosing from the deck means looking at its top cards,na,renumbered: now 10-3-5,
+1.0/10-1,1.0,,1.1.0,Fundamentals,na,renumbered: now 11-1,
+1.0/10-1-1,1.0,,1.1.0,Rules management happens by itself,na,renumbered: now 11-1-1,
+1.0/10-1-2,1.0,,1.1.0,"It happens at once, in the middle of anything else",na,renumbered: now 11-1-2,
+1.0/10-2,1.0,,1.1.0,Defeat,na,renumbered: now 11-2,
+1.0/10-2-1,1.0,,1.1.0,Every player who meets a condition for defeat loses at the same moment,na,renumbered: now 11-2-1,
+1.0/10-2-1-1,1.0,,1.1.0,Battle damage from a Unit with an empty shield area,na,renumbered: now 11-2-1-1,
+1.0/10-2-1-2,1.0,,1.1.0,An empty deck,na,renumbered: now 11-2-1-2,
+1.0/10-3,1.0,,1.1.0,Destruction,na,renumbered: now 11-3,
+1.0/10-3-1,1.0,,1.1.0,"A Unit, Base or Shield without HP left is destroyed and goes to the trash",na,renumbered: now 11-3-1,
+1.0/10-3-1-1,1.0,,1.1.0,Shields have 1 HP,na,renumbered: now 11-3-1-1,
+1.0/10-4,1.0,,1.1.0,Too many Units,na,renumbered: now 11-4,
+1.0/10-4-1,1.0,,1.1.0,At most six Units,na,renumbered: now 11-4-1,
+1.0/10-4-2,1.0,,1.1.0,"With a full battle area, playing or deploying a Unit first costs one Unit already there",na,renumbered: now 11-4-2,
+1.0/10-4-2-1,1.0,,1.1.0,That Unit is not destroyed,na,renumbered: now 11-4-2-1,
+1.0/10-4-2-2,1.0,,1.1.0,Several arriving together cost as many,na,renumbered: now 11-4-2-2,
+1.0/10-5,1.0,,1.1.0,Too many Bases,na,renumbered: now 11-5,
+1.0/10-5-1,1.0,,1.1.0,At most one Base,na,renumbered: now 11-5-1,
+1.0/10-5-2,1.0,,1.1.0,A new Base puts the old one into the trash,na,renumbered: now 11-5-2,
+1.0/10-5-2-1,1.0,,1.1.0,That Base is not destroyed,na,renumbered: now 11-5-2-1,
+1.0/11-1,1.0,,1.1.0,Keyword effects,na,renumbered: now 13-1,
+1.0/11-1-1,1.0,,1.1.0,Repair,na,renumbered: now 13-1-1,
+1.0/11-1-1-1,1.0,,1.1.0,Repair n: n HP back for this Unit at the end of your turn,na,renumbered: now 13-1-1-1,
+1.0/11-1-1-2,1.0,,1.1.0,Folded into 13-1-1-1,na,covered: by 13-1-1-1,
+1.0/11-1-1-3,1.0,,1.1.0,Folded into 5-6-3,na,covered: by 5-6-3,c13-02
+1.0/11-1-1-4,1.0,,1.1.0,Numbers add up,na,renumbered: now 13-1-1-2,
+1.0/11-1-2,1.0,,1.1.0,Breach,na,renumbered: now 13-1-2,
+1.0/11-1-2-1,1.0,,1.1.0,Folded into 13-1-2-1,na,covered: by 13-1-2-1,
+1.0/11-1-2-2,1.0,,1.1.0,"Breach n: in your turn, battle damage of this Unit that destroys an enemy Unit also puts n damage on the first card of that player's shield area",na,renumbered: now 13-1-2-1,
+1.0/11-1-2-3,1.0,,1.1.0,"First card: the Base, else the top Shield",na,renumbered: now 13-1-2-2,
+1.0/11-1-2-4,1.0,,1.1.0,Works when both Units are destroyed,na,renumbered: now 13-1-2-3,
+1.0/11-1-2-5,1.0,,1.1.0,Does not activate against an empty shield area,na,renumbered: now 13-1-2-4,
+1.0/11-1-2-6,1.0,,1.1.0,Numbers add up,na,renumbered: now 13-1-2-5,
+1.0/11-1-3,1.0,,1.1.0,Support,na,renumbered: now 13-1-3,
+1.0/11-1-3-1,1.0,,1.1.0,"Support n: in the main phase, rest this Unit, another friendly Unit gets AP+n this turn",na,renumbered: now 13-1-3-1,
+1.0/11-1-3-2,1.0,,1.1.0,Folded into 13-1-3-1,na,covered: by 13-1-3-1,
+1.0/11-1-3-3,1.0,,1.1.0,Numbers add up,na,renumbered: now 13-1-3-2,
+1.0/11-1-4,1.0,,1.1.0,Blocker,na,renumbered: now 13-1-4,
+1.0/11-1-4-1,1.0,,1.1.0,Blocker: rest this Unit to become the attack target,na,renumbered: now 13-1-4-1,
+1.0/11-1-4-2,1.0,,1.1.0,A Unit has it once at most,na,renumbered: now 13-1-4-2,
+1.0/11-1-5,1.0,,1.1.0,First Strike,na,renumbered: now 13-1-5,
+1.0/11-1-5-1,1.0,,1.1.0,First Strike: an attacking Unit deals battle damage before its opponent,na,renumbered: now 13-1-5-1,
+1.0/11-1-5-2,1.0,,1.1.0,A Unit or Base destroyed that way deals none back,na,renumbered: now 13-1-5-2,
+1.0/11-1-5-3,1.0,,1.1.0,Folded into 13-1-5-2,na,covered: by 13-1-5-2,
+1.0/11-1-5-4,1.0,,1.1.0,A Unit has it once at most,na,renumbered: now 13-1-5-3,
+1.0/11-1-6,1.0,,1.1.0,High-Maneuver,na,renumbered: now 13-1-6,
+1.0/11-1-6-1,1.0,,1.1.0,High-Maneuver: no enemy Blocker while this Unit attacks,na,renumbered: now 13-1-6-1,
+1.0/11-1-6-2,1.0,,1.1.0,A Unit has it once at most,na,renumbered: now 13-1-6-2,
+1.0/11-2,1.0,,1.1.0,Keywords,na,renumbered: now 13-2,
+1.0/11-2-1,1.0,,1.1.0,Activate Main,na,renumbered: now 13-2-1,
+1.0/11-2-1-1,1.0,,1.1.0,Usable in one's own main phase while no Unit is attacking,na,renumbered: now 13-2-1-1,
+1.0/11-2-1-1-1,1.0,,1.1.0,Folded into 13-2-1-1,na,covered: by 13-2-1-1,
+1.0/11-2-1-2,1.0,,1.1.0,Folded into 13-2-1-1,na,covered: by 13-2-1-1,
+1.0/11-2-1-3,1.0,,1.1.0,Folded into 10-1-7-5,na,covered: by 10-1-7-5,
+1.0/11-2-2,1.0,,1.1.0,Activate Action,na,renumbered: now 13-2-2,
+1.0/11-2-2-1,1.0,,1.1.0,Usable in action steps only,na,renumbered: now 13-2-2-1,
+1.0/11-2-2-1-1,1.0,,1.1.0,Folded into 9-1,na,covered: by 9-1,
+1.0/11-2-2-2,1.0,,1.1.0,Folded into 13-2-2-1,na,covered: by 13-2-2-1,
+1.0/11-2-2-3,1.0,,1.1.0,Folded into 10-1-7-5,na,covered: by 10-1-7-5,
+1.0/11-2-3,1.0,,1.1.0,Main,na,renumbered: now 13-2-3,
+1.0/11-2-3-1,1.0,,1.1.0,Command effect for one's own main phase while no Unit is attacking,na,renumbered: now 13-2-3-1,
+1.0/11-2-3-2,1.0,,1.1.0,Folded into 13-2-3-1,na,covered: by 13-2-3-1,
+1.0/11-2-4,1.0,,1.1.0,Action,na,renumbered: now 13-2-4,
+1.0/11-2-4-1,1.0,,1.1.0,Command effect for action steps,na,renumbered: now 13-2-4-1,
+1.0/11-2-4-2,1.0,,1.1.0,Folded into 13-2-4-1,na,covered: by 13-2-4-1,
+1.0/11-2-4-2-1,1.0,,1.1.0,Folded into 9-1,na,covered: by 9-1,
+1.0/11-2-4-2-2,1.0,,1.1.0,No pairing of a Command as a Pilot in an action step,na,renumbered: now 13-2-4-2,
+1.0/11-2-5,1.0,,1.1.0,Burst,na,renumbered: now 13-2-5,
+1.0/11-2-5-1,1.0,,1.1.0,Folded into 13-2-5-1,na,covered: by 13-2-5-1,
+1.0/11-2-5-2,1.0,,1.1.0,May be activated for free when the Shield is destroyed and revealed,na,renumbered: now 13-2-5-1,
+1.0/11-2-5-3,1.0,,1.1.0,May be declined,na,renumbered: now 13-2-5-2,
+1.0/11-2-6,1.0,,1.1.0,Deploy,na,renumbered: now 13-2-6,
+1.0/11-2-6-1,1.0,,1.1.0,Activates when the card is deployed,na,renumbered: now 13-2-6-1,
+1.0/11-2-6-2,1.0,,1.1.0,Folded into 13-2-6-1,na,covered: by 13-2-6-1,
+1.0/11-2-7,1.0,,1.1.0,Attack,na,renumbered: now 13-2-7,
+1.0/11-2-7-1,1.0,,1.1.0,Activates when the Unit declares an attack,na,renumbered: now 13-2-7-1,
+1.0/11-2-7-2,1.0,,1.1.0,Folded into 13-2-7-1,na,covered: by 13-2-7-1,
+1.0/11-2-8,1.0,,1.1.0,Destroyed,na,renumbered: now 13-2-8,
+1.0/11-2-8-1,1.0,,1.1.0,Activates when the Unit or Base is destroyed and put into the trash,na,renumbered: now 13-2-8-1,
+1.0/11-2-8-2,1.0,,1.1.0,Folded into 13-2-8-1,na,covered: by 13-2-8-1,
+1.0/11-2-8-3,1.0,,1.1.0,It works from the trash as an effect of that card,na,renumbered: now 13-2-8-2,
+1.0/11-2-8-3-1,1.0,,1.1.0,It looks at the card's state just before,na,renumbered: now 13-2-8-2-1,
+1.0/11-2-9,1.0,,1.1.0,When Paired,na,renumbered: now 13-2-9,
+1.0/11-2-9-1,1.0,,1.1.0,Triggers on the pairing of a Pilot with this Unit,na,renumbered: now 13-2-9-1,
+1.0/11-2-9-2,1.0,,1.1.0,"With a qualification, only for a Pilot that meets it",na,renumbered: now 13-2-9-2,
+1.0/11-2-10,1.0,,1.1.0,During Pair,na,renumbered: now 13-2-10,
+1.0/11-2-10-1,1.0,,1.1.0,The Unit has the effect while it has a Pilot,na,renumbered: now 13-2-10-1,
+1.0/11-2-10-2,1.0,,1.1.0,"With a qualification, only for a Pilot that meets it",na,renumbered: now 13-2-10-2,
+1.0/11-2-11,1.0,,1.1.0,Folded into 13-2-9-2 and 13-2-10-2,na,covered: by 13-2-9-2 and 13-2-10-2,
+1.0/11-2-11-1,1.0,,1.1.0,Folded into 13-2-9-2 and 13-2-10-2,na,covered: by 13-2-9-2 and 13-2-10-2,
+1.0/11-2-11-2,1.0,,1.1.0,Folded into 13-2-9-2 and 13-2-10-2,na,covered: by 13-2-9-2 and 13-2-10-2,
+1.0/11-2-11-3,1.0,,1.1.0,Folded into 13-2-9-2 and 13-2-10-2,na,covered: by 13-2-9-2 and 13-2-10-2,
+1.0/11-2-12,1.0,,1.1.0,Once per Turn,na,renumbered: now 13-2-13,
+1.0/11-2-12-1,1.0,,1.1.0,Once in a turn,na,renumbered: now 13-2-13-1,
+1.0/11-2-12-2,1.0,,1.1.0,Each copy counts for itself,na,renumbered: now 13-2-13-2,

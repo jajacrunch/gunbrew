@@ -1,0 +1,79 @@
+// Effects of GD04-001 to GD04-023 and T-021 T-022. How to write them: docs/CARD_WRITING.md.
+{
+    // The attack goes on when the link is gone (Q262).
+    "GD04-001": [(abilities: [
+        (on: On(Attacks, This), needs: [Linked], text: [Do([If(All([Fights([]), AtLeast(Count(ThisPilot, [Colour(Blue)]), 1)]), [May([ToHand(ThisPilot)])])])]),
+    ])],
+    // The second effect is set up for the turn and no longer needs this Unit; it works for every such battle.
+    "GD04-002": [(abilities: [
+        (on: Always(All((Your, Battle, [Trait(["Earth Federation"])])), [Ap(1)]), cond: YourTurn),
+        (on: On(Deployed, This), text: [Do([ForTurn((
+            on: Destroys(by: Card(Your, [Is(Unit), Trait(["Earth Federation"])]), how: Battle, whose: Enemy, what: [Unit]),
+            text: [Do([Choose("a", (Enemy, Battle, [HpMax(5)]), 1, 1), Rest(It("a"))])],
+        ))])]),
+    ])],
+    "GD04-003": [(abilities: [
+        (on: On(Attacks, This), text: [Do([If(AtLeast(Count(All((Your, Battle, [Trait(["League Militaire"])])), []), 3), [Draw(N(1))])])]),
+    ])],
+    // The Unit has to be blue, not its Pilot; it may be this Unit itself (Q263).
+    "GD04-004": [(keywords: [(Repair, 2)], abilities: [
+        (on: On(Paired, Card(Your, [Colour(Blue), PilotIs([Trait(["Cyber-Newtype"])])])), once: true, text: [Do([Draw(N(1))])]),
+    ])],
+    "GD04-006": [(keywords: [(Breach, 3)], abilities: [
+        (on: ActivateMain, once: true, cost: [Rest(1, Your, [Other, Trait(["League Militaire"])])], text: [Do([Choose("a", (Enemy, Battle, [HpMax(4)]), 1, 1), Rest(It("a"))])]),
+    ])],
+    "GD04-007": [(abilities: [
+        (on: On(Attacks, This), needs: [Paired([])], text: [Do([DeployTokens("T-021", N(1), false)])]),
+    ])],
+    "GD04-008": [(abilities: [
+        (on: Always(This, [Kw(HighManeuver, 0)]), needs: [Linked]),
+    ])],
+    "GD04-009": [(abilities: [
+        (on: On(Linked, This), text: [Do([Choose("a", (Your, Battle, [Other, Trait(["White Base Team"]), LvMin(4)]), 1, 1), Ready(It("a"))])]),
+    ])],
+    "GD04-011": [(abilities: [
+        (on: On(Destroyed, This), text: [Do([If(AtLeast(Count(All((Friendly, Battle, [Trait(["League Militaire"]), Other])), []), 1), [DeployTokens("T-021", N(1), false)])])]),
+    ])],
+    "GD04-013": [(abilities: [
+        (on: Always(All((Your, Battle, [Token, Trait(["League Militaire"])])), [Kw(Blocker, 0)]), cond: AtLeast(Count(This, [Rested]), 1)),
+    ])],
+    // One Unit of each side, and both are needed (Q265); the own one may be this Unit.
+    "GD04-015": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Choose("a", (Your, Battle, [Active, Trait(["League Militaire"])]), 1, 1), Choose("a", (Enemy, Battle, [LvMax(3)]), 1, 1), Rest(It("a"))])]),
+    ])],
+    "GD04-016": [(keywords: [(Blocker, 0)], abilities: [
+        (on: Always(This, [CantAttackPlayer])),
+    ])],
+    "GD04-017": [(abilities: [
+        (on: On(Paired, This), needs: [Paired([Trait(["Newtype"])])], text: [Do([DeployTokens("T-022", N(2), false)])]),
+        (on: On(Destroyed, This), text: [Do([DeployTokens("T-023", N(1), true)])]),
+    ])],
+    // Battle damage and effect damage, but none of an own effect.
+    "GD04-018": [(keywords: [(Breach, 5)], abilities: [
+        (on: On(DamagedByEnemy, Card(Your, [Is(Unit), Trait(["Academy"]), Other])), once: true, cond: YourTurn, text: [Do([PlaceExResources(N(1))])]),
+    ])],
+    "GD04-019": [(keywords: [(Breach, 3)], abilities: [
+        (on: On(Destroyed, This), text: [Do([Look(3, Hand([Is(Unit), Trait(["CB"]), LvMax(5)], 1), Random)])]),
+    ])],
+    "GD04-020": [(abilities: [
+        (on: Plays([Trait(["Dawn of Fold"])], true), once: true, cond: YourTurn, text: [Do([Draw(N(1))])]),
+    ])],
+    // The Command lies in the trash by then (Q267) and becomes the Pilot of a Unit that has none.
+    "GD04-021": [(keywords: [(Breach, 3)], abilities: [
+        (on: Plays([Trait(["Dawn of Fold"])], true), cond: YourTurn, text: [Do([May([Choose("a", (Your, Battle, [NameHas("Gundam Lfrith"), Not(Paired)]), 1, 1), Pair(It("event"), It("a"))])])]),
+    ])],
+    // The second text reaches the Units of every player.
+    "GD04-022": [(abilities: [
+        (on: Always(All((Your, Battle, [Token])), [Kw(Breach, 1)])),
+        (on: Always(This, [ArriveRested([LvMax(3), Not(Token)])]), needs: [Linked]),
+    ])],
+    "GD04-023": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Choose("a", (Your, Battle, [PilotIs([Trait(["Super Soldier"])])]), 1, 1), Give(It("a"), [MayAttackActive([LvMax(4)])], Turn)])]),
+    ])],
+    "T-021": [(abilities: [
+        (on: Always(This, [CantAttackPlayer])),
+    ])],
+    "T-022": [(abilities: [
+        (on: Always(This, [CantBePaired])),
+    ])],
+}

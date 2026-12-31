@@ -1,0 +1,105 @@
+// Effects of GD05-092 to GD05-111. How to write them: docs/CARD_WRITING.md. A card with an effect that is missing here is refused by its number.
+{
+    // The bonus stays when the attack is blocked (Q392).
+    "GD05-092": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(AttacksPlayer, This), needs: [Linked], below: true, text: [Do([Give(This, [Ap(2)], Battle)])]),
+    ])],
+    "GD05-093": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Linked, This), below: true, text: [Do([May([Choose("a", (Your, Trash, [Is(Base), Trait(["Neo Zeon"])]), 1, 1), Deploy(It("a"))])])]),
+    ])],
+    "GD05-094": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Destroyed, This), below: true, text: [Do([Choose("a", (Your, Battle, [Trait(["Neo Zeon"])]), 1, 1), Give(It("a"), [Reduce(2, EnemyBattle([]))], Turn)])]),
+    ])],
+    "GD05-095": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: Always(This, [Kw(Blocker, 0)]), below: true, cond: AtLeast(Count(This, [Trait(["Neo Zeon"])]), 1)),
+    ])],
+    "GD05-096": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Attacks, This), below: true, text: [
+            Do([May([Damage(This, N(1))])]),
+            IfYouDo([Choose("a", (Your, Battle, [Other, Trait(["Tekkadan"])]), 1, 1), Recover(It("a"), N(1))]),
+        ]),
+    ])],
+    // What the card says about pairing it afterwards works from here too (SO-70).
+    "GD05-097": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Paired, This), below: true, text: [
+            Do([Draw(N(1))]),
+            Then([Discard(N(1)), If(AtLeast(Count(It("discarded"), [Is(Command), Trait(["Special Move"])]), 1), [May([ActivateMain(It("discarded"))])])]),
+        ]),
+    ])],
+    // Damage of either kind and in either player's turn, on a Base as well as on a Shield (Q398).
+    "GD05-098": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: Destroys(by: This, how: Damage, whose: Enemy, what: [Base, Shield]), below: true, text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Give(It("a"), [Ap(-2)], Turn)])]),
+    ])],
+    "GD05-099": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: Destroys(by: This, how: Battle, whose: Enemy, what: [Unit]), below: true, cond: YourTurn, text: [Do([Draw(N(1))]), Then([Discard(N(1))])]),
+    ])],
+    "GD05-100": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Paired, This), below: true, text: [Do([Choose("a", (Enemy, Battle, [LvMax(5)]), 1, 1), Rest(It("a"))])]),
+    ])],
+    "GD05-101": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Paid, You), once: true, below: true, text: [Do([If(AtLeast(Count(This, [Trait(["Militia"])]), 1), [May([Recover(This, N(2))])])])]),
+    ])],
+    // The second half reaches Units of every player.
+    "GD05-102": [(abilities: [
+        (on: Action, text: [Do([Modes([
+            [Choose("a", (Enemy, Battle, [HpMax(5)]), 1, 1), ToHand(It("a"))],
+            [Choose("a", (Any, Battle, []), 1, 1), Recover(It("a"), N(3))],
+        ])])]),
+    ])],
+    // An undamaged Unit gets its AP all the same (Q403).
+    "GD05-103": [(abilities: [
+        (on: MainAction, text: [Do([Choose("a", (Friendly, Battle, []), 1, 1), Recover(It("a"), N(1)), Give(It("a"), [Ap(2)], Turn)])]),
+    ])],
+    "GD05-104": [(abilities: [
+        (on: Action, text: [Do([
+            Choose("a", (Friendly, Battle, [Trait(["Shrike Team"])]), 1, 1),
+            Give(It("a"), [Has((on: On(Destroyed, This), needs: [Linked], text: [Do([Choose("a", (Friendly, Battle, [Trait(["League Militaire"])]), 1, 1), Ready(It("a"))])]))], Turn),
+        ])]),
+    ])],
+    "GD05-105": [(abilities: [
+        (on: Burst, text: [Do([ActivateMain(Card)])]),
+        (on: MainAction, text: [Do([Choose("a", (Enemy, Battle, [LvMax(3)]), 1, 1), ToHand(It("a"))])]),
+    ])],
+    "GD05-106": [(abilities: [
+        (on: Main, text: [Do([Modes([
+            [PlaceRested(N(1))],
+            [Choose("a", (Your, Trash, [Is(Pilot), LvMin(5)]), 1, 1), ToHand(It("a"))],
+        ])])]),
+    ])],
+    // A Base is one of the two (Q405).
+    "GD05-107": [(abilities: [
+        (on: Burst, text: [Do([PlaceExResources(N(1))])]),
+        (on: Main, text: [Do([ChoosePlayer(Enemy, []), DestroyArea(Chosen, N(2))])]),
+    ])],
+    // Without an attacking enemy Unit it can be played and changes nothing (SO-16).
+    "GD05-108": [(abilities: [
+        (on: Action, text: [Do([Choose("a", (Friendly, Battle, [Rested, Trait(["Academy"])]), 1, 1), Retarget(It("a"))])]),
+    ])],
+    // The Pilot that is asked about is the one under the Unit just chosen.
+    "GD05-109": [(abilities: [
+        (on: Action, text: [
+            Do([Choose("a", (Friendly, Battle, [Trait(["Academy"])]), 1, 1), Recover(It("a"), N(2))]),
+            Then([If(AtLeast(Count(It("a"), [PilotIs([LvMax(3)])]), 1), [Draw(N(1))])]),
+        ]),
+    ])],
+    "GD05-110": [(abilities: [
+        (on: Burst, text: [Do([ActivateMain(Card)])]),
+        (on: MainAction, text: [
+            Do([Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), N(2))]),
+            Then([If(AtLeast(Count(All((Your, Battle, [NameHas("Master Gundam")])), []), 1), [Draw(N(1))])]),
+        ]),
+    ])],
+    "GD05-111": [(abilities: [
+        (on: Main, text: [Do([Discard(N(1))]), IfYouDo([Draw(N(2))])]),
+    ])],
+}

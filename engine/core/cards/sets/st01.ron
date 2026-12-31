@@ -1,0 +1,58 @@
+// Effects of ST01-001 to ST01-016. How to write them: docs/CARD_WRITING.md.
+{
+    "ST01-001": [(
+        keywords: [(Repair, 2)],
+        abilities: [
+            (on: Always(All((Your, Battle, [])), [Ap(1)]), needs: [Paired([])], cond: YourTurn),
+        ],
+    )],
+    "ST01-002": [(abilities: [
+        (on: On(Paired, This), needs: [Paired([Trait(["White Base Team"])])], text: [Do([Draw(N(1))])]),
+    ])],
+    "ST01-004": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Choose("a", (Enemy, Battle, [HpMax(2)]), 1, 1), Rest(It("a"))])]),
+    ])],
+    "ST01-006": [(abilities: [
+        (on: On(Paired, This), text: [Do([Choose("a", (Enemy, Battle, [LvMax(5)]), 1, 1), Give(It("a"), [Ap(-3)], Turn)])]),
+    ])],
+    "ST01-008": [(keywords: [(Blocker, 0)])],
+    "ST01-009": [(
+        keywords: [(Blocker, 0)],
+        abilities: [
+            (on: Always(This, [CantAttackPlayer])),
+        ],
+    )],
+    "ST01-010": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Paired, This), below: true, text: [Do([Choose("a", (Enemy, Battle, [HpMax(5)]), 1, 1), Rest(It("a"))])]),
+    ])],
+    // An active Resource and an EX Resource may be chosen too (Q142, Q143).
+    "ST01-011": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Attacks, This), once: true, below: true, text: [Do([Choose("a", (Your, Resources, []), 1, 1), Ready(It("a"))])]),
+    ])],
+    "ST01-012": [(abilities: [
+        (on: Main, text: [Do([Choose("a", (Enemy, Battle, [Rested]), 1, 1), Damage(It("a"), N(1))])]),
+    ])],
+    // Damaged or not (Q159).
+    "ST01-013": [(abilities: [
+        (on: Main, text: [Do([Choose("a", (Friendly, Battle, []), 1, 1), Recover(It("a"), N(3))])]),
+    ])],
+    "ST01-014": [(abilities: [
+        (on: Burst, text: [Do([ActivateMain(Card)])]),
+        (on: MainAction, text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Give(It("a"), [Ap(-3)], Turn)])]),
+    ])],
+    "ST01-015": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [Do([ShieldsToHand(N(1))])]),
+        (on: ActivateMain, once: true, cost: [Resources(2)], text: [Do([IfElse(AtMost(Count(All((Your, Battle, [])), []), 0),
+            [DeployTokens("T-001", N(1), false)],
+            [IfElse(AtMost(Count(All((Your, Battle, [])), []), 1), [DeployTokens("T-002", N(1), false)], [DeployTokens("T-003", N(1), false)])],
+        )])]),
+    ])],
+    "ST01-016": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [Do([ShieldsToHand(N(1))])]),
+        (on: ActivateMain, cost: [RestThis], text: [Do([Give(All((Friendly, Battle, [Linked])), [Ap(1)], Turn)])]),
+    ])],
+}

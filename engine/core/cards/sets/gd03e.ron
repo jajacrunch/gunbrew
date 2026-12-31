@@ -1,0 +1,109 @@
+// Effects of GD03-092 to GD03-112. How to write them: docs/CARD_WRITING.md.
+{
+    // Only the card that has just left the deck is asked for its trait, whatever its type.
+    "GD03-092": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Linked, This), below: true, text: [Do([
+            Mill(You, N(1)),
+            If(AtLeast(Count(It("milled"), [Trait(["Zeon", "Clan"])]), 1), [Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), N(1))]),
+        ])]),
+    ])],
+    // An EX Base is a Base as well.
+    "GD03-093": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: Always(This, [Ap(1)]), below: true, cond: AtMost(Count(All((Enemy, Base, [])), []), 0)),
+    ])],
+    // Two such cards do no more than one.
+    "GD03-094": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Paired, This), below: true, text: [Do([
+            Mill(You, N(2)),
+            If(AtLeast(Count(It("milled"), [Trait(["Vagan"])]), 1), [Choose("a", (Enemy, Battle, []), 1, 1), Give(It("a"), [Ap(-2)], Turn)]),
+        ])]),
+    ])],
+    // Damage of an own effect counts too.
+    "GD03-095": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(DamagedByEffect, This), once: true, below: true, text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Give(It("a"), [Ap(-1)], Turn)])]),
+    ])],
+    "GD03-096": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Attacks, This), needs: [Linked], below: true, text: [Do([May([Discard(N(1))])]), IfYouDo([Draw(N(1))])]),
+    ])],
+    // It works even if both Units fall (Q241).
+    "GD03-097": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: Destroys(by: This, how: Battle, whose: Enemy, what: [Unit]), once: true, needs: [Linked], below: true, cond: YourTurn, text: [Do([Look(2, Nothing, TopOrTrash)])]),
+    ])],
+    // The start phase is no effect (Q242), and a Unit that is active already does not become so.
+    "GD03-098": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(SetActiveByEffect, This), needs: [Linked], below: true, text: [Do([Choose("a", (Enemy, Battle, [HpMax(3)]), 1, 1), ToHand(It("a"))])]),
+    ])],
+    // The Lv. is that of the destroyed Unit (Q243).
+    "GD03-099": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Destroyed, This), needs: [Linked], below: true, text: [Do([
+            If(AtLeast(Count(All((Friendly, Base, [Colour(White)])), []), 1), [Choose("a", (Enemy, Battle, [LvMaxThis]), 1, 1), ToHand(It("a"))]),
+        ])]),
+    ])],
+    "GD03-100": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Destroyed, This), below: true, text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Give(It("a"), [Ap(-3)], Turn)])]),
+    ])],
+    // While it works the card itself is not in the trash yet (Q244).
+    "GD03-101": [(abilities: [
+        (on: Main, text: [
+            Do([Draw(N(1))]),
+            Then([If(AtLeast(Count(All((Your, Trash, [NameHas("A Healthy Curiosity")])), []), 2), [Choose("a", (Enemy, Battle, [HpMax(4)]), 1, 1), Rest(It("a"))])]),
+        ]),
+    ])],
+    // It fights a Unit: an attack on the player is not enough.
+    "GD03-102": [(abilities: [
+        (on: Burst, text: [Do([Draw(N(1))])]),
+        (on: Action, text: [Do([Choose("a", (Your, Battle, [Trait(["Titans"]), Linked, BattlingA(Enemy, [Is(Unit)])]), 1, 1), Ready(It("a"))])]),
+    ])],
+    "GD03-103": [(abilities: [
+        (on: Burst, text: [Do([Choose("a", (Enemy, Battle, [HpMax(2)]), 1, 1), Rest(It("a"))])]),
+        (on: Main, text: [Do([If(AtLeast(Count(All((Enemy, Battle, [])), []), 3), [Choose("a", (Enemy, Battle, [Rested]), 1, 1), Damage(It("a"), N(2))])])]),
+    ])],
+    "GD03-104": [(abilities: [
+        (on: MainAction, text: [Do([IfElse(AtLeast(Count(All((Friendly, Battle, [Trait(["Jupitris"]), Linked])), []), 1),
+            [Choose("a", (Enemy, Battle, [HpMax(3)]), 1, 2), Rest(It("a"))],
+            [Choose("a", (Enemy, Battle, [HpMax(3)]), 1, 1), Rest(It("a"))],
+        )])]),
+    ])],
+    "GD03-105": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: Main, text: [Do([Choose("a", (Friendly, Battle, []), 1, 1), Give(It("a"), [MayAttackActive([Not(Paired)])], Turn)])]),
+    ])],
+    "GD03-106": [(abilities: [
+        (on: Main, text: [Do([DeployTokenList(["T-019", "T-018"], true)])]),
+    ])],
+    "GD03-107": [(abilities: [
+        (on: Main, text: [Do([Choose("a", (Enemy, Battle, [LvMax(5)]), 1, 1), Damage(It("a"), Count(All((Friendly, Battle, [Token])), []))])]),
+    ])],
+    "GD03-108": [(abilities: [
+        (on: Main, text: [Do([DeployTokens("T-013", N(1), false)])]),
+    ])],
+    // With two in the trash the Lv. no longer matters, the damage stays the same (Q247).
+    "GD03-109": [(abilities: [
+        (on: Burst, text: [Do([ActivateMain(Card)])]),
+        (on: MainAction, text: [Do([IfElse(AtLeast(Count(All((Your, Trash, [NameHas("Improved Technique")])), []), 2),
+            [Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), N(3))],
+            [Choose("a", (Enemy, Battle, [LvMax(4)]), 1, 1), Damage(It("a"), N(3))],
+        )])]),
+    ])],
+    // The Lv. is that of the Unit (Q426), which stays in play.
+    "GD03-110": [(abilities: [
+        (on: MainAction, text: [Do([Choose("a", (Enemy, Pilots, [PilotOn([LvMax(5)])]), 1, 1), Destroy(It("a"))])]),
+    ])],
+    "GD03-111": [(abilities: [
+        (on: MainAction, text: [Do([Choose("a", (Friendly, Battle, [Trait(["Mafty"])]), 1, 1), Give(It("a"), [Ap(3)], Turn)])]),
+    ])],
+    // Both sides, and only those that have a Pilot at this moment.
+    "GD03-112": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: MainAction, text: [Do([Give(All((Any, Battle, [Paired])), [Ap(2)], Turn)])]),
+    ])],
+}

@@ -1,0 +1,61 @@
+// Effects of ST08-001 to ST08-015. How to write them: docs/CARD_WRITING.md. A card with an effect that is missing here is refused by its number.
+{
+    "ST08-001": [(abilities: [
+        (on: Always(This, [LvBy(-1, Count(All((Enemy, Battle, [])), [])), CostBy(-1, Count(All((Enemy, Battle, [])), []))]), from: Hand, cond: AtMost(Count(All((Your, Battle, [LvMin(6)])), []), 0)),
+        (on: On(Paired, This), text: [Do([Choose("a", (Enemy, Battle, [HighestLv([])]), 1, 1), Damage(It("a"), N(3))])]),
+    ])],
+    "ST08-002": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), N(1))])]),
+    ])],
+    // It has to attack a Unit; the damage may go to any enemy Unit.
+    "ST08-004": [(abilities: [
+        (on: On(Attacks, This), text: [Do([If(Fights([]), [Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), N(1))])])]),
+    ])],
+    // No "may": with such a card in the hand it has to be shown and returned (SO-17).
+    "ST08-006": [(abilities: [
+        (on: On(AttacksPlayer, This), once: true, needs: [Paired([])], text: [
+            Do([Choose("a", (Your, Hand, [Is(Unit), Trait(["Earth Federation"])]), 1, 1), Reveal(It("a")), ToDeckBottom(It("a"))]),
+            IfYouDo([Draw(N(2))]),
+        ]),
+    ])],
+    "ST08-008": [(abilities: [
+        (on: Always(This, [Kw(Blocker, 0)]), cond: AtLeast(Count(All((Enemy, Battle, [])), []), 3)),
+    ])],
+    // Only the start phase is barred; an effect can still set the Unit active (Q208).
+    "ST08-009": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Choose("a", (Enemy, Battle, [Rested, LvMax(2)]), 1, 1), Give(It("a"), [StaysRested], NextStart)])]),
+    ])],
+    // The chosen Unit may be another one than the paired Unit; both need the trait.
+    "ST08-010": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Paired, This), below: true, text: [Do([If(AtLeast(Count(This, [Trait(["Mafty"])]), 1), [
+            Choose("a", (Your, Battle, [Trait(["Mafty"])]), 1, 1), Give(It("a"), [MayAttackActive([Damaged])], Turn),
+        ])])]),
+    ])],
+    // The colour of the Unit counts, not that of the Pilot; the draw of the draw phase is no effect.
+    "ST08-011": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(DrewByEffect, You), below: true, text: [Do([If(AtLeast(Count(This, [Colour(Blue)]), 1), [Give(This, [Kw(HighManeuver, 0)], Turn)])])]),
+    ])],
+    "ST08-012": [(abilities: [
+        (on: Main, text: [Do([Choose("a", (Friendly, Battle, [Linked]), 1, 1), Give(It("a"), [Kw(Breach, 1)], Turn)])]),
+    ])],
+    "ST08-013": [(abilities: [
+        (on: MainAction, text: [Do([IfElse(AtLeast(Count(All((Friendly, Battle, [Trait(["Mafty"]), Linked])), []), 1),
+            [Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), N(2))],
+            [Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), N(1))],
+        )])]),
+    ])],
+    "ST08-014": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [
+            Do([ShieldsToHand(N(1))]),
+            Then([Choose("a", (Your, Battle, []), 1, 1), Give(It("a"), [Ap(2)], Turn)]),
+        ]),
+    ])],
+    "ST08-015": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [Do([ShieldsToHand(N(1))])]),
+        (on: ActivateMain, once: true, cost: [Resources(2)], text: [Do([Choose("a", (Your, Battle, []), 1, 1), Recover(It("a"), N(2))])]),
+    ])],
+}

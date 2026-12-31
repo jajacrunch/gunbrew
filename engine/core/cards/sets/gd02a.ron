@@ -1,0 +1,67 @@
+// Effects of GD02-001 to GD02-022. How to write them: docs/CARD_WRITING.md.
+{
+    // Battle damage and damage from effects, on a Base as well as on a Shield (Q171). A Command is no Unit, whatever its trait.
+    "GD02-001": [(keywords: [(Breach, 3)], abilities: [
+        (on: Destroys(by: Card(Your, [Is(Unit), Trait(["Titans"])]), how: Damage, whose: Enemy, what: [Base, Shield]), needs: [Paired([Trait(["Cyber-Newtype"])])], text: [Do([Recover(This, N(2))])]),
+    ])],
+    // While it is active nothing happens, and the one use of the turn is not spent (Q197).
+    "GD02-002": [(abilities: [
+        (on: Destroys(by: Card(Your, [Is(Unit)]), how: Battle, whose: Enemy, what: [Unit]), once: true, needs: [Linked], cond: YourTurn, text: [Do([Ready(This)])]),
+    ])],
+    // A Command paired as a Pilot comes back too.
+    "GD02-003": [(abilities: [
+        (on: On(Destroyed, This), needs: [Paired([LvMax(3)])], text: [Do([May([DiscardOf(N(1), [Is(Unit)])])]), IfYouDo([ToHand(ThisPilot)])]),
+    ])],
+    // The Unit it names stays rested through its player's next start phase.
+    "GD02-004": [(abilities: [
+        (on: On(Paired, This), text: [Do([Choose("a", (Enemy, Battle, [Rested, HpMax(3)]), 1, 1), Give(It("a"), [StaysRested], NextStart)])]),
+    ])],
+    "GD02-005": [(abilities: [
+        (on: On(Attacks, This), needs: [Linked], text: [Do([Choose("a", (Enemy, Battle, [HpMax(2)]), 1, 1), Rest(It("a"))])]),
+    ])],
+    "GD02-006": [(keywords: [(Blocker, 0)], abilities: [
+        (on: Always(This, [NoBattleDamageFrom([LvMax(2)])]), cond: YourTurn),
+    ])],
+    "GD02-007": [(keywords: [(Repair, 2)])],
+    "GD02-008": [(abilities: [
+        (on: On(Linked, This), text: [Do([Choose("a", (Enemy, Battle, [Rested]), 1, 1), Damage(It("a"), N(1))])]),
+    ])],
+    "GD02-009": [(abilities: [
+        (on: On(ApReducedByEnemy, This), once: true, text: [Do([Choose("a", (Enemy, Battle, [Rested]), 1, 1), Damage(It("a"), N(2))])]),
+    ])],
+    // It draws even if the damage destroys it (SO-13).
+    "GD02-010": [(abilities: [
+        (on: On(DamagedByEnemyEffect, This), once: true, text: [Do([Draw(N(1))])]),
+    ])],
+    // Only what it is fighting at this moment: after a block that is a Unit, and there is nothing to choose (Q173).
+    "GD02-011": [(abilities: [
+        (on: ActivateAction, cost: [DestroyThis], text: [Do([Choose("a", (Enemy, Battled, []), 1, 1), Damage(It("a"), N(6))])]),
+    ])],
+    // It may choose itself, like GD02-016.
+    "GD02-014": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Choose("a", (Your, Battle, [Trait(["Titans"])]), 1, 1), Give(It("a"), [Ap(1)], Turn)])]),
+    ])],
+    "GD02-016": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Choose("a", (Your, Battle, [Trait(["Titans"])]), 1, 1), Give(It("a"), [Ap(1)], Turn)])]),
+    ])],
+    "GD02-017": [(keywords: [(Repair, 2)])],
+    // Neither the Base nor the Shields (Q174).
+    "GD02-018": [(abilities: [
+        (on: Always(This, [CantAttackPlayer])),
+    ])],
+    // The look is not optional, only the taking is (Q472).
+    "GD02-020": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Look(5, Hand([Is(Pilot), Colour(Green), Trait(["Zeon"])], 1), Random)])]),
+        (on: Always(This, [Ap(2)]), needs: [Linked]),
+    ])],
+    // Without the discard there is no draw either (Q175). The new Resource already counts for the Lv.
+    "GD02-021": [(abilities: [
+        (on: On(Deployed, This), text: [
+            Do([May([DiscardOf(N(1), [Is(Unit), Colour(Green), Trait(["Earth Federation"])])])]),
+            IfYouDo([PlaceExResources(N(1)), If(YourLvMin(7), [Draw(N(1))])]),
+        ]),
+    ])],
+    "GD02-022": [(abilities: [
+        (on: On(ExPlaced, You), once: true, text: [Do([Choose("a", (Your, Battle, [Trait(["AGE System"])]), 1, 1), Give(It("a"), [Kw(Breach, 2)], Turn)])]),
+    ])],
+}

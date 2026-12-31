@@ -1,0 +1,78 @@
+// Effects of GD03-001 to GD03-022 and T-014. How to write them: docs/CARD_WRITING.md. A card with an effect that is missing here is refused by its number.
+{
+    // Only if this damage itself destroys the Unit, not a later battle (Q209).
+    "GD03-001": [(keywords: [(Repair, 2)], abilities: [
+        (on: On(Paired, This), text: [Do([Choose("a", (Enemy, Battle, [Rested]), 1, 1), Damage(It("a"), N(1)), If(Destroyed("a"), [Draw(N(1))])])]),
+    ])],
+    // The attacking Unit sets the border (Q210).
+    "GD03-002": [(keywords: [(Repair, 3)], abilities: [
+        (on: On(Attacks, Card(Your, [Is(Unit), Other, Has(Repair)])), needs: [Paired([])], text: [Do([Choose("a", (Enemy, Battle, [LvUpTo(Lv(It("event")))]), 1, 1), Rest(It("a"))])]),
+    ])],
+    "GD03-003": [(keywords: [(Blocker, 0), (Repair, 1)])],
+    // HP is what is left.
+    "GD03-004": [(abilities: [
+        (on: On(Attacks, This), text: [Do([If(AtLeast(Count(All((Your, Battle, [Trait(["Titans"]), Other])), []), 2), [
+            Choose("a", (Enemy, Battle, [HpMax(5)]), 1, 1), Rest(It("a")),
+        ])])]),
+    ])],
+    "GD03-005": [(keywords: [(Repair, 1)], abilities: [
+        (on: On(Deployed, This), text: [Do([Draw(N(1))])]),
+    ])],
+    "GD03-006": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Choose("a", (Enemy, Battle, [HpMax(3)]), 1, 2), Rest(It("a"))])]),
+    ])],
+    "GD03-007": [(abilities: [
+        (on: On(Destroyed, This), text: [Do([Choose("a", (Enemy, Battle, [HpMax(3)]), 1, 1), Rest(It("a"))])]),
+    ])],
+    "GD03-008": [(abilities: [
+        (on: Always(This, [Kw(Repair, 2)]), needs: [Paired([])]),
+    ])],
+    // Cards of every type in the own trash; two or none.
+    "GD03-009": [(abilities: [
+        (on: On(Deployed, This), text: [
+            Do([May([Choose("a", (Your, Trash, [Trait(["Titans"])]), 2, 2), Exile(It("a"))])]),
+            IfYouDo([Choose("b", (Enemy, Battle, [LvMax(4)]), 1, 1), Rest(It("b"))]),
+        ]),
+    ])],
+    "GD03-010": [(keywords: [(Repair, 3)])],
+    "GD03-012": [(keywords: [(Repair, 1)])],
+    "GD03-013": [(abilities: [
+        (on: Always(This, [Ap(1), Kw(Repair, 1)]), cond: AtLeast(Count(All((Your, Battle, [Trait(["Jupitris"]), Other])), []), 1)),
+    ])],
+    // The Lv. stays (Q212).
+    "GD03-014": [(abilities: [
+        (on: Always(This, [Cost(-1)]), from: Hand, cond: AtLeast(Count(All((Your, Battle, [Trait(["Titans"])])), []), 2)),
+    ])],
+    // Here the three cards are the price: they stand before the colon.
+    "GD03-015": [(abilities: [
+        (on: ActivateMain, once: true, cost: [Exile(3, [Trait(["Titans"])])], text: [Do([Give(This, [Kw(Breach, 4)], Turn)])]),
+    ])],
+    // The permission is for the Units there are at that moment, the paired one only if it has the trait itself.
+    "GD03-017": [(abilities: [
+        (on: Burst, text: [Do([Choose("a", (Your, Trash, [Is(Pilot), Trait(["Cyclops Team"])]), 1, 1), ToHand(It("a"))])]),
+        (on: On(Paired, This), needs: [Paired([Trait(["Cyclops Team"])])], text: [Do([Give(All((Your, Battle, [Trait(["Cyclops Team"])])), [MayAttackActive([ApMax(5)])], Turn)])]),
+    ])],
+    "GD03-018": [(keywords: [(Breach, 5)], abilities: [
+        (on: On(Attacks, This), text: [Do([Choose("a", (Enemy, Battle, [Has(Blocker)]), 1, 1), Damage(It("a"), N(5))])]),
+    ])],
+    // It draws the attacks only while it is rested and has a Pilot.
+    "GD03-019": [(abilities: [
+        (on: Always(This, [MustBeAttackedBy([])]), needs: [Paired([])], cond: AtLeast(Count(This, [Rested]), 1)),
+        (on: On(Linked, This), text: [Do([PlaceExResources(N(1))])]),
+    ])],
+    // Cards of every type count in the trash, Commands with the trait too (SO-10). Effect damage still goes through.
+    "GD03-020": [(abilities: [
+        (on: On(Paired, This), text: [Do([If(AtLeast(Count(All((Your, Trash, [Trait(["Cyclops Team"])])), []), 4), [DeployTokens("T-014", N(2), true)])])]),
+        (on: Always(This, [NoBattleDamageFrom([])]), cond: AtLeast(Count(All((Your, Battle, [NameHas("Ad Balloon")])), []), 1)),
+    ])],
+    "GD03-021": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Choose("a", (Your, Battle, [Trait(["Operation Meteor", "G Team"])]), 1, 1), Give(It("a"), [MayAttackActive([])], Turn)])]),
+    ])],
+    // It works although the same battle destroys this Unit (Q215).
+    "GD03-022": [(abilities: [
+        (on: Destroys(by: This, how: Battle, whose: Enemy, what: [Unit]), needs: [Linked], cond: YourTurn, text: [Do([Damage(All((Enemy, Battle, [LvMax(3)])), N(1))])]),
+    ])],
+    "T-014": [(abilities: [
+        (on: Always(This, [CantReady, CantBePaired])),
+    ])],
+}

@@ -1,0 +1,95 @@
+// Effects of GD06-093 to GD06-111. How to write them: docs/CARD_WRITING.md.
+{
+    // The Lv. of the paired Unit, not that of the Pilot.
+    "GD06-093": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Attacks, This), below: true, text: [Do([Give(This, [Reduce(2, EnemyBattle([LvMaxThis]))], Battle)])]),
+    ])],
+    "GD06-094": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Paired, This), below: true, text: [Do([
+            Choose("a", (Friendly, Battle, []), 1, 1),
+            Give(It("a"), [Has((on: Deals(by: This, to: Card(Enemy, [Is(Unit), LvMax(4)])), text: [Do([Destroy(It("event"))])]))], Turn),
+        ])]),
+    ])],
+    "GD06-095": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Attacks, This), below: true, text: [
+            Do([May([Damage(This, N(1))])]),
+            IfYouDo([Choose("a", (Your, Battle, [Trait(["Zeon"])]), 1, 1), Give(It("a"), [Ap(2)], Turn)]),
+        ]),
+    ])],
+    "GD06-096": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Attacks, This), needs: [Linked], below: true, text: [Do([
+            Mill(You, N(1)),
+            If(AtLeast(Count(It("milled"), [Trait(["Zeon", "Alphacide"])]), 1), [Give(All((Enemy, Battle, [])), [Ap(-1)], Battle)]),
+        ])]),
+    ])],
+    "GD06-097": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Blocks, This), once: true, below: true, text: [Do([Ready(This)])]),
+    ])],
+    // Damage of every kind, but only from Units and only to Bases (Q536).
+    "GD06-098": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: Always(All((Friendly, Base, [])), [NoBattleDamageFrom([LvMaxThis]), NoEffectDamageFrom([LvMaxThis])]), needs: [Linked], below: true, cond: AtLeast(Count(This, [Rested]), 1)),
+    ])],
+    "GD06-099": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Attacks, This), below: true, text: [Do([Choose("a", (Enemy, Battle, [LvMin(5)]), 1, 1), Give(It("a"), [Ap(-3)], Battle)])]),
+    ])],
+    // The Lv. stays (Q537).
+    "GD06-100": [(abilities: [
+        (on: Always(This, [CostOn([Trait(["Dianna Counter"]), LvMin(5)], -1)]), from: Hand),
+        (on: Burst, text: [Do([ToHand(Card)])]),
+    ])],
+    // The [Burst] does not draw. Without a Unit to choose the card cannot be used, whatever comes after it (Q538).
+    "GD06-101": [(abilities: [
+        (on: Burst, text: [Do([Choose("a", (Enemy, Battle, [HpMax(5)]), 1, 1), ToHand(It("a"))])]),
+        (on: MainAction, text: [
+            Do([Choose("a", (Enemy, Battle, [HpMax(5)]), 1, 1), ToHand(It("a"))]),
+            Then([If(AtLeast(Count(All((Friendly, Battle, [Linked, Trait(["Alphacide"])])), []), 1), [Draw(N(1))])]),
+        ]),
+    ])],
+    "GD06-102": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: Action, text: [Do([If(All([EnemyTurn, Not(ThisTurn(EnemyAttacked))]), [Draw(N(2))])])]),
+    ])],
+    "GD06-103": [(abilities: [
+        (on: Main, text: [Do([Choose("a", (Enemy, Battle, [Rested]), 1, 1), Damage(It("a"), N(1))])]),
+    ])],
+    "GD06-104": [(abilities: [
+        (on: MainAction, text: [Do([Choose("a", (Enemy, Battle, [HpMax(3)]), 1, 1), ToHand(It("a"))])]),
+    ])],
+    // T-035 Gundam Calibarn, T-036 Gundam Aerial Rebuild.
+    "GD06-105": [(abilities: [
+        (on: Main, text: [Do([Modes([[DeployTokens("T-035", N(1), false)], [DeployTokens("T-036", N(1), false)]])])]),
+    ])],
+    // Battle damage and that of effects such as <Breach> (Q539).
+    "GD06-106": [(abilities: [
+        (on: Action, text: [Do([GuardArea([ApMax(6)], Battle)])]),
+    ])],
+    "GD06-107": [(abilities: [
+        (on: Main, text: [Do([If(AtLeast(Count(All((Your, Battle, [Trait(["Ghingnham Fleet"])])), []), 1), [
+            Choose("a", (Enemy, Battle, [Has(Blocker), ApMax(3)]), 1, 1), Destroy(It("a")),
+        ])])]),
+    ])],
+    "GD06-108": [(abilities: [
+        (on: Main, text: [Do([Give(All((Friendly, Battle, [Trait(["Neo Zeon"]), LvMax(4)])), [Ap(2)], Turn)])]),
+    ])],
+    // T-031 Turn X (Arms), T-032 Turn X (Legs).
+    "GD06-109": [(abilities: [
+        (on: Main, text: [Do([Modes([[DeployTokens("T-031", N(1), true)], [DeployTokens("T-032", N(1), true)]])])]),
+    ])],
+    "GD06-110": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: Action, text: [
+            Do([Choose("a", (Your, Battle, []), 1, 1), Give(It("a"), [Ap(2)], Battle)]),
+            Then([If(AtMost(Count(All((Your, Hand, [])), []), 3), [Draw(N(1))])]),
+        ]),
+    ])],
+    "GD06-111": [(abilities: [
+        (on: Action, text: [Do([If(AtLeast(Count(All((Your, Trash, [Trait(["Gjallarhorn"])])), []), 4), [Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), N(2))])])]),
+    ])],
+}

@@ -1,0 +1,84 @@
+// Effects of GD05-071 to GD05-091. How to write them: docs/CARD_WRITING.md. A card with an effect that is missing here is refused by its number.
+{
+    "GD05-071": [(abilities: [
+        (on: On(Attacks, This), text: [Do([If(AtLeast(Count(All((Your, Battle, [Other, Trait(["G Team", "Preventer"])])), []), 1), [
+            Choose("a", (Enemy, Battle, []), 1, 1), Give(It("a"), [Ap(-2)], Turn),
+        ])])]),
+    ])],
+    "GD05-072": [(abilities: [
+        (on: On(Linked, This), text: [Do([Choose("a", (Enemy, Battle, [HpMax(4)]), 1, 1), Rest(It("a"))])]),
+    ])],
+    // Only the start phase passes it by; an effect can still set it active (Q381).
+    "GD05-073": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Choose("a", (Enemy, Battle, [Rested]), 1, 1), Give(It("a"), [StaysRested], NextStart)])]),
+    ])],
+    "GD05-074": [(abilities: [
+        (on: On(Destroyed, This), text: [Do([Draw(N(1))]), Then([Discard(N(1))])]),
+    ])],
+    // Neither the Base nor the Shields (Q382).
+    "GD05-075": [(keywords: [(Blocker, 0)], abilities: [
+        (on: Always(This, [CantAttackPlayer])),
+    ])],
+    "GD05-076": [(abilities: [
+        (on: On(Attacks, This), needs: [Linked], text: [Do([ActivateMain(This)])]),
+    ])],
+    // Rested ones only, whatever else lets it name active Units (Q385).
+    "GD05-078": [(abilities: [
+        (on: Always(This, [MayAttackUnitsWhenDeployed])),
+    ])],
+    "GD05-079": [(abilities: [
+        (on: ActivateMain, once: true, text: [Do([If(AtLeast(Count(All((Your, Battle, [Other, Trait(["G Team", "Preventer"])])), []), 1), [
+            Choose("a", (Enemy, Battle, [LvMax(4)]), 1, 1), Give(It("a"), [Ap(-1)], Turn),
+        ])])]),
+    ])],
+    // The trait asked for is that of the Unit, not of the Pilot; the same in GD05-087.
+    "GD05-081": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Linked, This), below: true, text: [Do([If(AtLeast(Count(This, [Trait(["Orb", "Triple Ship Alliance"])]), 1), [Draw(N(1))])])]),
+    ])],
+    "GD05-082": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: Always(This, [Kw(Repair, 2)]), needs: [Linked], below: true),
+    ])],
+    "GD05-083": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Paired, This), below: true, text: [Do([Choose("a", (Enemy, Battle, [HpMin(1), HpMax(1)]), 1, 1), ToHand(It("a"))])]),
+    ])],
+    "GD05-084": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: Always(All((Your, Battle, [Token, Trait(["League Militaire"])])), [Reduce(1, EnemyEffect)]), below: true),
+    ])],
+    // A Unit that fell in the same battle recovers nothing (Q387).
+    "GD05-085": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: Destroys(by: This, how: Battle, whose: Enemy, what: [Unit]), below: true, cond: YourTurn, text: [Do([Recover(This, N(2))])]),
+    ])],
+    "GD05-086": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: Always(This, [MustBeAttackedBy([Not(Linked)])]), needs: [Linked], below: true, cond: AtLeast(Count(This, [Rested]), 1)),
+    ])],
+    "GD05-087": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: Always(This, [Kw(HighManeuver, 0)]), below: true, cond: AtLeast(Count(This, [Trait(["Academy"])]), 1)),
+    ])],
+    // The Unit above it gets the bonus once, also if it has such a name itself.
+    "GD05-088": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: Always(This, [Ap(1)]), below: true),
+        (on: Always(All((Your, Battle, [Other, OneOf([NameHas("Gundam Lfrith"), NameHas("Gundnode")])])), [Ap(1)]), below: true),
+    ])],
+    // The [Main] effect of a paired Command counts as well (Q391).
+    "GD05-089": [(abilities: [
+        (on: Burst, text: [Do([IfElse(AtLeast(Count(All((Your, Trash, [Trait(["MF"])])), []), 3), [Modes([[DeployAsUnit(3, 3)], [ToHand(Card)]])], [ToHand(Card)])])]),
+        (on: On(Attacks, This), needs: [Linked], below: true, text: [Do([If(ThisTurn(Command([Trait(["Special Move"])])), [Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), N(2))])])]),
+    ])],
+    "GD05-090": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Destroyed, This), below: true, text: [Do([Look(1, Hand([Trait(["Phantom Pain"])], 1), Random)])]),
+    ])],
+    // One enemy alone has to have that many.
+    "GD05-091": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: Always(This, [Ap(1), Hp(1)]), below: true, cond: Someone(Enemy, AtLeast(Count(All((Your, Trash, [])), []), 7))),
+    ])],
+}

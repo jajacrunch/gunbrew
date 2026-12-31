@@ -1,0 +1,95 @@
+// Effects of GD06-048 to GD06-070. How to write them: docs/CARD_WRITING.md.
+// A card with an effect that is missing here is refused by its number.
+{
+    // The wider choice stands in place of the first one (SO-5).
+    "GD06-048": [(abilities: [
+        (on: On(Deployed, This), text: [Do([
+            IfElse(AtLeast(Count(All((Your, Trash, [Trait(["Gjallarhorn"])])), []), 4), [Choose("a", (Enemy, Battle, []), 1, 1)], [Choose("a", (Enemy, Battle, [LvMax(2)]), 1, 1)]),
+            Damage(It("a"), N(1)),
+        ])]),
+    ])],
+    "GD06-049": [(abilities: [
+        (on: On(Paired, This), text: [Do([If(AtLeast(Count(All((Your, Trash, [Is(Unit), Trait(["Zeon"])])), []), 10), [Destroy(All((Enemy, Base, [])))])])]),
+        (on: On(Destroyed, This), text: [Do([Look(3, Hand([Is(Unit), Trait(["Delaz Fleet"])], 1), Trash)])]),
+    ])],
+    // Cheaper in the trash alone. The wider choice stands in place of the first one (SO-5).
+    "GD06-050": [(abilities: [
+        (on: Always(This, [Lv(-3), Cost(-3)]), from: Trash, cond: AtLeast(Count(All((Your, Battle, [Linked, Trait(["ZAFT"])])), []), 1)),
+        (on: On(Deployed, This), text: [Do([
+            IfElse(FromTrash, [Choose("a", (Enemy, Battle, [LvMax(3)]), 1, 2)], [Choose("a", (Enemy, Battle, [LvMax(3)]), 1, 1)]),
+            Destroy(It("a")),
+        ])]),
+    ])],
+    // Any active or rested Resource will do, an EX Resource too (Q518, Q519). The end of the turn is that of the turn in which it was deployed, whoever has it: one effect, but it stands
+    // here twice, for the own turn and for that of an enemy.
+    "GD06-051": [(abilities: [
+        (on: ActivateMain, once: true, cost: [Resources(2), RestThis], text: [Do([Choose("a", (Your, Trash, [Is(Unit), Trait(["Alphacide"]), LvMax(5)]), 1, 1), Deploy(It("a"))])]),
+        (on: On(Deployed, This), text: [Do([If(AtLeast(Count(All((Friendly, Battle, [Trait(["Alphacide"]), Other])), []), 1), [
+            Give(This, [
+                Has((on: On(TurnEnd, You), text: [Do([Choose("a", (Your, Resources, []), 2, 2), Ready(It("a"))])])),
+                Has((on: On(TurnEnd, Foe), text: [Do([Choose("a", (Your, Resources, []), 2, 2), Ready(It("a"))])])),
+            ], Turn),
+        ])])]),
+    ])],
+    "GD06-052": [(abilities: [
+        (on: Always(This, [Kw(HighManeuver, 0)]), cond: AtLeast(Count(All((Your, Trash, [Is(Unit), Trait(["Zeon"])])), []), 5)),
+        (on: On(Deployed, This), text: [Do([
+            Mill(You, N(1)),
+            If(AtLeast(Count(It("milled"), [Trait(["Zeon"])]), 1), [Choose("a", (Enemy, Battle, [ApMax(4)]), 1, 1), Rest(It("a"))]),
+        ])]),
+    ])],
+    "GD06-053": [(keywords: [(Blocker, 0)], abilities: [
+        (on: On(Destroyed, This), text: [Do([Choose("a", (Your, Resources, []), 1, 1), Ready(It("a"))])]),
+    ])],
+    // One name for both choices: the damage reaches the two at once, and neither can be chosen alone (Q522).
+    "GD06-054": [(keywords: [(Suppression, 0)], abilities: [
+        (on: On(Deployed, This), text: [Do([May([Choose("a", (Your, Battle, []), 1, 1), Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), N(1))])])]),
+    ])],
+    "GD06-055": [(abilities: [
+        (on: On(Attacks, This), needs: [Paired([])], text: [Do([May([Damage(This, N(1))])]), IfYouDo([Give(This, [Kw(Breach, 2)], Battle)])]),
+    ])],
+    "GD06-056": [(abilities: [
+        (on: On(Attacks, This), text: [Do([May([Pay(2)])]), IfYouDo([Choose("a", (Enemy, Battle, [LvMax(2)]), 1, 1), Destroy(It("a"))])]),
+    ])],
+    "GD06-057": [(abilities: [
+        (on: Always(This, [Kw(Blocker, 0)]), cond: AtLeast(Count(All((Your, Battle, [Trait(["Delaz Fleet"]), Other])), []), 1)),
+    ])],
+    "GD06-058": [(abilities: [
+        (on: Always(This, [MayAttackUnitsWhenDeployed])),
+    ])],
+    "GD06-060": [(abilities: [
+        (on: Always(This, [Ap(1)]), cond: AtLeast(Count(All((Your, Trash, [Is(Unit), Trait(["Zeon"])])), []), 4)),
+    ])],
+    "GD06-061": [(keywords: [(Support, 1)])],
+    "GD06-064": [(keywords: [(Blocker, 0)], abilities: [
+        (on: Always(This, [Ap(3)]), cond: AtLeast(Count(All((Enemy, Battle, [LvMin(5)])), []), 1)),
+    ])],
+    // Those that were active before cannot attack either.
+    "GD06-065": [(keywords: [(Blocker, 0)], abilities: [
+        (on: ActivateMain, once: true, cost: [Resources(4)], text: [Do([
+            Ready(All((Your, Battle, [Trait(["Dianna Counter", "Militia"]), Has(Blocker)]))),
+            Give(All((Your, Battle, [Trait(["Dianna Counter", "Militia"]), Has(Blocker)])), [CantAttack], Turn),
+        ])]),
+    ])],
+    "GD06-066": [(keywords: [(Blocker, 0)], abilities: [
+        (on: On(Attacks, This), needs: [Linked], text: [Do([ActivateAction(This)])]),
+    ])],
+    "GD06-067": [(keywords: [(Blocker, 0)], abilities: [
+        (on: On(Paired, This), needs: [Paired([LvMin(4)])], text: [Do([Choose("a", (Enemy, Battle, [Rested, HpMax(3)]), 1, 1), Give(It("a"), [StaysRested], NextStart)])]),
+    ])],
+    // A Unit that is rested already may be chosen and loses the AP all the same (Q529).
+    "GD06-068": [(abilities: [
+        (on: On(Deployed, This), text: [Do([
+            Choose("a", (Enemy, Battle, [LvMax(3)]), 1, 1), Rest(It("a")),
+            If(AtLeast(Count(All((Your, Battle, [Trait(["G Team", "Preventer"]), Other])), []), 1), [Give(It("a"), [Ap(-2)], Turn)]),
+        ])]),
+    ])],
+    "GD06-069": [(keywords: [(Blocker, 0)], abilities: [
+        (on: ActivateAction, once: true, cost: [Resources(1)], text: [Do([Choose("a", (Your, Battle, [Trait(["Dianna Counter"]), Damaged]), 1, 1), Recover(It("a"), N(1))])]),
+    ])],
+    // T-030 Gozzo. What was paid for the effects of all own Units counts together.
+    "GD06-070": [(abilities: [
+        (on: On(Deployed, This), text: [Do([DeployTokens("T-030", N(1), false)])]),
+        (on: On(Attacks, This), text: [Do([If(ThisTurn(Paid(3, [])), [Choose("a", (Enemy, Battle, []), 1, 1), Give(It("a"), [Ap(-5)], Battle)])])]),
+    ])],
+}

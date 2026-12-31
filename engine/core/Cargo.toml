@@ -1,0 +1,28 @@
+[package]
+name = "gundam-engine"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Rules engine for the Gundam Card Game, by date and format"
+
+autobins = false
+
+[lib]
+name = "gundam"
+
+# Two outside crates, both only for reading card data and replays: see docs/DESIGN.md.
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+ron = "0.12.3"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[profile.dev]
+opt-level = 1
+debug = 1
+
+[profile.release]
+debug-assertions = true
+# The random games run in this profile, so it must notice an overflow like the tests do.
+overflow-checks = true

@@ -1,0 +1,58 @@
+// Effects of GD02-023 to GD02-043. How to write them: docs/CARD_WRITING.md.
+{
+    "GD02-023": [(abilities: [
+        (on: Always(This, [Kw(FirstStrike, 0)]), needs: [Linked], cond: YourLvMin(7)),
+    ])],
+    "GD02-024": [(abilities: [
+        (on: Always(This, [Kw(HighManeuver, 0)]), needs: [Linked]),
+    ])],
+    "GD02-025": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Look(1, Nothing, TopOrBottom)])]),
+    ])],
+    "GD02-026": [(abilities: [
+        (on: On(Deployed, This), text: [Do([If(YourLvMin(7), [Choose("a", (Your, Battle, [Trait(["AGE System"])]), 1, 1), Give(It("a"), [Ap(2)], Turn)])])]),
+    ])],
+    "GD02-027": [(keywords: [(Breach, 3)])],
+    "GD02-031": [(abilities: [
+        (on: Always(This, [Ap(2)]), cond: YourLvMin(7)),
+    ])],
+    "GD02-033": [(abilities: [
+        (on: Always(This, [Kw(Breach, 5)]), cond: AtLeast(Count(All((Friendly, Battle, [Trait(["Zeon"]), Linked, Other])), []), 1)),
+    ])],
+    "GD02-034": [(abilities: [
+        (on: Always(This, [Ap(2)]), needs: [Paired([Colour(Red)])]),
+    ])],
+    // Neither the Base nor the Shields (Q176).
+    "GD02-035": [(abilities: [
+        (on: Always(This, [CantAttackPlayer])),
+    ])],
+    "GD02-036": [(abilities: [
+        (on: On(Linked, This), text: [Do([Give(This, [Kw(Suppression, 0)], Turn)])]),
+        (on: On(Attacks, This), needs: [Paired([Trait(["Neo Zeon"])])], text: [Do([Choose("a", (Enemy, Battle, [Damaged]), 1, 1), Damage(It("a"), N(2))])]),
+    ])],
+    // Only Shields count, not a Base (Q177).
+    "GD02-037": [(keywords: [(Breach, 1)], abilities: [
+        (on: On(Deployed, This), text: [Do([If(AtMost(Shields(Enemy), 3), [Choose("a", (Enemy, Battle, [ApMax(5)]), 1, 1), Damage(It("a"), N(2))])])]),
+    ])],
+    // The look is not optional, only the deployment is (Q473).
+    "GD02-038": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Look(3, Deploy([Is(Unit), Trait(["Clan"]), LvMax(4)], 1), Random)])]),
+    ])],
+    "GD02-039": [(abilities: [
+        (on: On(Paired, This), text: [Do([Choose("a", (Enemy, Battle, [LvMax(3)]), 1, 1), Damage(It("a"), N(1))])]),
+    ])],
+    // Battle damage only. The HP counts when the damage would be dealt (SO-3).
+    "GD02-040": [(keywords: [(Support, 2)], abilities: [
+        (on: On(Deployed, This), text: [Do([Choose("a", (Your, Battle, [Trait(["New UNE"]), Other]), 1, 1), Give(It("a"), [NoBattleDamageFrom([HpMax(2)])], Turn)])]),
+    ])],
+    "GD02-041": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Choose("a", (Enemy, Battle, [LvMin(5)]), 1, 1), Damage(It("a"), N(2))])]),
+    ])],
+    // It may choose itself.
+    "GD02-042": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Choose("a", (Your, Battle, [Trait(["New UNE"])]), 1, 1), Give(It("a"), [Kw(HighManeuver, 0)], Turn)])]),
+    ])],
+    "GD02-043": [(abilities: [
+        (on: On(Deployed, This), text: [Do([If(AtLeast(Count(All((Your, Battle, [Trait(["New UNE"]), Other])), []), 1), [DeployTokens("T-012", N(1), true)])])]),
+    ])],
+}

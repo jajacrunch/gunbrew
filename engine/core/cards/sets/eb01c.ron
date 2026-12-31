@@ -1,0 +1,95 @@
+// Effects of EB01-047 to EB01-070. How to write them: docs/CARD_WRITING.md. A card with an effect that is missing here is refused by its number.
+{
+    "EB01-047": [(abilities: [
+        (on: On(Paired, This), development: 1, text: [Do([Give(This, [Kw(HighManeuver, 0)], Turn)])]),
+    ])],
+    "EB01-048": [(keywords: [(Blocker, 0)])],
+    // The Unit may be this one, if something gives it the keyword.
+    "EB01-049": [(abilities: [
+        (on: Always(This, [Kw(Suppression, 0)]), cond: AtLeast(Count(All((Friendly, Battle, [Trait(["G Generation"]), Has(Blocker)])), []), 1)),
+    ])],
+    "EB01-050": [(abilities: [
+        (on: On(Attacks, This), text: [Do([
+            Mill(You, N(1)),
+            If(AtLeast(Count(It("milled"), [LvMin(3)]), 1), [Choose("a", (Enemy, Battle, []), 1, 1), Give(It("a"), [Ap(-2)], Battle)]),
+        ])]),
+    ])],
+    "EB01-052": [(abilities: [
+        (on: On(Deployed, This), text: [Do([
+            If(AtLeast(Count(All((Enemy, Battle, [])), []), 3), [Choose("a", (Enemy, Battle, [HpMax(2)]), 1, 1), ToHand(It("a"))]),
+        ])]),
+    ])],
+    "EB01-054": [(keywords: [(Blocker, 0)])],
+    "EB01-055": [(abilities: [
+        (on: Always(This, [GuardShields([])]), cond: All([AtLeast(Players(Enemy), 2), AtLeast(Count(This, [Rested]), 1)])),
+    ])],
+    "EB01-057": [(abilities: [
+        (on: On(Deployed, This), text: [
+            Do([May([Choose("a", (Friendly, Battle, [Active, LvMin(3), LvMax(3)]), 1, 1), Rest(It("a"))])]),
+            IfYouDo([Choose("b", (Enemy, Battle, [LvMax(2)]), 1, 1), ToHand(It("b"))]),
+        ]),
+    ])],
+    "EB01-058": [(abilities: [
+        (on: Always(This, [Kw(Blocker, 0)]), cond: AtLeast(Players(Enemy), 2)),
+    ])],
+    // Active Resources and EX Resources may be picked too (Q322, Q323).
+    "EB01-059": [(abilities: [
+        (on: On(Attacks, This), once: true, needs: [Linked], text: [Do([EachChoose("a", Each, (Your, Resources, []), 1), Ready(It("a"))])]),
+    ])],
+    "EB01-060": [(abilities: [
+        (on: On(Paired, This), development: 3, text: [Do([Choose("a", (Enemy, Battle, [LvMax(4)]), 1, 1), ToHand(It("a"))])]),
+    ])],
+    // The paired Unit itself may be the one that fulfils the condition.
+    "EB01-061": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Paired, This), below: true, text: [Do([
+            If(AtLeast(Count(All((Friendly, Battle, [Trait(["G Generation"])])), []), 1), [Choose("a", (Enemy, Battle, [LvMax(3)]), 1, 1), Rest(It("a"))]),
+        ])]),
+    ])],
+    "EB01-062": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Attacks, This), once: true, below: true, text: [
+            Do([ChoosePlayer(Enemy, []), AnyMay(Chosen, [Draw(N(1))])]),
+            IfYouDo([Draw(N(1))]),
+        ]),
+    ])],
+    // Rested Units of all sides count (Q325).
+    "EB01-063": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: Always(This, [Kw(Repair, 2)]), below: true, cond: AtLeast(Count(All((Any, Battle, [Other, Rested])), []), 2)),
+    ])],
+    "EB01-064": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: Always(This, [Kw(Breach, 1)]), below: true, cond: AtLeast(Count(This, [Has(Repair)]), 1)),
+    ])],
+    "EB01-065": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Linked, This), below: true, text: [Do([Choose("a", (Friendly, Battle, [Trait(["G Generation"])]), 1, 1), Give(It("a"), [Kw(Breach, 1)], Turn)])]),
+    ])],
+    "EB01-066": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Paired, This), below: true, text: [Do([
+            Choose("a", (Friendly, Battle, [Trait(["G Generation"])]), 1, 1), Give(It("a"), [MayAttackActive([Has(Blocker)])], Turn),
+        ])]),
+    ])],
+    // Only showing and keeping a card is optional (Q482).
+    "EB01-067": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Paired, This), below: true, text: [Do([Look(3, Top([Is(Unit), Trait(["G Generation"])], 1), Random)])]),
+    ])],
+    "EB01-068": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Destroyed, This), needs: [Linked], below: true, text: [Do([May([ToDeckTop(ThisPilot)])])]),
+    ])],
+    "EB01-069": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Attacks, This), below: true, text: [Do([Choose("a", (Friendly, Battle, [Has(Blocker)]), 1, 1), Give(It("a"), [Ap(2)], Turn)])]),
+    ])],
+    // A Unit of any side (Q326).
+    "EB01-070": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: ActivateAction, once: true, needs: [Linked], below: true, cost: [Resources(1)], text: [Do([
+            If(EnemyTurn, [Choose("a", (Any, Battle, []), 1, 1), Give(It("a"), [Ap(1)], Battle)]),
+        ])]),
+    ])],
+}

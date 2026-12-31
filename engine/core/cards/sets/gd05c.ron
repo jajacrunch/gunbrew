@@ -1,0 +1,96 @@
+// Effects of GD05-049 to GD05-070. How to write them: docs/CARD_WRITING.md.
+{
+    // It may destroy itself. Every enemy player picks for themselves, and all that were picked fall at once.
+    "GD05-049": [(keywords: [(Suppression, 0)], abilities: [
+        (on: On(Attacks, This), text: [
+            Do([May([Choose("a", (Your, Battle, []), 1, 1), Destroy(It("a"))])]),
+            IfYouDo([EachChoose("b", Enemy, (Your, Battle, [Not(Battling)]), 1), Destroy(It("b"))]),
+        ]),
+    ])],
+    // In any turn, and also when it falls in the same battle. Without damage there is nothing to destroy for (Q367).
+    "GD05-050": [(abilities: [
+        (on: Deals(by: This, to: Card(Enemy, [Is(Unit), LvMax(4), Not(Paired)])), text: [Do([Destroy(It("event"))])]),
+        (on: On(Destroyed, This), text: [Do([Mill(You, N(2))])]),
+    ])],
+    // The bonus falls again when it recovers. At the end of the turn it may choose itself.
+    "GD05-051": [(abilities: [
+        (on: Always(This, [ApBy(1, Damage(This))])),
+        (on: On(TurnEnd, You), text: [Do([May([Choose("a", (Your, Battle, [Trait(["Tekkadan"])]), 1, 1), Damage(It("a"), N(1)), Ready(It("a"))])])]),
+    ])],
+    // Only from the three cards that went to the trash just now, and one that fits has to be taken.
+    "GD05-052": [(abilities: [
+        (on: On(Deployed, This), text: [
+            Do([May([Choose("a", (Your, Battle, [Other]), 1, 1), Destroy(It("a"))])]),
+            IfYouDo([Mill(You, N(3)), ChooseFrom("b", "milled", [Is(Unit), Trait(["Neo Zeon"])], 1), ToHand(It("b"))]),
+        ]),
+    ])],
+    // Damage from an effect is not being destroyed by it (SO-61), and an enemy's (Neo Zeon) card does not count.
+    "GD05-053": [(abilities: [
+        (on: On(Destroyed, This), text: [Do([If(KilledBy(Effect, Your, [Trait(["Neo Zeon"])]), [ToHand(Card)])])]),
+    ])],
+    // Damage from an effect does not count (Q368). It counts itself.
+    "GD05-054": [(keywords: [(Blocker, 0)], abilities: [
+        (on: On(DestroyedByEffect, Card(Your, [Is(Unit)])), once: true, text: [Do([Draw(N(1))])]),
+    ])],
+    // Damage from an effect is not lowered and does not use up the turn.
+    "GD05-055": [(keywords: [(FirstStrike, 0)], abilities: [
+        (on: Always(This, [Reduce(2, EnemyBattle([]))]), once: true),
+    ])],
+    // The prohibition comes even if it was active already (Q371).
+    "GD05-057": [(abilities: [
+        (on: ActivateMain, once: true, text: [
+            Do([Choose("a", (Your, Battle, [Other]), 1, 1), Destroy(It("a"))]),
+            IfYouDo([Ready(This), Give(This, [CantAttackPlayer], Turn)]),
+        ]),
+    ])],
+    "GD05-058": [(keywords: [(Blocker, 0)])],
+    // The keyword hangs on the resting as the draw does: the Japanese card says both in one sentence.
+    "GD05-059": [(abilities: [
+        (on: On(Attacks, This), text: [
+            Do([Choose("a", (Your, Battle, [Active, Trait(["Gjallarhorn"])]), 1, 1), Rest(It("a"))]),
+            IfYouDo([Draw(N(1)), Give(This, [Kw(HighManeuver, 0)], Turn)]),
+        ]),
+    ])],
+    // Both moments, also in one turn (Q372, Q373).
+    "GD05-060": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Choose("a", (Enemy, Battle, [LvMax(2)]), 1, 1), Destroy(It("a"))])]),
+        (on: On(Attacks, This), text: [Do([Choose("a", (Enemy, Battle, [LvMax(2)]), 1, 1), Destroy(It("a"))])]),
+    ])],
+    "GD05-061": [(abilities: [
+        (on: Always(This, [Kw(Blocker, 0)]), cond: AtLeast(Count(All((Your, Battle, [Other, Trait(["Neo Zeon"])])), []), 1)),
+    ])],
+    "GD05-064": [(abilities: [
+        (on: On(Deployed, This), text: [Do([If(FromTrash, [Choose("a", (Your, Trash, [Is(Pilot), NameHas("Shinn Asuka")]), 1, 1), ToHand(It("a"))])])]),
+    ])],
+    "GD05-065": [(abilities: [
+        (on: Always(This, [Ap(2)]), needs: [Linked], cond: YourTurn),
+    ])],
+    "GD05-066": [(abilities: [
+        (on: On(Deployed, This), text: [
+            Do([May([Choose("a", (Your, Trash, [Is(Unit), Trait(["MF"])]), 2, 2), Exile(It("a"))])]),
+            IfYouDo([Choose("b", (Your, Trash, [Is(Command), Trait(["Special Move"])]), 1, 1), ToHand(It("b"))]),
+        ]),
+        (on: On(Attacks, This), once: true, text: [Do([Choose("a", (Your, Resources, [Rested]), 1, 1), Ready(It("a"))])]),
+    ])],
+    // The keyword goes as soon as no enemy Unit is rested any more, during the attack too (Q375).
+    "GD05-067": [(abilities: [
+        (on: Always(This, [Kw(Suppression, 0)]), cond: AtLeast(Count(All((Enemy, Battle, [Rested])), []), 1)),
+        (on: On(Attacks, This), text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Rest(It("a"))])]),
+    ])],
+    // A Command under a Unit counts as well (Q376), and so does one that was discarded for it (Q397).
+    "GD05-068": [(abilities: [
+        (on: Plays([Trait(["Special Move"])], false), text: [Do([Give(This, [Kw(Suppression, 0)], Turn)])]),
+        (on: On(Attacks, This), needs: [Linked], text: [Do([Give(This, [Ap(2)], Battle)])]),
+    ])],
+    // The look is not optional, only the taking is (Q479). The Command stays under the Unit and costs nothing (Q378, Q379).
+    "GD05-069": [(abilities: [
+        (on: Destroys(by: This, how: Battle, whose: Enemy, what: [Unit]), cond: YourTurn, text: [Do([Look(4, Hand([Is(Command), Trait(["Special Move"])], 1), Random)])]),
+        (on: On(Attacks, This), needs: [Linked], text: [Do([ActivateMain(This)])]),
+    ])],
+    // Whoever fits has to be chosen, itself included (Q380).
+    "GD05-070": [(abilities: [
+        (on: Destroys(by: This, how: Battle, whose: Enemy, what: [Unit]), once: true, cond: YourTurn, text: [Do([
+            Choose("a", (Your, Battle, [Rested, Linked, Trait(["Preventer", "G Team"])]), 1, 1), Ready(It("a")), Give(It("a"), [CantAttack], Turn),
+        ])]),
+    ])],
+}

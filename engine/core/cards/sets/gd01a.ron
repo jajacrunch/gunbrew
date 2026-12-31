@@ -1,0 +1,84 @@
+// Effects of GD01-001 to GD01-027. How to write them: docs/CARD_WRITING.md.
+{
+    // The Unit has the trait itself, so it is reached too (Q119).
+    "GD01-001": [(abilities: [
+        (on: Always(All((Your, Battle, [Trait(["White Base Team"])])), [Kw(Repair, 1)])),
+        (on: On(Paired, This), text: [Do([If(AtLeast(Count(All((Your, Battle, [Other])), []), 2), [Draw(N(1))])])]),
+    ])],
+    "GD01-002": [(abilities: [
+        (on: PlayBy([Linked, NameHas("Unicorn Mode"), LvMin(5), LvMax(5)]), from: Hand),
+        (on: On(Attacks, This), text: [Do([Choose("a", (Enemy, Battle, []), 1, 1), Rest(It("a"))])]),
+    ])],
+    // All twelve or nothing (Q121).
+    "GD01-003": [(abilities: [
+        (on: On(Attacks, This), needs: [Linked], text: [
+            Do([Choose("a", (Your, Trash, []), 12, 12), ShuffleIn(It("a"))]),
+            IfYouDo([Ready(This), Give(This, [Kw(FirstStrike, 0)], Turn)]),
+        ]),
+    ])],
+    "GD01-004": [(keywords: [(Repair, 1)], abilities: [
+        (on: On(Paired, This), text: [Do([Choose("a", (Enemy, Battle, [HpMax(2)]), 1, 1), Rest(It("a"))])]),
+    ])],
+    "GD01-005": [(abilities: [
+        (on: On(Destroyed, This), needs: [Linked], text: [Do([ToHand(ThisPilot)]), Then([Discard(N(1))])]),
+    ])],
+    "GD01-006": [(keywords: [(Repair, 1)], abilities: [
+        (on: Always(This, [Hp(1)]), needs: [Linked]),
+    ])],
+    "GD01-007": [(abilities: [
+        (on: On(Destroyed, This), text: [Do([If(AtLeast(Count(All((Your, Battle, [Trait(["OZ"]), Other])), []), 1), [Draw(N(1))])])]),
+    ])],
+    "GD01-008": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Choose("a", (Enemy, Battle, [Rested]), 1, 1), Damage(It("a"), N(1))])]),
+    ])],
+    // It may choose itself.
+    "GD01-009": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Choose("a", (Your, Battle, [Trait(["White Base Team"])]), 1, 1), Give(It("a"), [Kw(HighManeuver, 0)], Turn)])]),
+    ])],
+    "GD01-010": [(abilities: [
+        (on: On(Paired, This), text: [Do([Choose("a", (Enemy, Battle, [HpMax(3)]), 1, 1), Rest(It("a"))])]),
+    ])],
+    "GD01-012": [(abilities: [
+        (on: On(Paired, This), text: [Do([Choose("a", (Enemy, Battle, [HpMax(3)]), 1, 1), Rest(It("a"))])]),
+    ])],
+    // Anybody's Unit (Q122).
+    "GD01-014": [(abilities: [
+        (on: ActivateAction, once: true, needs: [Linked], text: [Do([Choose("a", (Any, Battle, []), 1, 1), Recover(It("a"), N(1))])]),
+    ])],
+    "GD01-015": [(abilities: [
+        (on: On(Attacks, This), text: [Do([Choose("a", (Your, Battle, []), 1, 1), Recover(It("a"), N(1))])]),
+    ])],
+    "GD01-016": [(abilities: [
+        (on: Always(This, [Cost(-1)]), from: Hand, cond: AtLeast(Count(All((Your, Battle, [Trait(["Earth Federation"])])), []), 2)),
+    ])],
+    "GD01-017": [(keywords: [(Repair, 1)])],
+    "GD01-019": [(abilities: [
+        (on: Always(This, [Kw(Blocker, 0)]), cond: AtLeast(Count(All((Enemy, Battle, [])), []), 4)),
+    ])],
+    "GD01-020": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Choose("a", (Enemy, Battle, [Rested]), 1, 1), Damage(It("a"), N(1))])]),
+    ])],
+    // A Command with a Pilot part is no Pilot card (Q162).
+    "GD01-023": [(abilities: [
+        (on: ActivateMain, cost: [Discard([Is(Unit), Trait(["Zeon", "Neo Zeon"])])], text: [Do([If(AtMost(Count(This, [Paired]), 0), [
+            Choose("a", (Your, Trash, [Is(Pilot), Trait(["Newtype"]), LvMax(3)]), 1, 1), Pair(It("a"), This),
+        ])])]),
+    ])],
+    // Both sides (Q126).
+    "GD01-024": [(keywords: [(HighManeuver, 0)], abilities: [
+        (on: On(Deployed, This), text: [Do([Damage(All((Any, Battle, [LvMax(5)])), N(3))])]),
+    ])],
+    // The keyword comes even when no Resource is left to place (Q127).
+    "GD01-025": [(abilities: [
+        (on: On(Paired, This), needs: [Paired([Trait(["Operation Meteor"])])], text: [Do([PlaceRested(N(1))]), Then([Give(This, [Kw(FirstStrike, 0)], Turn)])]),
+    ])],
+    "GD01-026": [(abilities: [
+        (on: On(Destroyed, This), needs: [Paired([])], text: [Do([DeployTokens("T-006", N(1), true)])]),
+    ])],
+    // Both sides (Q128).
+    "GD01-027": [(keywords: [(Breach, 4)], abilities: [
+        (on: On(Deployed, This), text: [Do([If(AtLeast(Count(All((Your, Trash, [Is(Unit), Trait(["Zeon", "Neo Zeon"])])), []), 10), [
+            Damage(All((Any, Battle, [Has(Blocker)])), N(4)),
+        ])])]),
+    ])],
+}

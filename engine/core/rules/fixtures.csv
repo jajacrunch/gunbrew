@@ -1,0 +1,206 @@
+id,type,colour,lv,cost,ap,hp,traits,link,text
+FIX-FILL,Unit,blue,1,1,1,1,(Alpha),,none. Filler for decks and Shields; no Burst
+FIX-Uxy,Unit,blue,2,1,x,y,(Alpha),,"none. Pattern: FIX-U25 has AP 2 and HP 5. A suffix adds a keyword effect to the text: +Blocker, +FirstStrike, +HighManeuver, +Suppression, +Repair1, +Breach2, +Support1 and so on"
+FIX-Bxy,Base,blue,2,1,x,y,(Alpha),,none. Pattern as FIX-Uxy: FIX-B05 has AP 0 and HP 5
+FIX-RES,Resource,,,,,,,,none. Basic Resource
+FIX-EXR,EX Resource token,,0,0,,,,,none
+FIX-EXB,EX Base token,,0,0,0,3,,,none
+FIX-TOK,Unit token,,0,0,2,2,(Alpha),,none
+FIX-UG22,Unit,green,2,1,2,2,(Gamma),,none
+FIX-UP22,Unit,purple,2,1,2,2,(Alpha),,none
+FIX-UTWO,Unit,blue,3,2,2,2,(Alpha) (Gamma),,"none. Card name ""Orla Prime""; also has the second card name ""Orla"""
+FIX-U6,Unit,blue,6,4,4,4,(Alpha),,"none. High level, high cost"
+FIX-UL,Unit,blue,3,2,2,3,(Alpha),[Kay],none. Links with a Pilot named Kay
+FIX-ULT,Unit,blue,3,2,2,3,(Alpha),(Beta) trait,none. Links with any (Beta) Pilot
+FIX-UDEP,Unit,blue,2,1,2,2,(Alpha),,[Deploy] Draw 1.
+FIX-UDEPT,Unit,blue,2,1,2,2,(Alpha),,[Deploy] 1 damage to an enemy Unit of your choice.
+FIX-UATK,Unit,blue,2,1,2,3,(Alpha),,[Attack] Draw 1.
+FIX-UATKT,Unit,blue,2,1,2,3,(Alpha),,[Attack] 2 damage to an enemy Unit of your choice.
+FIX-UATKP,Unit,blue,2,1,2,3,(Alpha),,"When this Unit attacks a player, draw 1."
+FIX-UATKB,Unit,blue,2,1,2,3,(Alpha),,[Attack] AP+2 for this Unit until the battle ends.
+FIX-UDES,Unit,blue,2,1,2,2,(Alpha),,[Destroyed] Draw 1.
+FIX-UDEST,Unit,blue,2,1,2,2,(Alpha),,[Destroyed] 1 damage to an enemy Unit of your choice.
+FIX-UDESP,Unit,blue,2,1,2,2,(Alpha),,"[Destroyed] If this Unit had a Pilot, draw 2."
+FIX-UPAIR,Unit,blue,2,1,2,2,(Alpha),,[When Paired] Draw 1.
+FIX-UPAIRQ,Unit,blue,2,1,2,2,(Alpha),,[When Paired: (Beta) Pilot] Draw 1.
+FIX-UDP,Unit,blue,2,1,2,2,(Alpha),,[During Pair] This Unit gets AP+2.
+FIX-UDPQ,Unit,blue,2,1,2,2,(Alpha),,[During Pair: (Beta) Pilot] [Attack] Draw 1.
+FIX-UWL,Unit,blue,3,2,2,3,(Alpha),[Kay],[When Linked] Draw 1.
+FIX-UDL,Unit,blue,3,2,2,3,(Alpha),[Kay],[During Link] This Unit gets AP+2.
+FIX-UOPT,Unit,blue,2,1,2,2,(Alpha),,[Activate Main] [Once per Turn] Draw 1.
+FIX-UMAIN,Unit,blue,2,1,2,2,(Alpha),,[Activate Main] (1): This Unit gets AP+1 during this turn.
+FIX-UTWOC,Unit,blue,2,1,2,2,(Alpha),,"[Activate Main] (1), rest this Unit: Draw 1."
+FIX-UALLT,Unit,blue,2,1,2,2,(Alpha),,[Activate Main] (1): AP+2 for all own Units until the turn ends.
+FIX-UACT,Unit,blue,2,1,2,2,(Alpha),,[Activate Action] (1): Choose 1 Unit. Deal 1 damage to it.
+FIX-UPING,Unit,blue,2,1,2,2,(Alpha),,[Activate Main] (1): 1 damage to an enemy Unit of your choice.
+FIX-UAURA,Unit,blue,3,2,2,2,(Gamma),,Your (Alpha) Units get AP+1.
+FIX-UNORES,Unit,blue,3,2,2,2,(Gamma),,Enemy Units can't recover HP.
+FIX-UNOPL,Unit,blue,3,2,2,2,(Gamma),,An attack of this Unit cannot be aimed at the enemy player.
+FIX-USTART,Unit,blue,2,1,2,2,(Alpha),,"At the start of your turn, draw 1."
+FIX-UEND,Unit,blue,2,1,2,2,(Alpha),,"At the end of your turn, draw 1."
+FIX-UEXP,Unit,blue,2,1,2,2,(Alpha),,"When an effect lasting ""during this turn"" on this Unit ends, draw 1."
+FIX-UHIT,Unit,blue,2,1,2,4,(Alpha),,"When this Unit receives damage, draw 1."
+FIX-UREST2,Unit,blue,2,1,2,4,(Alpha),,"When one or more enemy Units are destroyed, draw 1."
+FIX-URED,Unit,blue,2,1,2,4,(Alpha),,"When this Unit receives damage, reduce it by 1."
+FIX-URED2,Unit,blue,2,1,2,4,(Alpha),,"When this Unit receives damage, reduce it by 2."
+FIX-USUB,Unit,blue,3,2,2,2,(Alpha),,"When this Unit would be destroyed, return it to its owner's hand instead."
+FIX-UBAT,Unit,blue,4,3,3,4,(Alpha),,[Activate Main] (1): Choose 1 enemy Unit. It and this Unit begin a battle that consists of the damage step alone.
+FIX-UDEV,Unit,blue,4,3,2,2,(Alpha),,[Deploy] <Development 2> Draw 1.
+FIX-UGAIN,Unit,blue,2,1,2,2,(Alpha),,[Deploy] An own Unit of your choice has <Repair 2> until the turn ends.
+FIX-USHLD,Unit,blue,2,1,2,2,(Alpha),,[Deploy] Take one own Shield into hand.
+FIX-UMILL,Unit,blue,2,1,2,2,(Alpha),,[Deploy] The top two cards of your deck go to your trash.
+FIX-UEXR,Unit,blue,3,2,2,2,(Alpha),,[Deploy] Place 3 active EX Resources.
+FIX-UTOK2,Unit,blue,3,2,2,2,(Alpha),,[Deploy] Deploy 2 FIX-TOK.
+FIX-UPAY,Unit,blue,3,2,2,2,(Alpha),,"When one or more of your EX Resources are used to pay a cost, draw 1."
+FIX-UX2,Unit,blue,3,2,2,2,(Alpha),,[Deploy] Do this X times: draw 1. X is the number of enemy Units minus 2.
+FIX-UG,Unit,blue,2,1,1,1,(G Generation),,none
+FIX-PKAY,Pilot,blue,2,1,+1,+1,(Beta),,"none. Card name ""Kay"""
+FIX-PZR,Pilot,red,2,1,+1,+1,(Zeon),,"none. Card name ""Zer"""
+FIX-PLEE,Pilot,blue,2,1,+1,+1,(Gamma),,"none. Card name ""Lee"""
+FIX-PKLM,Pilot,blue,2,1,+1,+1,(Gamma),,"none. Card name ""Kay & Lum"""
+FIX-PATK,Pilot,blue,2,1,+1,+0,(Gamma),,"Above the name: [Burst] Add this card to your hand. Below the name: [Attack] Draw 1. Card name ""Nox"""
+FIX-PTRASH,Pilot,blue,2,1,+1,+1,(Gamma),,"Below the name: [Activate Main] From your trash (1): Return this card from your trash to your hand. Card name ""Rue"""
+FIX-CDRAW,Command,blue,1,1,,,,,[Main] Draw 1.
+FIX-CACT,Command,blue,1,1,,,,,[Action] Draw 1.
+FIX-CDMG,Command,blue,1,1,,,,,[Main]/[Action] 2 damage to an enemy Unit of your choice.
+FIX-CBNC,Command,blue,1,1,,,,,[Main]/[Action] Choose 1 Unit. Return it to its owner's hand.
+FIX-CKILL,Command,blue,1,1,,,,,[Main]/[Action] Choose 1 Unit. Destroy it.
+FIX-CTHEN,Command,blue,1,1,,,,,"[Main] 1 damage to an enemy Unit of your choice. Then, draw 1."
+FIX-CTHEN2,Command,blue,1,1,,,,,"[Main] Draw 1. Then, 1 damage to an enemy Unit of your choice."
+FIX-CIFDO,Command,blue,1,1,,,,,"[Main] Rest an active own Unit of your choice. If you do, rest an enemy Unit of your choice."
+FIX-CIFDIS,Command,blue,1,1,,,,,"[Main] Discard 1. If you do, draw 2."
+FIX-CTWO,Command,blue,1,1,,,,,[Main] Choose 2 enemy Units. Rest them.
+FIX-C1TO2,Command,blue,1,1,,,,,[Main] Choose 1 to 2 enemy Units. Rest them.
+FIX-CBOTH,Command,blue,1,1,,,,,[Main] Pick one own and one enemy Unit: 1 damage to each.
+FIX-CPIL,Command,blue,2,1,+1,+1,(Beta),,"[Main]/[Action] Draw 1. Pilot part: name ""Kay"", trait (Beta), AP+1, HP+1"
+FIX-CBUFF,Command,blue,1,1,,,,,[Main]/[Action] Choose 1 Unit. It gets HP+2 during this turn.
+FIX-CAPM,Command,blue,1,1,,,,,[Main]/[Action] Choose 1 Unit. It gets AP-2 during this turn.
+FIX-CAPP,Command,blue,1,1,,,,,[Main]/[Action] A Unit of your choice has AP+3 until the turn ends.
+FIX-CHEAL,Command,blue,1,1,,,,,[Main]/[Action] Choose 1 Unit. It recovers 3 HP.
+FIX-CREST,Command,blue,1,1,,,,,"[Main]/[Action] Choose 1 Unit. Rest it. Then, draw 1."
+FIX-CTRASH,Command,blue,1,1,,,,,[Main] Take a Unit card of your choice from your trash into hand.
+FIX-CLOOK,Command,blue,1,1,,,,,[Main] See the top three cards of your deck. One Unit card among them may be shown and taken into hand; the others go to the bottom in an order of your choice.
+FIX-CBAT,Command,blue,1,1,,,,,[Main] Pick one own and one enemy Unit: they fight a battle of the damage step alone.
+FIX-CALL2,Command,blue,1,1,,,,,[Main] Deal 2 damage to all Units.
+FIX-CRES,Command,blue,1,1,,,,,[Main] Choose 1 enemy Resource. Destroy it.
+FIX-CHAND,Command,blue,1,1,,,,,[Main] Choose 1 Unit card from your hand. Deploy it.
+FIX-CCONC,Command,blue,1,1,,,,,[Main] Each player chooses 1 of their own Units. Rest them.
+FIX-CSHUF,Command,blue,1,1,,,,,[Main] Shuffle your deck.
+FIX-CREM,Command,blue,1,1,,,,,[Main] Choose 1 enemy Unit. Exile it from the game.
+FIX-SDRAW,Command,blue,1,1,,,,,[Burst] Draw 1. [Main] Draw 1.
+FIX-SPING,Unit,blue,2,1,2,2,(Alpha),,[Burst] 1 damage to an enemy Unit of your choice.
+FIX-SHAND,Unit,blue,2,1,2,2,(Alpha),,[Burst] Add this card to your hand.
+FIX-SBASE,Base,blue,2,1,0,5,(Alpha),,[Burst] Deploy this card. [Deploy] Take one own Shield into hand.
+FIX-USAVE,Unit,blue,3,2,2,2,(Alpha),,"If you would lose the game, exile this Unit from the game instead."
+FIX-URUSH,Unit,blue,2,1,2,2,(Alpha),,This Unit may attack on the turn it is deployed.
+FIX-UONR,Unit,blue,2,1,2,4,(Alpha),,"When this Unit is rested by an effect, draw 1."
+FIX-CDIS2,Command,blue,1,1,,,,,"[Main] Discard 2. Then, draw 1."
+FIX-CNUM,Command,blue,1,1,,,,,[Main] Choose a number of 3 or less. Put that many cards from the top of your deck into your trash.
+FIX-CBURN,Command,blue,1,1,,,,,[Main] Deal 1 damage to the enemy player.
+FIX-CEACHM,Command,blue,1,1,,,,,[Main] Each player puts the top card of their deck into their trash.
+FIX-CDRAW2,Command,blue,1,1,,,,,[Main] Draw 2.
+FIX-CNAME,Command,blue,1,1,,,,,"[Main] Choose 1 Unit named ""Orla"". Rest it."
+FIX-CNAMEP,Command,blue,1,1,,,,,"[Main] Choose 1 Unit with ""Orla"" in its name. Rest it."
+FIX-UORLA,Unit,blue,2,1,2,2,(Alpha),,"none. Card name ""Orla"""
+FIX-UORLAX,Unit,blue,2,1,2,2,(Alpha),,"none. Card name ""Orla Custom"""
+FIX-CCOL,Command,blue,1,1,,,,,[Main] Choose 1 blue Unit. Rest it.
+FIX-CTRAIT,Command,blue,1,1,,,,,[Main] Choose 1 (Gamma) Unit. Rest it.
+FIX-CZONE,Command,blue,1,1,,,,,[Main] Choose 1 Unit with the Earth zone. Rest it.
+FIX-UEARTH,Unit,blue,2,1,2,2,(Alpha),,"none. Zone: Space, Earth"
+FIX-USPACE,Unit,blue,2,1,2,2,(Alpha),,none. Zone: Space
+FIX-CLV0,Command,blue,1,1,,,,,[Main] Choose 1 Unit that is Lv.1 or lower. Rest it.
+FIX-CCOST0,Command,blue,1,1,,,,,[Main] Choose 1 Unit with cost 0. Rest it.
+FIX-CPLV,Command,blue,1,1,,,,,"[Main] If your Lv. is at least 7, draw 1."
+FIX-UHAND,Unit,blue,2,1,2,2,(Alpha),,"[Activate Main] From your hand, discard this card: Draw 1."
+FIX-CBOT,Command,blue,1,1,,,,,[Main] Choose 2 cards from your trash. Put them on the bottom of your deck in any order.
+FIX-CTCNT,Command,blue,1,1,,,,,"[Main] If your trash holds at least 2, draw 1."
+FIX-STCNT,Unit,blue,2,1,2,2,(Alpha),,"[Burst] If there are 1 or more cards in your trash, draw 1."
+FIX-CMILL3,Command,blue,1,1,,,,,[Main] The top three cards of your deck go to your trash. Draw 1 for every Pilot card among them.
+FIX-CPEEK,Command,blue,1,1,,,,,[Main] Look at the enemy player's hand.
+FIX-CFIELD,Command,blue,1,1,,,,,[Main] Choose 1 active card on the enemy field. Rest it.
+FIX-CRAMP2,Command,blue,1,1,,,,,[Main] Place 2 active Resource cards from your resource deck into your resource area.
+FIX-URAMP,Unit,blue,2,1,2,2,(Alpha),,"When one or more Resources are placed in your resource area, draw 1."
+FIX-CRET,Command,blue,1,1,,,,,[Main] Draw 1. Put this card on the bottom of your deck.
+FIX-CBNCB,Command,blue,1,1,,,,,[Main] Choose 1 Unit. Put it on the bottom of its owner's deck.
+FIX-CPILD,Command,blue,2,1,+1,+1,(Beta),,"[Main] 2 damage to an enemy Unit of your choice. Pilot part: name ""Tam"", trait (Beta), AP+1, HP+1"
+FIX-UCALL,Unit,blue,3,2,2,2,(Alpha),,[Activate Main] [Once per Turn] Pick an own Unit whose Pilot is a Command card and activate the [Main] effect of that card.
+FIX-UIMMC,Unit,blue,3,2,2,4,(Alpha),,Enemy Command effects can't choose this Unit.
+FIX-PKAYRA,Pilot,blue,2,1,+1,+1,(Gamma),,"none. Card name ""Kayra"""
+FIX-CREADY,Command,blue,1,1,,,,,[Main] An own Resource of your choice becomes active.
+FIX-UNBAT,Unit,blue,3,2,2,2,(Alpha),,This Unit receives no battle damage when the source is an enemy Unit.
+FIX-UREC,Unit,blue,2,1,2,4,(Alpha),,"When this Unit recovers HP, draw 1."
+FIX-UTPLAY,Unit,blue,2,1,2,2,(Alpha),,You may play this card from your trash.
+FIX-CSAC,Command,blue,1,1,,,,,[Main] Choose 1 of your Units. Put it into its owner's trash.
+FIX-CRND,Command,blue,1,1,,,,,[Main] The enemy player discards 1 at random.
+FIX-CDISC,Command,blue,1,1,,,,,[Main] Discard 1.
+FIX-USHUF,Unit,blue,2,1,2,2,(Alpha),,"When you shuffle your deck, this Unit gets AP+1 during this turn."
+FIX-UBOUN,Unit,blue,2,1,2,2,(Alpha),,"When one of your Units is returned to your hand, draw 1."
+FIX-UOTHD,Unit,blue,2,1,2,2,(Alpha),,"When one of your other Units is destroyed, draw 1."
+FIX-CFIGHT,Command,blue,1,1,,,,,[Action] 1 damage to an enemy Unit of your choice that fights one of yours.
+FIX-CFIGHT2,Command,blue,1,1,,,,,[Action] Choose 1 of your Units that is battling. It recovers 1 HP.
+FIX-CSLASH,Command,blue,1,1,,,,,[Main] Take a Unit card with (Gamma) or (Delta) of your choice from your trash into hand.
+FIX-UDELTA,Unit,blue,2,1,2,2,(Delta),,none
+FIX-CPERM,Command,blue,1,1,,,,,[Main] An own Unit of your choice has [Destroyed] Draw 1. until the turn ends.
+FIX-UTHEN,Unit,blue,2,1,2,2,(Alpha),,"[Deploy] Choose 1 enemy Unit. Rest it. Then, draw 1."
+FIX-UIFDO,Unit,blue,2,1,2,2,(Alpha),,"[Deploy] You may discard 1. If you do, draw 2."
+FIX-CNEW,Command,blue,1,1,,,,,[Main] Deploy 1 FIX-TOK rested.
+FIX-UDRST,Unit,blue,2,1,2,2,(Alpha),,"When this Unit is set as active, draw 1."
+FIX-UATKA,Unit,blue,2,1,2,3,(Alpha),,Active enemy Units can be attacked by this Unit.
+FIX-UBLKD,Unit,blue,2,1,2,2,(Alpha),,"<Blocker>. When this Unit uses its <Blocker>, 3 damage to an enemy Unit of your choice."
+FIX-CACTIV,Command,blue,1,1,,,,,[Main]/[Action] Choose 1 of your Units. Set it as active.
+FIX-CBDMG,Command,blue,1,1,,,,,[Main]/[Action] 5 damage to an enemy Base of your choice.
+FIX-UATKSB,Unit,blue,2,1,2,3,(Alpha),,[Attack] Return this Unit to its owner's hand.
+FIX-PATKT,Pilot,blue,2,1,+1,+1,(Gamma),,"Below the name: [Attack] 2 damage to an enemy Unit of your choice. Card name ""Vim"""
+FIX-UDES3,Unit,blue,2,1,2,3,(Alpha),,[Destroyed] Draw 1.
+FIX-USTKILL,Unit,blue,2,1,2,2,(Alpha),,"At the start of your turn, choose 1 Unit. Destroy it."
+FIX-UAURAH,Unit,blue,3,2,2,2,(Gamma),,Your (Alpha) Units get HP+1.
+FIX-UFREEZE,Unit,blue,3,2,2,2,(Gamma),,Enemy Units can't attack on the turn they are deployed.
+FIX-CHP2,Command,blue,1,1,,,,,[Main]/[Action] Destroy an enemy Unit of your choice that has HP 2 or lower.
+FIX-UDDMG,Unit,blue,2,1,3,3,(Alpha),,"When an enemy Unit is destroyed with damage, draw 1."
+FIX-CMODE,Command,blue,1,1,,,,,[Main] Choose 1 of these effects: (a) destroy an enemy Unit of your choice that has HP 2 or lower; (b) draw 1.
+FIX-UGUARD,Unit,blue,2,1,2,2,(Alpha),,"When one of your other Units would be destroyed, you may destroy this Unit instead."
+FIX-UDCNT,Unit,blue,2,1,2,2,(Alpha),,"[Destroyed] If your trash holds at least 2, draw 1."
+FIX-USELF,Unit,blue,2,1,2,3,(Alpha),,[Attack] Recovers 1 HP.
+FIX-PATKAP,Pilot,blue,2,1,+1,+1,(Gamma),,"Below the name: [Attack] Choose 1 enemy Unit. Deal damage to it equal to this Unit's AP. Card name ""Wen"""
+FIX-UEXP2,Unit,blue,2,1,2,2,(Alpha),,"When an effect lasting ""during this turn"" on this Unit ends, all your (Gamma) Units get AP+1 during this turn."
+FIX-CDESB,Command,blue,1,1,,,,,[Main] Deploy 1 Base card from your hand.
+FIX-BDES,Base,blue,2,1,0,5,(Alpha),,[Destroyed] Draw 1.
+FIX-CEACH,Command,blue,1,1,,,,,[Main] Every enemy player picks an active Unit of their own; the picked Units are rested.
+FIX-USUPF,Unit,blue,2,1,2,2,(Alpha),,[Activate Main] Rest this Unit: a friendly Unit of your choice has AP+1 until the turn ends.
+FIX-CYOUR,Command,blue,1,1,,,,,[Main] An own Unit of your choice has AP+1 until the turn ends.
+FIX-UDEVT,Unit,blue,4,3,2,2,(Alpha),,[Deploy] <Development 2> 1 damage to an enemy Unit of your choice.
+FIX-CSHD,Command,blue,1,1,,,,,[Main] Destroy the top Shield of the enemy player.
+FIX-SMAIN,Command,blue,1,1,,,,,[Burst] Activate this card's [Main] effect. [Main] 2 damage to an enemy Unit of your choice.
+FIX-UOPTT,Unit,blue,2,1,2,6,(Alpha),,"[Once per Turn] When this Unit receives damage, draw 1."
+FIX-CGBLK,Command,blue,1,1,,,,,"[Main] All your Units gain <Blocker>, <First Strike>, <High-Maneuver> and <Suppression> during this turn."
+FIX-CGNUM,Command,blue,1,1,,,,,[Main] An own Unit of your choice has <Breach 1> and <Support 1> until the turn ends.
+FIX-UATKBT,Unit,blue,4,3,3,6,(Alpha),,[Attack] Choose 1 enemy Unit. It and this Unit begin a battle that consists of the damage step alone.
+FIX-CHRST,Command,blue,1,1,,,,,[Main] Deploy 1 Unit card from your hand rested.
+FIX-UACTE,Unit,blue,2,1,2,4,(Alpha),,"When this Unit is set as active by an effect, draw 1."
+FIX-CUNP,Command,blue,1,1,,,,,[Main]/[Action] Choose 1 Pilot paired with one of your Units. Return it to its owner's hand.
+FIX-PWPD,Pilot,blue,2,1,+1,+1,(Gamma),,"Below the name: [When Paired] A Unit card of Lv.2 or below may be deployed from your hand. Card name ""Sol"""
+FIX-CTHENT,Command,blue,1,1,,,,,"[Main] Draw 1. Then, if your trash holds at least 2, draw 1."
+FIX-TOKB,Unit token,,0,0,2,4,(Alpha),,<Blocker>
+FIX-CNOTOK,Command,blue,1,1,,,,,"[Burst] If you have no (Alpha) Unit tokens in play, deploy 1 FIX-TOK. [Main] If you have no (Alpha) Unit tokens in play, deploy 1 FIX-TOK or 1 FIX-TOKB."
+FIX-CBHEAL,Command,blue,1,1,,,,,[Main] Choose 1 of your Bases. It recovers 2 HP.
+FIX-UNDES,Unit,blue,2,1,2,2,(Alpha),,This Unit can't be destroyed by enemy effects.
+FIX-UOTHE,Unit,blue,2,1,2,2,(Alpha),,"When one of your other Units is destroyed by an effect, draw 1."
+FIX-UBOMB,Unit,blue,2,1,0,1,(Alpha),,[Activate Action] Destroy this Unit: 6 damage to the enemy Base or Shield of your choice that it fights.
+FIX-UCHN,Unit,blue,2,1,2,2,(Alpha),,[Deploy] Deploy 1 Unit card from your hand.
+FIX-UWATCH,Unit,blue,2,1,2,2,(Alpha),,"When another of your Units is deployed, draw 1."
+FIX-UBIF,Unit,blue,2,1,2,5,(Alpha),,"While you have 2 or more other Units, this Unit gains <Blocker>."
+FIX-UIFT,Unit,blue,2,1,2,2,(Alpha),,"[Deploy] If you have a (Gamma) Unit, draw 1. Then, discard 1."
+FIX-CIFT,Command,blue,1,1,,,,,"[Main] If at least 2 enemy Units are there, 1 damage to an enemy Unit of your choice."
+FIX-UIF5,Unit,blue,2,1,3,3,(Alpha),,"[Attack] If its AP is at least 5, draw 1."
+FIX-PATKB,Pilot,blue,2,1,+0,+0,(Gamma),,"Below the name: [Attack] AP+2 for this Unit until the battle ends. Card name ""Ulm"""
+FIX-BSUB,Base,blue,2,1,0,5,(Alpha),,"If a Unit's effect would rest one of your Units, this Base may be rested in its place."
+FIX-UTRAN,Unit,blue,2,1,2,4,(Alpha),,"[Activate Action] (1): Pick another own Unit. Until the battle ends it takes the battle damage meant for this Unit."
+FIX-UMPD,Unit,blue,2,1,2,2,(Alpha),,"When battle damage of this Unit destroys an enemy Shield: the enemy player it belongs to (in a team each of its players in turn until one does) may discard 1; if nobody does you draw 1."
+FIX-CNENE,Command,blue,1,1,,,,,[Main] Draw 1 for each enemy player.
+FIX-UOPTA,Unit,blue,2,1,2,4,(Alpha),,"[Once per Turn] When battle damage of another own Unit destroys an enemy Unit, this Unit becomes active."
+FIX-UFSL,Unit,blue,2,1,2,2,(Alpha),,"<First Strike> as long as the enemy Unit it fights has Lv.2 or below."
+FIX-UBL4,Unit,blue,4,2,2,2,(Alpha),,<Blocker>
+FIX-USPL,Unit,blue,2,1,3,3,(Alpha),,"While an enemy Unit is rested, this Unit gains <Suppression>."
+FIX-UVDEP,Unit,purple,2,1,2,2,(Vagan),,[Deploy] Draw 1.
+FIX-CAPAIR,Command,white,1,1,,,,,[Action] Choose 1 Pilot card in your hand and 1 of your Units without a Pilot. Pair them.
+FIX-CADEP,Command,white,1,1,,,,,[Action] Choose 1 Unit card in your hand. Deploy it.

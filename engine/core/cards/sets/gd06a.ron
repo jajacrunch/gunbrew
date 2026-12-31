@@ -1,0 +1,85 @@
+// Effects of GD06-001 to GD06-022 and T-030, T-034 to T-036. How to write them: docs/CARD_WRITING.md.
+{
+    // Only an attack declared on it counts, not one that a <Blocker> or an effect turns to it later (SO-81).
+    "GD06-001": [(abilities: [
+        (on: On(Attacked, This), once: true, text: [Do([Draw(N(1))])]),
+        (on: Always(This, [Kw(HighManeuver, 0)]), needs: [Paired([])]),
+    ])],
+    // Unit, Base or Shield, whatever falls to its battle damage (Q489).
+    "GD06-002": [(abilities: [
+        (on: Destroys(by: This, how: Battle, whose: Enemy, what: [Unit, Base, Shield]), once: true, cond: YourTurn, text: [Do([Choose("a", (Your, Battle, [Trait(["Orb"])]), 1, 1), Recover(It("a"), N(3))])]),
+        (on: On(Deployed, This), text: [
+            Do([May([Choose("a", (Your, Trash, [Is(Unit)]), 3, 3), Exile(It("a"))])]),
+            IfYouDo([Choose("b", (Enemy, Battle, [Active]), 1, 1), ToHand(It("b"))]),
+        ]),
+    ])],
+    "GD06-003": [(abilities: [
+        (on: Always(This, [ApBy(1, Count(All((Your, Hand, [])), []))])),
+        (on: On(Attacks, This), text: [Do([If(All([
+            AtLeast(Count(All((Friendly, Battle, [Trait(["Alphacide"]), Other])), []), 1), AtMost(Count(All((Your, Hand, [])), []), 5),
+        ]), [Draw(N(1))])])]),
+    ])],
+    // In somebody else's turn nothing of it happens, the discard included.
+    "GD06-004": [(abilities: [
+        (on: On(Destroyed, This), needs: [Linked], text: [Do([If(YourTurn, [ToHand(ThisPilot)])]), Then([Discard(N(1))])]),
+    ])],
+    "GD06-005": [(abilities: [
+        (on: On(Attacks, This), text: [Do([May([Choose("a", (Enemy, Battle, [Damaged, LvMax(5)]), 1, 1), ToHand(It("a"))])])]),
+    ])],
+    "GD06-006": [(abilities: [
+        (on: On(Deployed, This), text: [Do([If(AtLeast(Count(All((Friendly, Battle, [Trait(["Alphacide"]), Other])), []), 1), [
+            May([Choose("a", (Enemy, Battle, [HpMax(3)]), 1, 1), ToHand(It("a"))]),
+        ])])]),
+    ])],
+    "GD06-007": [(keywords: [(Repair, 2)], abilities: [
+        (on: On(Deployed, This), text: [Do([Choose("a", (Enemy, Battle, [Rested]), 1, 1), Damage(It("a"), N(2))])]),
+    ])],
+    "GD06-008": [(abilities: [
+        (on: On(Attacks, This), text: [Do([If(AtLeast(Count(All((Friendly, Base, [Trait(["Earth Federation"])])), []), 1), [Give(This, [Ap(2)], Turn)])])]),
+    ])],
+    "GD06-009": [(abilities: [
+        (on: On(Deployed, This), text: [Do([May([Choose("a", (Enemy, Battle, [HpMin(1), HpMax(1)]), 1, 1), ToHand(It("a"))])])]),
+    ])],
+    "GD06-010": [(abilities: [
+        (on: On(Linked, This), text: [Do([Draw(N(1))])]),
+    ])],
+    // This Unit is one of them.
+    "GD06-011": [(abilities: [
+        (on: On(Linked, This), text: [Do([Give(All((Your, Battle, [])), [Kw(Repair, 1)], Turn)])]),
+    ])],
+    "GD06-014": [(abilities: [
+        (on: Always(This, [Kw(Blocker, 0)]), cond: AtLeast(Count(All((Enemy, Battle, [])), []), 3)),
+    ])],
+    "GD06-015": [(abilities: [
+        (on: Always(This, [Kw(Blocker, 0)]), needs: [Paired([Trait(["Orb"])])]),
+    ])],
+    "GD06-017": [(abilities: [
+        (on: Always(This, [Kw(Blocker, 0)]), cond: AtLeast(Count(All((Friendly, Battle, [Trait(["Alphacide"]), Other])), []), 1)),
+    ])],
+    // It may choose itself; a Base needs the first trait, the second one will not do.
+    "GD06-018": [(keywords: [(Breach, 1)], abilities: [
+        (on: ActivateAction, once: true, needs: [Paired([])], text: [Do([
+            Choose("a", (Your, Field, [OneOf([AllOf([Is(Unit), Trait(["Neo Zeon", "Long-Range Weapon"])]), AllOf([Is(Base), Trait(["Neo Zeon"])])])]), 1, 1),
+            PassDamage(This, It("a"), Battle),
+        ])]),
+    ])],
+    // T-031 Turn X (Arms), T-032 Turn X (Legs).
+    "GD06-019": [(abilities: [
+        (on: Always(All((Your, Battle, [Token, Rested])), [MustBeAttackedBy([])])),
+        (on: On(Attacks, This), text: [Do([If(AtMost(Count(All((Your, Battle, [Token, Trait(["Ghingnham Fleet"])])), []), 0), [DeployTokenList(["T-031", "T-032"], true)])])]),
+    ])],
+    // It counts itself among the destroyers; battle or effect (Q497), Unit, Base or Shield (Q496).
+    "GD06-020": [(abilities: [
+        (on: Destroys(by: Card(Your, [Is(Unit), Trait(["Neo Zeon"])]), how: Damage, whose: Enemy, what: [Unit, Base, Shield]), cond: YourTurn, text: [Do([Recover(This, N(1))])]),
+    ])],
+    "GD06-021": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Choose("a", (Your, Battle, [Token]), 1, 1), DeployCopy(It("a"), true)])]),
+    ])],
+    "GD06-022": [(abilities: [
+        (on: On(Linked, This), text: [Do([Choose("a", (Enemy, Battle, [ApMax(3)]), 1, 1), Battle(This, It("a"))])]),
+    ])],
+    "T-030": [(keywords: [(Blocker, 0)])],
+    "T-034": [(keywords: [(FirstStrike, 0)])],
+    "T-035": [(keywords: [(HighManeuver, 0)])],
+    "T-036": [(keywords: [(Breach, 3)])],
+}

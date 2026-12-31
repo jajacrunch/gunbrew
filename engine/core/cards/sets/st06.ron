@@ -1,0 +1,52 @@
+// Effects of ST06-001 to ST06-015. How to write them: docs/CARD_WRITING.md.
+{
+    "ST06-001": [(abilities: [
+        (on: On(Linked, This), text: [Do([If(AtLeast(Count(All((Friendly, Battle, [Trait(["Clan"]), Other])), []), 1), [Give(This, [Kw(FirstStrike, 0)], Turn)])])]),
+    ])],
+    "ST06-002": [(abilities: [
+        (on: On(Deployed, This), text: [Do([If(AtLeast(Count(All((Friendly, Battle, [Trait(["Clan"]), Other])), []), 1), [
+            Choose("a", (Enemy, Battle, []), 1, 1), Damage(It("a"), N(1)),
+        ])])]),
+    ])],
+    "ST06-003": [(keywords: [(Support, 1)])],
+    // It may choose itself.
+    "ST06-005": [(keywords: [(Breach, 1)], abilities: [
+        (on: On(Attacks, This), text: [Do([Choose("a", (Friendly, Battle, [Trait(["Clan"])]), 1, 2), Give(It("a"), [Ap(2)], Turn)])]),
+    ])],
+    "ST06-007": [(abilities: [
+        (on: On(Deployed, This), text: [Do([Choose("a", (Your, Battle, [Trait(["Clan"]), Other]), 1, 1), Give(It("a"), [MayAttackActive([ApMax(3)])], Turn)])]),
+    ])],
+    // Any type of card; a Command with the trait beside its Pilot part counts too (SO-10).
+    "ST06-009": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Linked, This), below: true, text: [Do([LookTake(1, [Trait(["Clan"])], 1)])]),
+    ])],
+    // The attacking Unit counts itself.
+    "ST06-010": [(abilities: [
+        (on: Burst, text: [Do([ToHand(Card)])]),
+        (on: On(Attacks, This), needs: [Linked], below: true, text: [Do([If(AtLeast(Count(All((Your, Battle, [Trait(["Clan"])])), []), 1), [Look(1, Nothing, TopOrBottom)])])]),
+    ])],
+    "ST06-011": [(abilities: [
+        (on: MainAction, text: [Do([Choose("a", (Friendly, Battle, [Trait(["Clan"])]), 1, 2), Give(It("a"), [Ap(2)], Turn)])]),
+    ])],
+    // One card in all, a Unit or a Pilot; a Command with a Pilot part is neither (Q161).
+    "ST06-012": [(abilities: [
+        (on: Main, text: [Do([Look(3, Hand([OneOf([Is(Unit), Is(Pilot)]), Trait(["Clan"])], 1), Random)])]),
+    ])],
+    // Battle damage only, but in every battle of the turn.
+    "ST06-013": [(abilities: [
+        (on: Action, text: [Do([Choose("a", (Friendly, Battle, [Trait(["Clan"])]), 1, 2), Give(It("a"), [NoBattleDamageFrom([LvMax(2)])], Turn)])]),
+    ])],
+    "ST06-014": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [Do([ShieldsToHand(N(1))])]),
+        (on: ActivateMain, cost: [RestThis], text: [Do([If(AtLeast(Count(All((Friendly, Battle, [Trait(["Clan"]), Linked])), []), 1), [
+            Choose("a", (Friendly, Battle, []), 1, 1), Give(It("a"), [Ap(2)], Turn),
+        ])])]),
+    ])],
+    "ST06-015": [(abilities: [
+        (on: Burst, text: [Do([Deploy(Card)])]),
+        (on: On(Deployed, This), text: [Do([ShieldsToHand(N(1))])]),
+        (on: On(Linked, Card(Friendly, [Is(Unit), Trait(["Clan"])])), once: true, text: [Do([Give(It("event"), [Kw(Breach, 3)], Turn)])]),
+    ])],
+}

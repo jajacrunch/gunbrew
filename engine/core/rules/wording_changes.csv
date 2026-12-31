@@ -1,0 +1,41 @@
+rules,from_version,change,why_no_effect_on_play
+5-20 5-20-1 5-20-2,1.3.0,"New section on ""If you do"" and ""Then""","It says what the words and rules 1-3-2 and 1-3-7 already gave: a condition that was not met blocks what depends on it, and everything that can be done is done. OQ-7, now settled, says when the part before ""Then"" stops the rest"
+3-2-2 3-3-2 3-4-2 3-5-2 3-6-2 3-4-6,1.1.0,The sentence on where the card type usually goes moved into the new chapter 3,"Moved, not changed: 3-2-1, 3-3-1, 3-4-1, 3-5-1 and 3-6-1 say it now"
+2-5-1 5-5-1-1 5-7-1 5-14-1 5-16-1 5-4-1 6-1-2 6-2-1-1 6-2-1-7 7-6-7 3-3-3 3-2-6-3 8-1 8-5-1 8-5-3-1 13-2-10-2 13-2-9-2,1.1.0,Reworded or with updated cross-references,The same instruction in other words; the added sentences repeat neighbouring rules
+4-6-3 5-4-2 5-17-2-2 5-17-3-1-2 6-2-2 6-2-3 7-2-3-1 8-5-2-3 11-5-1 11-5-2,1.1.0,"""Base section of the shield area"" and similar names shortened, face up added for the Base",Names of the same place; Bases lay face up before (1.0/2-3-6)
+2-11-2 10-1-2,1.1.0,"Card text works in the battle or shield area and on cards on the field. Before, 1.0/2-10-2 named the battle area for Units and Pilots and 1.0/2-10-3 the base section for Bases, while 1.0/9-1-2 named the battle area for all of them","1.0/2-10-3 already gave a Base the place it has now. 1.0/9-1-2 (and 1.0/11-2-6-1, where a Base is deployed into the battle area) speaks against it, and by its words no Base would ever have worked; the rule that speaks of Bases alone is followed. Texts that reach a Base or a Resource name it and win under 1-3-1"
+3-3-4,1.1.0,The sentence that a second Pilot cannot be paired was dropped,"The remaining sentence, at most one Pilot, says the same; Q86 held before and after"
+3-4-3 3-4-4 4-1-2,1.1.0,"""Command card"" became ""Command"" for a card whose effect is running",Follows the new naming of 3-4-1
+3-4-6-2,1.1.0,The words on paying the cost in the main phase were dropped,7-5-2-1 and 13-2-4-2 say it
+4-7-2 4-9-2,1.1.0,The owner may reorder removal area and trash,Their order means nothing (scenario c4-19)
+4-8-4,1.1.0,It is spelled out that the hand limit is checked in one's own end phase,"1.0 already checked it only there, in its hand step; Q16 held before and after"
+5-5-1 5-5-2 5-6-1 5-6-2 8-5-2-4-1 8-5-3-2-1,1.1.0,Damage is counted on the card instead of being taken off its HP,The two countings agree on when a card is destroyed; Q46 and Q99 (2025-07-04) already speak of damage that stays
+5-17-2-5 5-17-2-5-1,1.1.0,"""Placed"" became ""moves""; the words on rules management were dropped","The token leaves the game in both, and triggers see it in both"
+7-5-3-1 7-5-4-1 7-6-3-1,1.1.0,What the player does became what the player can do,The same permission
+8-2-2 10-1-6-6 10-1-6-8,1.1.0,The order of simultaneous effects was taken out of 8-2-2 and reworded,"Active player first, own order free, Burst before all others: the same in both versions"
+8-5-2-3-1,1.1.0,A Shield needs one or more damage to be destroyed,Zero damage was not dealt in 1.0 either; Q35 held before and after
+13-1-1-1 13-1-1-2 13-1-2-1 13-1-2-2 13-1-2-5 13-1-3-1 13-1-3-2 13-1-5-1 13-1-5-2 13-1-6-1,1.1.0,The keyword effects are written out as card text,"Timing, amounts and targets are those of 1.0 and of Q51 to Q64"
+13-2-1-1 13-2-2-1 13-2-3-1 13-2-4-1 13-2-4-2,1.1.0,"The timing keywords name the moment: main phase without an attack, action step","1.0 opened the same moments in its chapters on the main phase, battles and action steps"
+13-2-5-1 13-2-6-1 13-2-7-1 13-2-8-1 13-2-8-2 13-2-8-2-1 13-2-9-1 13-2-10-1 13-2-13-2,1.1.0,"The words ""triggered"" and ""constant"", and lists of card types, were dropped from the keyword definitions","The same events; Base cards, which the old text of Deploy placed in the wrong area, are covered by both"
+2-1-2 2-5-5 2-6 2-6-1 2-6-2 2-9-4 2-11-3 3-1 3-2 3-2-1 3-2-3 3-2-4 3-2-5 3-2-5-1 3-2-5-2 3-2-6 3-2-6-1 3-3 3-3-1 3-3-7 3-3-8 3-3-8-1 3-3-9 3-3-9-1 3-3-9-2 3-4 3-4-1 3-4-5 3-4-6-1 3-4-6-3 3-4-6-4 3-4-7 3-5 3-5-1 3-5-3 3-5-4 3-5-4-1 3-5-4-2 3-6 3-6-1 4-5-2 4-5-3 5-7-1-1 5-10-2 5-10-3 5-10-4 7-2-2 7-2-5 7-6-2 13-2-3-2 13-2-4-3 13-2-5-3 1-2-3,1.1.0,"New rule numbers, most of them in the new chapter 3 on card types","They write down what other rules of 1.0, the printed cards and the rule Q&A in force since 2025-07-04 (Q1 to Q112) already gave"
+7-5-2-1 7-5-2-2 7-5-2-2-1 7-5-2-2-2 7-5-2-2-3 7-5-2-2-4,1.1.0,Playing a card is written as four steps,"The same reveal, Lv. check and payment as in 1.0; the jp log lists it as an addition"
+5-10-1,1.1.0,A card that an effect puts from the field into the trash counts as destroyed,"New words: 1.0 only describes cards that are ""destroyed"". None of the 1297 en and 1241 jp card pages in data/ puts a card from the field into the trash without the word destroy"
+8-2-2 10-1-6-1,1.1.1,"The keyword ""When Attacking"" is called ""Attack""",A renamed keyword; the en cards print the new name
+13-2-10-2,1.2.0,An example was added,Example
+13-2-12-2,1.2.0,"How During Link is written, with an example",13-2-12-1 has the rule since 1.1.0
+2-2-5,1.3.0,Several cards with one name may be in play,Never forbidden; Q24 and Q25 said so since 2025-07-04
+10-3-3,1.3.0,"en: ""triggered"" became ""resolved""; jp: put in line with what happens in play",Both texts already chose targets when the instruction comes up in the effect; see OQ-1
+13-1-5-2,1.3.0,Cross-reference corrected,Cross-reference
+8-5-3-2-2 7-5-3-1 7-5-4-1,1.3.0,Cross-references corrected,Cross-references
+10-3-3,1.4.0,"en: ""resolved"" became ""triggered"" again and the words for choosing were generalised; jp: only the words for choosing changed","See OQ-1: the jp text says ""when resolving"" in both versions"
+5-17-4-4,1.5.0,Tokens that will not be used may lie with the others,"Nothing forbade it; it only blurs what 5-17-4-2 shows, and scenario c5-36 has it"
+13-2-10-1 13-2-12-1,1.5.0,"en: During Pair and During Link are effects the Unit has, not effects that are always on",The jp log calls it wording brought in line with actual behaviour; Q76 and Q77 read the same since 2025-07-04
+13-2-10-1 13-2-12-1,1.4.1,"jp: the same change, one version earlier; 1.4.1 (jp log 2025-12-08, file dated 2026-01-16) exists only in jp",As in the en row for 1.5.0
+13-2-4-1,1.5.0,jp only: the word for the action step was corrected,"One moment, two names; the en text had the right one"
+6-2-1-4 6-2-1-4-1,1.7.0,jp only: the die roll and the line on dice were dropped,A method of drawing lots; the choice of the winner is the same
+5-21 5-21-1 5-21-2 5-21-2-1,1.6.0,New section on reducing damage,"It follows from 5-5-5, 1-3-2-2 and 1-3-6; no earlier text says otherwise"
+6-2-1-4 6-2-1-4-1,1.6.0,A die roll may settle who goes first,A method of drawing lots; the choice of the winner is the same
+5-22 5-22-1 5-22-2,1.8.0,"""Battle"" and ""battling"" are defined","Q124 (2025-07-11), Q136 and Q185 already treated attacker and current target as the battling Units"
+13-1-5-4,1.8.0,First Strike counts in a battle begun by an effect,Belongs to the switch effect_battle: such battles do not exist before
+13-1-5-4,1.9.0,The quoted effect text was shortened,Covers the second kind of battle of switch effect_battle_two_chosen; the rule is the same
+13-2-11 13-2-11-1 13-2-12 13-2-12-1,1.1.0,When Linked and During Link are defined,"The jp change log says the keywords have been on cards since ST01, so the definition follows cards already in play; see OQ-26"
