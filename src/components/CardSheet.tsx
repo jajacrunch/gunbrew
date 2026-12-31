@@ -4,6 +4,7 @@ import { useBottomSheet } from '../hooks/useBottomSheet'
 import { useFoundArts } from '../hooks/useFoundArts'
 import { artImage } from '../lib/prices'
 import type { Card } from '../lib/types'
+import { yuyuteiSearchUrl } from '../lib/extras'
 import { CardImage, ColourPip, ZoomCard } from './CardImage'
 import { store } from '../data'
 import type { CollectionItem } from '../lib/extras'
@@ -90,7 +91,8 @@ export function CardSheet({ cardId, card, qtyInDeck, onClose, onAdd, onRemove, a
             {onRemove && <button className="btn-ghost w-11" onClick={onRemove} aria-label="Remove one">−</button>}
             {qtyInDeck != null && <span className="w-10 text-center font-display text-lg font-bold tabular-nums">{qtyInDeck}</span>}
             {onAdd && <button className="btn-ghost w-11" onClick={onAdd} aria-label="Add one">+</button>}
-            <button className="btn-primary ml-auto" onClick={onClose}>Done</button>
+            <a className="btn-ghost ml-auto" href={yuyuteiSearchUrl(cardId)} target="_blank" rel="noreferrer">YUYU-TEI</a>
+            <button className="btn-primary" onClick={onClose}>Done</button>
           </div>
         </div>
       )}

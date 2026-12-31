@@ -4,7 +4,6 @@ import { store } from '../data'
 import { PageTitle } from '../components/Layout'
 import { forgetYyt, useYyt } from '../hooks/useYyt'
 import { parseYytHtml, yytBookmarklet } from '../lib/yuyutei'
-import { PRICE_KEEPERS } from '../config'
 
 const YYT = /^https:\/\/(www\.)?yuyu-tei\.jp$/
 type SetResult = { set: string; status: 'loading' | 'ok' | 'empty' | 'error'; cards: number; note?: string }
@@ -89,8 +88,6 @@ function Importing() {
 // how to add the bookmark
 function Setup() {
   const { data } = useYyt()
-  const [keeper, setKeeper] = useState<boolean | null>(null)
-  useEffect(() => { store.me().then(m => setKeeper(store.mode === 'local' || PRICE_KEEPERS.includes(m?.username ?? ''))).catch(() => setKeeper(false)) }, [])
   const code = useMemo(() => yytBookmarklet(location.origin), [])
   const drag = useRef<HTMLAnchorElement>(null)
   const [copied, setCopied] = useState(false)
@@ -105,11 +102,9 @@ function Setup() {
       <section className="mb-4 rounded-2xl bg-panel p-4">
         <p className="font-display text-3xl font-bold tabular-nums">{(data?.byCard.size ?? 0).toLocaleString()} <span className="text-base font-semibold text-muted">cards with prices</span></p>
         <p className="mt-1 text-sm text-muted">{updated ? `Last updated ${updated.toLocaleDateString()} ${updated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'No prices yet'}</p>
-        <p className="mt-2 text-sm text-[#c9d0e4]">Prices show on card pop-ups and fill in buy lists for everyone.</p>
+        <p className="mt-2 text-sm text-[#c9d0e4]">Prices show on card pop-ups and fill in your buy lists. Anyone can update them for everyone.</p>
       </section>
 
-      {keeper === false && <p className="text-sm text-muted">Prices are kept up to date for everyone. For today's price, tap <b>Live price</b> on any card.</p>}
-      {keeper && <>
       <h2 className="mb-2 font-semibold">Update prices</h2>
       <p className="mb-3 text-sm text-muted">YUYU-TEI blocks servers, so your browser reads their pages. One tap on the bookmark gets every set.</p>
 
@@ -126,8 +121,6 @@ function Setup() {
           <p className="mt-2 text-xs text-muted">If you use Gunbrew from your Home Screen, Safari may ask you to sign in the first time.</p>
         </li>
       </ol>
-      <p className="text-xs text-muted">Easiest on a computer: drag the button once, then it's one click each time.</p>
-      </>}
     </>
   )
 }
