@@ -220,7 +220,7 @@ function Confetti() {
 export function GoFirst({ actions, send }: { actions: import('../battle/eng/types').Action[]; send: (a: import('../battle/eng/types').Action) => void }) {
   const pick = (o: 'Yes' | 'No') => actions.find(a => typeof a.act === 'object' && 'Pick' in a.act && a.act.Pick === o)
   return (
-    <div className="gb-table fixed inset-0 z-30 flex flex-col items-center justify-center gap-5 px-6 text-center text-ink">
+    <div className="gb-table fixed inset-0 z-30 flex flex-col items-center justify-center gap-5 px-6 text-center text-ink" style={{ paddingBottom: 'max(env(safe-area-inset-bottom), var(--overlay-bottom, 0px))' }}>
       <span className="gb-pop grid h-24 w-24 place-items-center rounded-full border-4 border-fin bg-[#2a2006] font-display text-3xl font-bold text-fin shadow-[0_0_40px_#f2c23055]">GO</span>
       <div><b className="font-display text-2xl">You won the toss</b><p className="mt-1 text-sm text-muted">Going second gives you 1 EX Resource.</p></div>
       <div className="grid w-full max-w-xs gap-2">
@@ -250,7 +250,7 @@ export function OpeningHandE({ db, view, me, oppName, actions, send }: { db: Car
   const hand = p.hand.own, n = hand.length, mid = (n - 1) / 2
   const pick = (o: 'Yes' | 'No') => actions.find(a => typeof a.act === 'object' && 'Pick' in a.act && a.act.Pick === o)
   return (
-    <div className="gb-table fixed inset-0 z-30 flex flex-col items-center px-5 text-ink" style={{ paddingTop: 'calc(1.5rem + env(safe-area-inset-top))', paddingBottom: 'calc(1.25rem + env(safe-area-inset-bottom))' }}>
+    <div className="gb-table fixed inset-0 z-30 flex flex-col items-center px-5 text-ink" style={{ paddingTop: 'calc(1.5rem + env(safe-area-inset-top))', paddingBottom: 'calc(1.25rem + max(env(safe-area-inset-bottom), var(--overlay-bottom, 0px)))' }}>
       <span className={`rounded-full border px-3 py-1 font-display text-xs font-bold tracking-[.2em] ${second ? 'border-white/15 text-[#c9d0e4]' : 'border-fin/60 text-fin'}`}>{second ? 'YOU GO SECOND' : 'YOU GO FIRST'}</span>
       <p className="mt-2 text-center text-[13px] text-muted">{second ? `${oppName} starts. You get 1 EX Resource.` : `${oppName} gets 1 EX Resource.`}</p>
       <div className="relative my-auto flex h-56 w-full justify-center">
@@ -286,7 +286,7 @@ export function GameOverE({ db, view, me, log, deck, eventType, oppName, onDone,
   const rev = [...log].reverse()
   const reason = rev.find(l => /took \d+ battle damage|conceded|deck/.test(l)) ?? rev.find(l => / lost$/.test(l)) ?? ''
   return (
-    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-[#070a14]/95 px-6 text-center text-ink">
+    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-[#070a14]/95 px-6 text-center text-ink" style={{ paddingBottom: 'calc(1rem + max(env(safe-area-inset-bottom), var(--overlay-bottom, 0px)))' }}>
       {won && <Confetti />}
       <div className="relative w-full overflow-hidden py-6">
         <span className={`gb-sweep absolute inset-0 ${won ? 'bg-gradient-to-r from-transparent via-[#f2c230]/35 to-transparent' : 'bg-gradient-to-r from-transparent via-[#ef6a5a]/25 to-transparent'}`} aria-hidden />

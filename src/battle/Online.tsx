@@ -243,7 +243,7 @@ function TakebackPrompt({ name, text, left, onAllow, onDecline }: { name: string
     return () => clearTimeout(t)
   }, [secs, onDecline])
   return (
-    <section role="alertdialog" aria-label="Takeback request" className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-w-lg flex-col gap-3 rounded-t-2xl border-t-2 border-fin bg-panel px-4 pt-4 shadow-2xl" style={{ paddingBottom: 'calc(1.25rem + env(safe-area-inset-bottom))' }}>
+    <section role="alertdialog" aria-label="Takeback request" className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-w-lg flex-col gap-3 rounded-t-2xl border-t-2 border-fin bg-panel px-4 pt-4 shadow-2xl" style={{ paddingBottom: 'calc(1.25rem + max(env(safe-area-inset-bottom), var(--overlay-bottom, 0px)))' }}>
       <b className="font-display text-lg">{name} wants to take back a move</b>
       <p className="rounded-lg bg-base px-3 py-2 text-sm">{text}</p>
       <p className="text-xs text-muted">Only their last move. Moves that showed hidden cards can't be taken back.</p>

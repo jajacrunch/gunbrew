@@ -144,7 +144,7 @@ function Sheet({ open, onClose, children, label }: { open: boolean; onClose: () 
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/75" onClick={onClose}>
       <div ref={panel} role="dialog" aria-label={label} onClick={e => e.stopPropagation()}
-        className="gb-rise flex max-h-[92vh] w-full max-w-lg flex-col gap-3 overflow-y-auto rounded-t-[22px] border-t border-white/10 bg-[#121830] px-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-2 shadow-2xl">
+        className="gb-rise flex max-h-[92vh] w-full max-w-lg flex-col gap-3 overflow-y-auto rounded-t-[22px] border-t border-white/10 bg-[#121830] px-4 pb-[calc(1.25rem+max(env(safe-area-inset-bottom),var(--overlay-bottom,0px)))] pt-2 shadow-2xl">
         <span aria-hidden className="mx-auto h-1 w-9 shrink-0 rounded-full bg-white/20" />
         {children}
       </div>
@@ -556,7 +556,7 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
             })}
           </div>
         </section>
-        <div className="flex items-center gap-2 px-3 pt-1" style={{ paddingBottom: 'calc(0.5rem + env(safe-area-inset-bottom))' }}>
+        <div className="flex items-center gap-2 px-3 pt-1" style={{ paddingBottom: 'calc(0.5rem + max(env(safe-area-inset-bottom), var(--overlay-bottom, 0px)))' }}>
           <button className="grid h-11 w-11 place-items-center rounded-full bg-white/5" onClick={() => setSheet({ kind: 'log' })} aria-label="Game log">
             <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h10" /></svg></button>
           {undo && <button className="flex h-11 items-center gap-1.5 rounded-full bg-white/5 px-4 text-sm disabled:opacity-40" disabled={!undo.enabled} onClick={undo.run}>
