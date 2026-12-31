@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom'
 import { useYyt } from '../hooks/useYyt'
 import { inStock, isPromo, yytSearchUrl } from '../lib/yuyutei'
 
@@ -14,9 +13,10 @@ export function YytPanel({ cardId, parallel }: { cardId: string; parallel: boole
   const row = data.byCard.get(cardId)
   if (!row || row.listings.length === 0) {
     return (
-      <p className="mt-4 text-xs text-muted">
-        No YUYU-TEI price yet. <Link to="/yyt" className="text-fin underline-offset-2 hover:underline">Get prices</Link>
-      </p>
+      <div className="mt-4 flex items-center justify-between rounded-xl border border-line bg-base p-3">
+        <span className="text-sm text-muted">No saved YUYU-TEI price</span>
+        <a href={yytSearchUrl(cardId)} target="_blank" rel="noreferrer" className="btn-ghost h-9">Live price</a>
+      </div>
     )
   }
   const list = [...row.listings].sort((a, b) => Number(b.parallel === parallel) - Number(a.parallel === parallel) || Number(isPromo(a)) - Number(isPromo(b)) || a.priceYen - b.priceYen)
@@ -36,10 +36,7 @@ export function YytPanel({ cardId, parallel }: { cardId: string; parallel: boole
           </li>
         ))}
       </ul>
-      <div className="mt-2 flex justify-between text-xs">
-        <a href={yytSearchUrl(cardId)} target="_blank" rel="noreferrer" className="text-c-blue underline-offset-2 hover:underline">Open on YUYU-TEI</a>
-        <Link to="/yyt" className="text-muted underline-offset-2 hover:underline">Update prices</Link>
-      </div>
+      <a href={yytSearchUrl(cardId)} target="_blank" rel="noreferrer" className="btn-ghost mt-3 h-10 w-full">Live price on YUYU-TEI</a>
     </section>
   )
 }

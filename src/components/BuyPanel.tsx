@@ -9,7 +9,6 @@ import { telegramUrl, whatsappUrl } from '../lib/exportFormats'
 import { CardImage } from './CardImage'
 import { useFx } from '../hooks/useFx'
 import { useYyt } from '../hooks/useYyt'
-import { Link } from 'react-router-dom'
 import { CURRENCIES, formatConverted, type Currency } from '../lib/currency'
 import { ErrorNote } from './Layout'
 import { fromView, spareView } from '../lib/ownership'
@@ -84,7 +83,7 @@ export function BuyPanel({ deckName, entries, cards, onCardTap, onCollectionChan
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium"><span className="font-display text-fin">{r.toBuy}×</span> {c?.name ?? r.cardId}</p>
                 <p className="text-xs text-muted">{r.cardId}{r.owned ? `, ${r.owned} spare` : ''}{r.ordered ? `, ${r.ordered} ordered` : ''}</p>
-                <a className="text-xs text-c-blue underline-offset-2 hover:underline" href={yuyuteiSearchUrl(r.cardId)} target="_blank" rel="noreferrer">{r.priceFrom === 'yyt' ? 'YUYU-TEI price' : 'Check YUYU-TEI'}</a>
+                <a className="text-xs text-c-blue underline-offset-2 hover:underline" href={yuyuteiSearchUrl(r.cardId)} target="_blank" rel="noreferrer">{r.priceFrom === 'yyt' ? 'YUYU-TEI price · live' : 'Live price'}</a>
                 {r.priceYen != null && conv(r.priceYen) && <span className="ml-2 text-xs text-muted">≈ {conv(r.priceYen)} each</span>}
               </div>
               <label className="flex w-24 shrink-0 items-center gap-1 rounded-lg border border-line bg-panel px-2 focus-within:border-fin">
@@ -98,7 +97,6 @@ export function BuyPanel({ deckName, entries, cards, onCardTap, onCollectionChan
         })}
       </ul>
 
-      {!yyt.data?.byCard.size && <p className="-mt-2 text-xs text-muted"><Link to="/yyt" className="text-fin">Get YUYU-TEI prices</Link> to fill these in automatically.</p>}
       <div className="flex flex-wrap gap-2">
         <button className="btn-primary" onClick={() => { save(ownAll(entries, view)); setMsg('Marked as owned. This deck is complete.') }}>I already own these</button>
         <button className="btn-ghost" onClick={() => { save(orderAll(list, view)); setMsg('Marked as ordered. Collection updates when they arrive.') }}>Mark all as ordered</button>
