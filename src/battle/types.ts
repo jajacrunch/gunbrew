@@ -37,8 +37,8 @@ export type Pending =
   | { kind: 'redraw' }
   | { kind: 'block'; player: PlayerId; battle: Battle }
   | { kind: 'action'; player: PlayerId; passes: number; battle: Battle }
-  | { kind: 'burst'; player: PlayerId; cards: string[]; then: Continuation }
-  | { kind: 'effect'; player: PlayerId; cardId: string; trigger: string; text: string; then: Continuation }
+  | { kind: 'burst'; player: PlayerId; cards: string[]; next: Continuation }
+  | { kind: 'effect'; player: PlayerId; cardId: string; trigger: string; text: string; next: Continuation }
   | { kind: 'discard'; player: PlayerId; count: number }
 
 // what happens after a prompt is answered
@@ -47,7 +47,7 @@ export type Continuation =
   | { kind: 'block'; battle: Battle }
   | { kind: 'battleEnd' }
   | { kind: 'endTurn' }
-  | { kind: 'bursts'; player: PlayerId; cards: string[]; then: Continuation }
+  | { kind: 'bursts'; player: PlayerId; cards: string[]; next: Continuation }
 
 export interface LogEntry { turn: number; player: PlayerId | null; text: string }
 
@@ -66,6 +66,7 @@ export interface GameState {
   endReason: string
   nextUid: number
   log: LogEntry[]
+  takebacks?: [number, number] // used per player, online
 }
 
 export type Action =

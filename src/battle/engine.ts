@@ -34,6 +34,8 @@ function fail(msg: string): never { throw new IllegalMove(msg) }
 function log(s: GameState, player: PlayerId | null, text: string) { s.log.push({ turn: s.turn, player, text }) }
 
 const nm = (db: CardDb, id: string) => db.get(id)?.name ?? id
+// "You win" vs "kenji wins"
+const says = (name: string, verb: string) => `${name} ${name === 'You' ? verb : `${verb}s`}`
 
 export function level(p: PlayerState): number { return p.resources + p.ex }
 export function readyResources(p: PlayerState): number { return p.resources - p.restedResources + (p.ex - p.restedEx) }
@@ -90,7 +92,7 @@ function lose(s: GameState, loser: PlayerId, reason: string) {
   s.endReason = reason
   s.pending = null
   s.battle = null
-  log(s, null, `${s.players[s.winner].name} wins: ${reason}`)
+  log(s, null, `${says(s.players[s.winner].name, 'win')}: ${reason}`)
 }
 
 // draw 1; if that leaves the deck empty the player loses (7-3-1-1)
@@ -102,11 +104,11 @@ function draw(s: GameState, pl: PlayerId) {
   if (p.deck.length === 0) lose(s, pl, `${p.name}'s deck ran out`)
 }
 
-// queue a printed trigger for the players to resolve, then carry on with `then`
-function trigger(db: CardDb, s: GameState, player: PlayerId, cardId: string, name: string, then: Continuation): boolean {
+// queue a printed trigger for the players to resolve, then carry on with `next`
+function trigger(db: CardDb, s: GameState, player: PlayerId, cardId: string, name: string, next: Continuation): boolean {
   const text = triggerText(db.get(cardId), name)
   if (!text) return false
-  s.pending = { kind: 'effect', player, cardId, trigger: name, text, then }
+  s.pending = { kind: 'effect', player, cardId, trigger: name, text, next }
   return true
 }
 
@@ -127,7 +129,7 @@ export function newGame(db: CardDb, a: DeckList, b: DeckList, seed: number, firs
     shuffle(s, p.resourceDeck)
     p.hand = p.deck.splice(0, 5) // 6-2-1-5
   }
-  log(s, null, `${s.players[first].name} goes first`)
+  log(s, null, s.players[first].name === 'You' ? 'You go first' : `${s.players[first].name} goes first`)
   void db
   return s
 }
@@ -205,21 +207,21 @@ function hitShieldArea(db: CardDb, s: GameState, defender: PlayerId, amount: num
 }
 
 // shields are revealed, Bursts may be used, then the cards go to the trash (13-2-5)
-function handleBroken(db: CardDb, s: GameState, defender: PlayerId, broken: string[], then: Continuation) {
+function handleBroken(db: CardDb, s: GameState, defender: PlayerId, broken: string[], next: Continuation) {
   const p = s.players[defender]
   const withBurst = broken.filter(c => hasTrigger(db.get(c), 'Burst'))
   for (const c of broken) if (!withBurst.includes(c)) p.trash.push(c)
-  if (withBurst.length) s.pending = { kind: 'burst', player: defender, cards: withBurst, then }
-  else resume(db, s, then)
+  if (withBurst.length) s.pending = { kind: 'burst', player: defender, cards: withBurst, next }
+  else resume(db, s, next)
 }
 
-function resume(db: CardDb, s: GameState, then: Continuation) {
+function resume(db: CardDb, s: GameState, next: Continuation) {
   if (s.phase === 'over') return
   s.pending = null
-  if (then.kind === 'block') return blockStep(db, s, then.battle)
-  if (then.kind === 'battleEnd') { s.battle = null; return }
-  if (then.kind === 'endTurn') return endTurn(db, s)
-  if (then.kind === 'bursts') { s.pending = { kind: 'burst', player: then.player, cards: then.cards, then: then.then }; return }
+  if (next.kind === 'block') return blockStep(db, s, next.battle)
+  if (next.kind === 'battleEnd') { s.battle = null; return }
+  if (next.kind === 'endTurn') return endTurn(db, s)
+  if (next.kind === 'bursts') { s.pending = { kind: 'burst', player: next.player, cards: next.cards, next: next.next }; return }
 }
 
 function blockers(db: CardDb, s: GameState, b: Battle): UnitInPlay[] {
@@ -369,9 +371,9 @@ export function apply(db: CardDb, prev: GameState, a: Action): GameState {
       me.hand.splice(a.handIndex, 1)
       me.trash.push(id)
       log(s, a.player, `${me.name} played ${c.name}`)
-      const then: Continuation = inAction && s.pending?.kind === 'action' ? { kind: 'block', battle: { ...s.pending.battle, blocked: true } } : { kind: 'none' }
+      const next: Continuation = inAction && s.pending?.kind === 'action' ? { kind: 'block', battle: { ...s.pending.battle, blocked: true } } : { kind: 'none' }
       const text = (c.effect ?? '').split('\n').find(l => l.includes(`【${tag}】`)) ?? c.effect ?? ''
-      s.pending = { kind: 'effect', player: a.player, cardId: id, trigger: tag, text, then }
+      s.pending = { kind: 'effect', player: a.player, cardId: id, trigger: tag, text, next }
       break
     }
     case 'base': {
@@ -395,8 +397,8 @@ export function apply(db: CardDb, prev: GameState, a: Action): GameState {
       const tag = hasTrigger(card, 'Activate･Main') && myTurn && free ? 'Activate･Main' : 'Activate･Action'
       if (tag === 'Activate･Main') needMain()
       else if (!(s.pending?.kind === 'action' && s.pending.player === a.player)) fail("You can't do that right now")
-      const then: Continuation = s.pending?.kind === 'action' ? { kind: 'block', battle: { ...s.pending.battle, blocked: true } } : { kind: 'none' }
-      s.pending = { kind: 'effect', player: a.player, cardId: card.id, trigger: tag, text: triggerText(card, tag) ?? '', then }
+      const next: Continuation = s.pending?.kind === 'action' ? { kind: 'block', battle: { ...s.pending.battle, blocked: true } } : { kind: 'none' }
+      s.pending = { kind: 'effect', player: a.player, cardId: card.id, trigger: tag, text: triggerText(card, tag) ?? '', next }
       log(s, a.player, `${me.name} activated ${card.name}`)
       break
     }
@@ -451,18 +453,18 @@ export function apply(db: CardDb, prev: GameState, a: Action): GameState {
       const [card, ...rest] = p.cards
       const c = db.get(card)
       // after this one: the next revealed shield, or carry on with the battle
-      const after: Continuation = rest.length ? { kind: 'bursts', player: a.player, cards: rest, then: p.then } : p.then
+      const after: Continuation = rest.length ? { kind: 'bursts', player: a.player, cards: rest, next: p.next } : p.next
       if (!a.use) { me.trash.push(card); log(s, a.player, `${me.name} skipped the Burst on ${nm(db, card)}`); resume(db, s, after); break }
       log(s, a.player, `${me.name} used the Burst on ${nm(db, card)}`)
       if (isSimpleBurst(c)) { me.hand.push(card); resume(db, s, after); break }
       me.trash.push(card)
-      s.pending = { kind: 'effect', player: a.player, cardId: card, trigger: 'Burst', text: triggerText(c, 'Burst') ?? '', then: after }
+      s.pending = { kind: 'effect', player: a.player, cardId: card, trigger: 'Burst', text: triggerText(c, 'Burst') ?? '', next: after }
       break
     }
     case 'effectDone': {
       const p = s.pending
       if (p?.kind !== 'effect' || p.player !== a.player) fail('No effect to finish')
-      resume(db, s, p.then)
+      resume(db, s, p.next)
       break
     }
     case 'manual': {

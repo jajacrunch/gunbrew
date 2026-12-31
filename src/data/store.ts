@@ -49,6 +49,26 @@ export interface Store {
   follow(id: string): Promise<void>
   unfollow(id: string): Promise<void>
   social(): Promise<Social>
+
+  // online battles
+  createRoom(deck: Room['hostDeck'], settings: RoomSettings): Promise<Room>
+  joinRoom(code: string, deck: Room['hostDeck']): Promise<Room>
+  getRoom(id: string): Promise<Room | null>
+  myRooms(): Promise<Room[]>
+  roomMove(id: string, expectedVersion: number, state: unknown, status: 'playing' | 'over'): Promise<boolean>
+  roomTakeback(id: string, req: TakebackRequest | null): Promise<void>
+  deleteRoom(id: string): Promise<void>
+  // live changes to a room, plus whether the other player has the game open
+  watchRoom(id: string, onRoom: (r: Room) => void, onPresence: (othersOnline: number) => void): () => void
+}
+
+export interface RoomSettings { takebacks: boolean }
+export interface TakebackRequest { by: 0 | 1; version: number; prev: unknown; text: string }
+export interface Room {
+  id: string; code: string; host: string; guest: string | null; hostName: string; guestName: string | null
+  hostDeck: { name: string; main: string[]; resources: string[] }; guestDeck: { name: string; main: string[]; resources: string[] } | null
+  settings: RoomSettings; state: unknown; version: number; takeback: TakebackRequest | null
+  status: 'waiting' | 'playing' | 'over'; updatedAt: string
 }
 
 export class NeedsCloudError extends Error {

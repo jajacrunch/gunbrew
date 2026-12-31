@@ -67,6 +67,8 @@ export function createLocalStore(): Store {
       state = { ...state, priceTargets: t.maxYen > 0 ? [...rest, t] : rest }; save()
     },
 
+    createRoom: cloud, joinRoom: cloud, getRoom: cloud, myRooms: async () => [], roomMove: cloud, roomTakeback: cloud, deleteRoom: cloud,
+    watchRoom: () => () => {},
     listBattles: async () => [...state.battles].sort((a, b) => b.playedOn.localeCompare(a.playedOn)),
     async addBattle(b) { const x = { ...b, id: rid() }; state = { ...state, battles: [x, ...state.battles] }; save(); return x },
     async deleteBattle(id) { state = { ...state, battles: state.battles.filter(b => b.id !== id) }; save() },

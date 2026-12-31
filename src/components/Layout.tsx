@@ -6,6 +6,7 @@ import { usePullToRefresh } from '../hooks/usePullToRefresh'
 const TABS = [
   { to: '/decks', label: 'Decks', d: 'M4 6h12v14H4zM8 3h12v14' },
   { to: '/collection', label: 'Collection', d: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z' },
+  { to: '/battle', label: 'Battle', d: 'M14.5 17.5 20.5 11.5 17.5 8.5 11.5 14.5M3 21l4-1 9.5-9.5-3-3L4 17z' },
   { to: '/meta', label: 'Meta', d: 'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4' },
   { to: '/log', label: 'Log', d: 'M5 4h14v16H5zM9 9h6M9 13h6M9 17h3' },
 ]

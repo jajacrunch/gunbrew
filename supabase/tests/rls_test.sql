@@ -84,4 +84,37 @@ do $$ begin
   insert into auth.users(id, email, raw_user_meta_data) values ('00000000-0000-0000-0000-0000000000ef', 'x@players.gunbrew.netlify.app', '{"username":"newbie"}');
   raise exception 'FAIL: duplicate username allowed';
 exception when unique_violation then raise notice 'ok: duplicate username rejected'; end $$;
+
+-- battle rooms: a hosts, b joins, d is a stranger
+select pg_temp.as_user('a');
+insert into battle_rooms(code, host, host_name, host_deck) values ('ABC123', auth.uid(), 'jadrien', '{"main":[]}');
+do $$ begin
+  insert into battle_rooms(code, host, host_name, host_deck, version) values ('ZZZ999', auth.uid(), 'x', '{}', 5);
+  raise exception 'FAIL: room created with a version';
+exception when insufficient_privilege or check_violation then raise notice 'ok: new rooms start clean'; end $$;
+do $$ begin perform join_battle('ABC123', 'me', '{}'); raise exception 'FAIL: host joined own room';
+exception when raise_exception then if sqlerrm like 'FAIL%' then raise; end if; raise notice 'ok: host cannot join own room'; end $$;
+select pg_temp.as_user('d');
+select pg_temp.check((select count(*) from battle_rooms where code = 'ABC123') = 1, 'open room can be found by code');
+select pg_temp.as_user('b');
+select join_battle('abc123', 'friendo', '{"main":[]}');
+select pg_temp.as_user('d');
+select pg_temp.check((select count(*) from battle_rooms) = 0, 'stranger cannot see a full room');
+do $$ begin perform join_battle('ABC123', 'stranger', '{}'); raise exception 'FAIL: joined a full room';
+exception when raise_exception then if sqlerrm like 'FAIL%' then raise; end if; raise notice 'ok: full room cannot be joined'; end $$;
+select pg_temp.check(not battle_move((select id from battle_rooms where code='ABC123'), 0, '{}', 'playing'), 'stranger cannot move');
+select pg_temp.as_user('a');
+select pg_temp.check(battle_move((select id from battle_rooms where code='ABC123'), 0, '{"version":1}', 'playing'), 'host starts the game');
+select pg_temp.as_user('b');
+select pg_temp.check(not battle_move((select id from battle_rooms where code='ABC123'), 0, '{"version":9}', 'playing'), 'stale move rejected');
+select pg_temp.check(battle_move((select id from battle_rooms where code='ABC123'), 1, '{"version":2}', 'playing'), 'guest moves on latest');
+select battle_takeback((select id from battle_rooms where code='ABC123'), '{"by":1}');
+select pg_temp.check((select takeback->>'by' from battle_rooms where code='ABC123') = '1', 'takeback request saved');
+do $$ begin update battle_rooms set version = 99; raise exception 'FAIL: direct update allowed';
+exception when insufficient_privilege then raise notice 'ok: no direct updates'; end $$;
+select pg_temp.check((select version from battle_rooms where code='ABC123') = 2, 'rooms only change through the functions');
+select pg_temp.as_user('a');
+select pg_temp.check(battle_move((select id from battle_rooms where code='ABC123'), 2, '{"version":3}', 'over'), 'game can end');
+select pg_temp.check(not battle_move((select id from battle_rooms where code='ABC123'), 3, '{}', 'playing'), 'no moves after the game ends');
+reset role;
 select 'ALL RLS TESTS PASSED';

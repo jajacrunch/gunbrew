@@ -1,7 +1,7 @@
 // Supabase-backed store: accounts, friends, shared meta.
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { Colour, Deck, DeckEntry, DeckStatus, DeckVersionData, Visibility } from '../lib/types'
-import type { Battle, MetaEvent, Profile, Store } from './store'
+import type { Battle, MetaEvent, Profile, Room, Store } from './store'
 import type { PriceEntry } from '../lib/prices'
 
 interface DeckRow { id: string; owner_id: string; name: string; status?: DeckStatus; notes?: string; versions?: DeckVersionData[]; visibility: Visibility; share_slug: string; entries: DeckEntry[]; updated_at: string }
@@ -13,6 +13,10 @@ const PRICE_COLS = 'id, card_id, art, shop, price_yen, seen_on, note'
 const noLatLng = (e: { message: string } | null) => !!e && /\b(lat|lng)\b/.test(e.message)
 interface BattleRow { id: string; deck_id: string | null; deck_name: string; deck_version?: string | null; event_type: string; opponent_colours: Colour[]; opponent_note: string | null; result: Battle['result']; played_on: string }
 const toBattle = (r: BattleRow): Battle => ({ id: r.id, deckId: r.deck_id, deckName: r.deck_name, deckVersion: r.deck_version ?? null, eventType: r.event_type, opponentColours: r.opponent_colours, opponentNote: r.opponent_note ?? '', result: r.result, playedOn: r.played_on })
+
+interface RoomRow { id: string; code: string; host: string; guest: string | null; host_name: string; guest_name: string | null; host_deck: Room['hostDeck']; guest_deck: Room['guestDeck']; settings: Room['settings']; state: unknown; version: number; takeback: Room['takeback']; status: Room['status']; updated_at: string }
+const toRoom = (r: RoomRow): Room => ({ id: r.id, code: r.code, host: r.host, guest: r.guest, hostName: r.host_name, guestName: r.guest_name, hostDeck: r.host_deck, guestDeck: r.guest_deck, settings: r.settings ?? { takebacks: false }, state: r.state, version: r.version, takeback: r.takeback, status: r.status, updatedAt: r.updated_at })
+const roomCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join('')
 
 type Res<T> = { data: T | null; error: { message: string } | null }
 function maybe<T>(res: Res<T>): T | null {
@@ -207,6 +211,49 @@ export function createCloudStore(url: string, anonKey: string): Store {
       const followers = await profilesById(inc.map(r => r.follower_id))
       const back = new Set(followers.map(p => p.id))
       return { following, followers, friends: following.filter(p => back.has(p.id)) }
+    },
+
+    async createRoom(deck, settings) {
+      const me = await requireUid()
+      const name = (await this.me())?.username || 'Player'
+      for (let i = 0; i < 5; i++) {
+        const res = await sb.from('battle_rooms').insert({ code: roomCode(), host: me, host_name: name, host_deck: deck, settings }).select('*').single()
+        if (!res.error) return toRoom(res.data as RoomRow)
+        if (!/duplicate|unique/i.test(res.error.message)) throw new Error(res.error.message)
+      }
+      throw new Error('Could not make a room code, try again')
+    },
+    async joinRoom(code, deck) {
+      const name = (await this.me())?.username || 'Player'
+      const id = check(await sb.rpc('join_battle', { p_code: code.trim().toUpperCase(), p_name: name, p_deck: deck })) as string
+      return toRoom(check(await sb.from('battle_rooms').select('*').eq('id', id).single()) as RoomRow)
+    },
+    async getRoom(id) {
+      const r = maybe(await sb.from('battle_rooms').select('*').eq('id', id).maybeSingle()) as RoomRow | null
+      return r ? toRoom(r) : null
+    },
+    async myRooms() {
+      const me = await requireUid()
+      return (check(await sb.from('battle_rooms').select('*').or(`host.eq.${me},guest.eq.${me}`).neq('status', 'over').order('updated_at', { ascending: false }).limit(10)) as RoomRow[]).map(toRoom)
+    },
+    async roomMove(id, expected, state, status) {
+      return check(await sb.rpc('battle_move', { p_id: id, p_expected: expected, p_state: state, p_status: status })) as boolean
+    },
+    async roomTakeback(id, req) { maybe(await sb.rpc('battle_takeback', { p_id: id, p_request: req })) },
+    async deleteRoom(id) { maybe(await sb.from('battle_rooms').delete().eq('id', id)) },
+    watchRoom(id, onRoom, onPresence) {
+      let me = ''
+      const ch = sb.channel(`room:${id}`, { config: { presence: { key: crypto.randomUUID() } } })
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'battle_rooms', filter: `id=eq.${id}` }, p => onRoom(toRoom(p.new as RoomRow)))
+        .on('presence', { event: 'sync' }, () => {
+          const st = ch.presenceState() as Record<string, { uid: string }[]>
+          onPresence(Object.values(st).flat().filter(x => x.uid !== me).length)
+        })
+      void uid().then(u => {
+        me = u ?? ''
+        ch.subscribe(status => { if (status === 'SUBSCRIBED') void ch.track({ uid: me }) })
+      })
+      return () => { void sb.removeChannel(ch) }
     },
   }
 }

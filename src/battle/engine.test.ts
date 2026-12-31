@@ -258,3 +258,13 @@ describe('other', () => {
     expect(act(board({}), { type: 'concede', player: 0 }).winner).toBe(1)
   })
 })
+
+describe('log wording', () => {
+  it('"You go first" / "You win" for the local player, "-s" for others', () => {
+    const s = newGame(db, { ...deck('You') }, deck('kenji'), 1, 0)
+    expect(s.log[0].text).toBe('You go first')
+    expect(newGame(db, deck('You'), deck('kenji'), 1, 1).log[0].text).toBe('kenji goes first')
+    const t = act(board({}), { type: 'concede', player: 1 })
+    expect(t.log.at(-1)?.text).toMatch(/^A wins/)
+  })
+})
