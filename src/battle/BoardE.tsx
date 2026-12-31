@@ -312,7 +312,15 @@ function TurnBanner({ view, mySide, oppLabel }: { view: View; mySide: number; op
   )
 }
 
-type SheetState = { kind: 'hand'; obj: Obj; number: string } | { kind: 'unit'; u: CardV; mine: boolean } | { kind: 'card'; number: string } | { kind: 'log' } | { kind: 'menu' } | { kind: 'trash'; who: number } | null
+// quality-of-life switches, remembered on this phone
+export type Assist = { skipNoResponse: boolean; skipAllResponses: boolean; autoForced: boolean; autoEndTurn: boolean }
+const ASSIST_DEFAULT: Assist = { skipNoResponse: true, skipAllResponses: false, autoForced: true, autoEndTurn: false }
+function useAssist(): [Assist, (a: Assist) => void] {
+  const [a, set] = useState<Assist>(() => { try { return { ...ASSIST_DEFAULT, ...JSON.parse(localStorage.getItem('gcg:assist') ?? '{}') } } catch { return ASSIST_DEFAULT } })
+  return [a, (n: Assist) => { set(n); try { localStorage.setItem('gcg:assist', JSON.stringify(n)) } catch { /* private mode */ } }]
+}
+
+type SheetState = { kind: 'hand'; obj: Obj; number: string } | { kind: 'unit'; u: CardV; mine: boolean } | { kind: 'card'; number: string } | { kind: 'log' } | { kind: 'menu' } | { kind: 'assist' } | { kind: 'trash'; who: number } | null
 
 // ---------- the board ----------
 export function BoardE({ db, view, actions, me, send, log, error, clearError, undo, oppLabel, oppStatus, timer, extra, thinking, spots = [], onLeave }: Props) {
@@ -363,6 +371,27 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
     }
     return { play, pair, playFor, attack, activate, picks, otherPicks, end, pass, done }
   }, [live])
+
+  // helpers that answer for you when there's nothing to decide
+  const [assist, setAssist] = useAssist()
+  const realMoves = live.filter(a => a.act !== 'Pass' && a.act !== 'Done' && a.act !== 'EndMain')
+  const nothingToDo = !!myAsk && realMoves.length === 0
+  const autoKey = JSON.stringify([view.turn, ask?.why, ask?.picked, live])
+  useEffect(() => {
+    if (!myAsk || view.outcome) return
+    let auto: Action | undefined
+    if (myAsk.why === 'Action' && idx.pass && (assist.skipAllResponses || (assist.skipNoResponse && realMoves.length === 0))) auto = idx.pass
+    else if (assist.autoForced && myAsk.why !== 'Main' && myAsk.why !== 'Action' && myAsk.why !== 'Redraw' && myAsk.why !== 'GoFirst') {
+      const picks = live.filter(a => pickOf(a) != null)
+      // exactly one way to answer: a single pick with no way to skip, or only "done" left
+      if (picks.length === 1 && !idx.done && myAsk.max === 1) auto = picks[0]
+      else if (picks.length === 0 && idx.done) auto = idx.done
+    } else if (myAsk.why === 'Main' && assist.autoEndTurn && nothingToDo && idx.end) auto = idx.end
+    if (!auto) return
+    const a = auto
+    const t = setTimeout(() => send(a), myAsk.why === 'Main' ? 900 : 350)
+    return () => clearTimeout(t)
+  }, [autoKey, assist]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const onBoard = new Set([...my.battle, ...opp.battle, ...(myArea?.base ?? []), ...(oppArea?.base ?? [])].map(c => c.obj))
   const boardPickable = picking ? new Set([...idx.picks.keys()].filter(o => onBoard.has(o))) : new Set<Obj>()
@@ -561,7 +590,10 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
             <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h10" /></svg></button>
           {undo && <button className="flex h-11 items-center gap-1.5 rounded-full bg-white/5 px-4 text-sm disabled:opacity-40" disabled={!undo.enabled} onClick={undo.run}>
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M9 14 4 9l5-5" /><path d="M4 9h10a6 6 0 0 1 0 12h-3" /></svg>{undo.label}</button>}
-          <button className="btn-primary ml-auto h-12 px-7 text-base disabled:opacity-40" disabled={!idx.end} onClick={() => idx.end && send(idx.end)}>End turn</button>
+          <div className="ml-auto flex flex-col items-end gap-0.5">
+            {free && nothingToDo && <span className="gb-rise text-[10px] font-semibold text-fin">Nothing left to do</span>}
+            <button className={`btn-primary h-12 px-7 text-base disabled:opacity-40 ${free && nothingToDo ? 'gb-ready' : ''}`} disabled={!idx.end} onClick={() => idx.end && send(idx.end)}>End turn</button>
+          </div>
         </div>
       </div>
 
@@ -610,9 +642,25 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
         {sheet?.kind === 'log' && (
           <ol className="flex flex-col gap-1 text-sm">{log.map((l, i) => <li key={i} className="text-[#c9d0e4]">{l}</li>)}</ol>
         )}
+        {sheet?.kind === 'assist' && (<>
+          <b className="font-display">Auto-skip</b>
+          <p className="-mt-2 text-xs text-muted">Let the game answer for you when there's nothing to decide.</p>
+          {([
+            ['skipNoResponse', "Skip responses when I can't respond", 'Passes the response step when you have no 【Action】 card or ability to use.'],
+            ['skipAllResponses', 'Always skip responses', "Never stop for the response step, even when you could respond. Fastest, but you can't counter."],
+            ['autoForced', 'Pick forced choices', 'When a card has only one legal choice, pick it for me.'],
+            ['autoEndTurn', "End my turn when I can't do anything", 'Ends the turn by itself when you have nothing left to play or attack with.'],
+          ] as [keyof Assist, string, string][]).map(([k, label, help]) => (
+            <label key={k} className="flex items-start gap-3 rounded-xl border border-white/10 px-3 py-2.5">
+              <span className="flex-1 text-sm">{label}<span className="block text-xs text-muted">{help}</span></span>
+              <input type="checkbox" checked={assist[k]} onChange={e => setAssist({ ...assist, [k]: e.target.checked })} className="mt-1 h-6 w-6 accent-[var(--color-fin)]" />
+            </label>
+          ))}
+        </>)}
         {sheet?.kind === 'menu' && (<>
           <b className="font-display">Menu</b>
           <button className="btn-ghost h-11" onClick={() => setSheet({ kind: 'log' })}>Game log</button>
+          <button className="btn-ghost h-11" onClick={() => setSheet({ kind: 'assist' })}>Auto-skip settings</button>
           <button className="h-11 rounded-xl bg-bad/15 text-bad" onClick={() => { const c = actions.find(a => a.act === 'Concede'); if (c) send(c); close() }}>Concede</button>
           <button className="btn-ghost h-11" onClick={onLeave}>Leave game</button>
         </>)}
