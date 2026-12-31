@@ -1,7 +1,7 @@
 // Supabase-backed store: accounts, friends, shared meta.
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { Colour, Deck, DeckEntry, DeckStatus, DeckVersionData, Visibility } from '../lib/types'
-import type { Battle, MetaEvent, Profile, Room, Store, YytRow } from './store'
+import type { Battle, MetaEvent, Profile, Room, Store } from './store'
 import type { PriceEntry } from '../lib/prices'
 
 interface DeckRow { id: string; owner_id: string; name: string; status?: DeckStatus; notes?: string; versions?: DeckVersionData[]; visibility: Visibility; share_slug: string; entries: DeckEntry[]; updated_at: string }
@@ -211,24 +211,6 @@ export function createCloudStore(url: string, anonKey: string): Store {
       const followers = await profilesById(inc.map(r => r.follower_id))
       const back = new Set(followers.map(p => p.id))
       return { following, followers, friends: following.filter(p => back.has(p.id)) }
-    },
-
-    async listYyt() {
-      const out: YytRow[] = []
-      // page through: the table can pass the default row limit
-      for (let from = 0; ; from += 1000) {
-        const rows = check(await sb.from('yyt_prices').select('card_id, listings, fetched_at').range(from, from + 999)) as { card_id: string; listings: YytRow['listings']; fetched_at: string }[]
-        out.push(...rows.map(r => ({ cardId: r.card_id, listings: r.listings, fetchedAt: r.fetched_at })))
-        if (rows.length < 1000) return out
-      }
-    },
-    async saveYyt(rows) {
-      let n = 0
-      for (let i = 0; i < rows.length; i += 250) {
-        const part = rows.slice(i, i + 250).map(r => ({ card_id: r.cardId, listings: r.listings }))
-        n += check(await sb.rpc('save_yyt_prices', { rows: part })) as number
-      }
-      return n
     },
 
     async createRoom(deck, settings) {

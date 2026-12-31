@@ -117,14 +117,4 @@ select pg_temp.as_user('a');
 select pg_temp.check(battle_move((select id from battle_rooms where code='ABC123'), 2, '{"version":3}', 'over'), 'game can end');
 select pg_temp.check(not battle_move((select id from battle_rooms where code='ABC123'), 3, '{}', 'playing'), 'no moves after the game ends');
 reset role;
-
--- YUYU-TEI prices: signed-in players save, everyone reads, bad rows skipped
-select pg_temp.as_user(null);
-do $$ begin perform save_yyt_prices('[{"card_id":"GD01-006","listings":[]}]'); raise exception 'FAIL: anon saved prices';
-exception when insufficient_privilege or raise_exception then if sqlerrm like 'FAIL%' then raise; end if; raise notice 'ok: anon cannot save prices'; end $$;
-select pg_temp.as_user('a');
-select pg_temp.check(save_yyt_prices('[{"card_id":"GD01-006","listings":[{"rarity":"R","priceYen":320}]},{"card_id":"<script>","listings":[]}]') = 1, 'saves good rows, skips bad ones');
-select pg_temp.as_user(null);
-select pg_temp.check((select listings->0->>'priceYen' from yyt_prices where card_id='GD01-006') = '320', 'anyone can read prices');
-reset role;
 select 'ALL RLS TESTS PASSED';

@@ -40,14 +40,3 @@ describe('ownAll', () => {
     expect(ownAll(deck, col)).toEqual({ A: { owned: 4, ordered: 0, priceYen: 30 }, C: { owned: 2, ordered: 0 } })
   })
 })
-
-describe('YUYU-TEI prices fill gaps', () => {
-  it('your own price wins; otherwise the YUYU-TEI price is used and marked', async () => {
-    const { buyList } = await import('./buyList')
-    const entries = [{ cardId: 'A', qty: 2, zone: 'main' as const }, { cardId: 'B', qty: 1, zone: 'main' as const }, { cardId: 'C', qty: 1, zone: 'main' as const }]
-    const l = buyList(entries, { A: { owned: 0, ordered: 0, priceYen: 100 } }, new Map([['A', 50], ['B', 80]]))
-    expect(l.rows.map(r => [r.cardId, r.priceYen, r.priceFrom])).toEqual([['A', 100, 'you'], ['B', 80, 'yyt'], ['C', null, null]])
-    expect(l.totalYen).toBe(280)
-    expect(l.unpriced).toBe(1)
-  })
-})

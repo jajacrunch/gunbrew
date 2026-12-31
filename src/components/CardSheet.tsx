@@ -1,4 +1,3 @@
-import { YytPanel } from './YytPanel'
 import { useEffect, useRef, useState } from 'react'
 import { useBottomSheet } from '../hooks/useBottomSheet'
 import { useFoundArts } from '../hooks/useFoundArts'
@@ -83,7 +82,6 @@ export function CardSheet({ cardId, card, qtyInDeck, onClose, onAdd, onRemove, a
               {effectParts(card.effect).map((p, i) => p.kw ? <b key={i} className="font-semibold text-fin">{p.t}</b> : <span key={i}>{p.t}</span>)}
             </p>
           ) : <p className="mt-4 text-sm text-muted">No card text.</p>}
-          <YytPanel cardId={cardId} parallel={!!shown} />
           {own && <OwnedPanel own={own} />}
           {actions && <div className="mt-4 flex flex-wrap gap-2">{actions}</div>}
           <BuyListControl cardId={cardId} own={own} />

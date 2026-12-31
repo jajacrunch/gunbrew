@@ -17,7 +17,6 @@ const Builder = lazy(() => pages.builder().then(m => ({ default: m.Builder })))
 const Collection = lazy(() => pages.collection().then(m => ({ default: m.Collection })))
 const Meta = lazy(() => pages.meta().then(m => ({ default: m.Meta })))
 const MetaDeckPage = lazy(() => pages.meta().then(m => ({ default: m.MetaDeckPage })))
-const YytImport = lazy(() => import('./pages/YytImport').then(m => ({ default: m.YytImport })))
 const BattlePage = lazy(() => import('./pages/Battle').then(m => ({ default: m.Battle })))
 const Log = lazy(() => pages.log().then(m => ({ default: m.Log })))
 const Friends = lazy(() => pages.friends().then(m => ({ default: m.Friends })))
@@ -88,7 +87,6 @@ export default function App() {
             <Route path="/meta" element={<Meta />} />
             <Route path="/meta/:eventId/:rank" element={<MetaDeckPage />} />
             <Route path="/battle" element={<BattlePage />} />
-            <Route path="/yyt" element={<YytImport />} />
             <Route path="/log" element={<Log />} />
             <Route path="/friends" element={<Friends me={me} />} />
             <Route path="/profile" element={<ProfilePageSelf me={me} />} />

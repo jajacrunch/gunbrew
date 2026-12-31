@@ -2,11 +2,11 @@
 import type { Deck } from '../lib/types'
 import type { CollectionItem } from '../lib/extras'
 import type { PriceEntry, PriceTarget } from '../lib/prices'
-import { NeedsCloudError, type Battle, type Store, type YytRow } from './store'
+import { NeedsCloudError, type Battle, type Store } from './store'
 
 const KEY = 'gcg:v1'
 const ME = { id: 'local', username: 'me' }
-interface State { decks: Deck[]; collection: Record<string, CollectionItem>; battles: Battle[]; prices?: PriceEntry[]; priceTargets?: PriceTarget[]; yyt?: YytRow[] }
+interface State { decks: Deck[]; collection: Record<string, CollectionItem>; battles: Battle[]; prices?: PriceEntry[]; priceTargets?: PriceTarget[] }
 
 const rid = (n = 10) => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('')
 const now = () => new Date().toISOString()
@@ -67,13 +67,6 @@ export function createLocalStore(): Store {
       state = { ...state, priceTargets: t.maxYen > 0 ? [...rest, t] : rest }; save()
     },
 
-    listYyt: async () => state.yyt ?? [],
-    saveYyt: async rows => {
-      const by = new Map((state.yyt ?? []).map(r => [r.cardId, r]))
-      for (const r of rows) by.set(r.cardId, { ...r, fetchedAt: now() })
-      state.yyt = [...by.values()]; save()
-      return rows.length
-    },
     createRoom: cloud, joinRoom: cloud, getRoom: cloud, myRooms: async () => [], roomMove: cloud, roomTakeback: cloud, deleteRoom: cloud,
     watchRoom: () => () => {},
     listBattles: async () => [...state.battles].sort((a, b) => b.playedOn.localeCompare(a.playedOn)),
