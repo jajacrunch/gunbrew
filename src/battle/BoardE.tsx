@@ -238,7 +238,7 @@ function FxLayer({ view, root, me, onHurt }: { view: View; root: RefObject<HTMLE
 }
 function OneFx({ f }: { f: Fx }) {
   if (f.kind === 'beam') {
-    const a = mid(f.from), b = mid(f.to), len = Math.hypot(b.x - a.x, b.y - a.y), col = f.mine ? '#f2c230' : '#c9a6ff'
+    const a = mid(f.from), b = mid(f.to), len = Math.hypot(b.x - a.x, b.y - a.y), col = f.mine ? '#5b8cff' : '#ff4a3d'
     return (<>
       <svg className="absolute inset-0 h-full w-full">
         <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={col} strokeWidth="10" strokeLinecap="round" opacity=".25" className="gb-beam-line" style={{ strokeDasharray: len, ['--len' as string]: len }} />
@@ -273,23 +273,25 @@ function Spotlight({ db, spots, me, oppLabel }: { db: CardDb; spots: Spot[]; me:
   useEffect(() => { if (!cur) return; const t = setTimeout(() => setQueue(q => q.slice(1)), 1500); return () => clearTimeout(t) }, [cur])
   if (!cur) return null
   const card = db.get(cur.number)
-  const col = cur.burst ? '#4fd1ff' : cur.player === me ? '#f2c230' : '#c9a6ff'
+  const col = cur.burst ? '#e8ebef' : cur.player === me ? '#2f63e0' : '#d8392f'
   return (
     <div key={cur.id} className="gb-spot pointer-events-none fixed inset-0 z-[46] grid place-items-center" aria-live="polite">
       <span className="gb-dim absolute inset-0" style={{ background: 'radial-gradient(circle, #0b0f1df0 25%, #0b0f1dc0 75%)' }} />
-      <span className="gb-spot-rays absolute left-1/2 top-1/2 block h-[150vmin] w-[150vmin] rounded-full" style={{ background: `repeating-conic-gradient(from 0deg, ${col}33 0 6deg, transparent 6deg 18deg)`, maskImage: 'radial-gradient(circle, #000 15%, transparent 60%)', WebkitMaskImage: 'radial-gradient(circle, #000 15%, transparent 60%)' }} />
       <div className="gb-spot-card flex flex-col items-center gap-2" style={{ ['--spot-exit' as string]: cur.player === me ? '160px' : '-200px' }}>
-        <span className="rounded-full px-3 py-1 font-display text-xs font-bold tracking-[.25em]" style={{ background: `${col}26`, color: col, boxShadow: `0 0 0 1px ${col}66` }}>
+        <span className="gb-plate px-4 py-1 font-display text-xs font-bold tracking-[.2em]" style={{ background: col, color: cur.burst ? '#12161c' : '#fff' }}>
           {cur.burst ? 'BURST' : `${cur.player === me ? 'YOU' : oppLabel.split(' · ')[0].toUpperCase()} PLAY${cur.player === me ? '' : 'S'}`}
         </span>
-        <span className="relative block aspect-[63/88] w-44 rounded-[12px]" style={{ boxShadow: `0 0 0 2px ${col}, 0 0 40px ${col}88, 0 20px 40px #000c` }}><Art card={card} cardId={cur.number} /></span>
+        <span className="gb-ready relative block aspect-[63/88] w-44 overflow-hidden rounded-[8px]" style={{ boxShadow: `0 0 0 2px ${col}, 0 20px 40px #000c` }}>
+          <Art card={card} cardId={cur.number} />
+          <span className="gb-scan absolute inset-x-0 top-0 block h-10" style={{ background: `linear-gradient(transparent, ${col}66 70%, #fff 96%, transparent)`, ['--scan-h' as string]: '240px' }} />
+        </span>
         <b className="max-w-[16rem] text-center font-display text-base leading-tight text-white drop-shadow-[0_2px_6px_#000]">{card?.name ?? cur.number}</b>
       </div>
     </div>
   )
 }
 
-function TurnBanner({ view, mySide, oppLabel }: { view: View; mySide: number; oppLabel: string }) {
+function TurnBanner({ view, mySide }: { view: View; mySide: number }) {
   const [show, setShow] = useState<{ key: number; mine: boolean } | null>(null)
   const last = useRef<string | null>(null)
   useEffect(() => {
@@ -304,9 +306,11 @@ function TurnBanner({ view, mySide, oppLabel }: { view: View; mySide: number; op
   }, [view.turn, view.active, view.outcome, mySide])
   if (!show) return null
   return (
-    <div key={show.key} className="pointer-events-none fixed inset-x-0 top-[38%] z-[44] overflow-hidden py-3" aria-hidden>
-      <div className={`gb-banner flex h-16 items-center justify-center ${show.mine ? 'bg-gradient-to-r from-transparent via-[#f2c230] to-transparent' : 'bg-gradient-to-r from-transparent via-[#7a5cff] to-transparent'}`}>
-        <span className={`gb-banner-text whitespace-nowrap font-display text-3xl font-bold ${show.mine ? 'text-[#1a1200]' : 'text-white'}`}>{show.mine ? 'YOUR TURN' : `${oppLabel.split(' · ')[0].toUpperCase()}'S TURN`}</span>
+    <div key={show.key} className="pointer-events-none fixed inset-x-0 top-[40%] z-[44] h-16 overflow-hidden" aria-hidden>
+      <div className="gb-slam absolute left-1/2 top-0 flex h-16 items-stretch shadow-[0_10px_30px_#000c]" style={{ ['--hz' as string]: show.mine ? '#f2c230' : '#d8392f' }}>
+        <span className="gb-hazard w-8" />
+        <span className={`flex items-center px-6 font-display text-3xl font-bold tracking-[.14em] whitespace-nowrap ${show.mine ? 'bg-fin text-fin-ink' : 'bg-[#d8392f] text-white'}`}>{show.mine ? 'YOUR TURN' : 'ENEMY TURN'}</span>
+        <span className="gb-hazard w-8" />
       </div>
     </div>
   )
@@ -377,6 +381,8 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
   const realMoves = live.filter(a => a.act !== 'Pass' && a.act !== 'Done' && a.act !== 'EndMain')
   const nothingToDo = !!myAsk && realMoves.length === 0
   const autoKey = JSON.stringify([view.turn, ask?.why, ask?.picked, live])
+  // when a helper is about to answer, don't flash its prompt
+  const autoPassing = myAsk?.why === 'Action' && !!idx.pass && (assist.skipAllResponses || (assist.skipNoResponse && realMoves.length === 0))
   useEffect(() => {
     if (!myAsk || view.outcome) return
     let auto: Action | undefined
@@ -473,6 +479,7 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
         <button className="btn-ghost h-10 px-4" onClick={() => setPairing(null)}>Cancel</button>
       </div>
     )
+    if (actionStep && !sel && autoPassing) return null
     if (actionStep && !sel) return (
       <div className="flex items-center gap-3">
         <p className="flex-1 text-sm"><b>{view.battles.length ? 'Before damage' : 'Your chance to respond'}</b><span className="block text-xs text-muted">Play an 【Action】 card or ability, or continue</span></p>
@@ -510,7 +517,7 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
     <div ref={root} className="gb-table fixed inset-0 z-30 flex flex-col overflow-hidden text-ink landscape:flex-row">
       <FxLayer view={view} root={root} me={me} onHurt={onHurt} />
       {hurt > 0 && <span key={hurt} className="gb-hurt pointer-events-none fixed inset-0 z-[44]" aria-hidden />}
-      <TurnBanner view={view} mySide={my.side} oppLabel={oppLabel} />
+      <TurnBanner view={view} mySide={my.side} />
       <Spotlight db={db} spots={spots} me={me} oppLabel={oppLabel} />
       <div className="gb-mat flex min-h-0 flex-1 flex-col landscape:min-w-0">
         <header className="flex items-center gap-2 px-2" style={{ paddingTop: 'calc(0.4rem + env(safe-area-inset-top))' }}>
@@ -537,7 +544,7 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
         <div className="max-h-12 min-h-1 flex-1" />
         <div className="relative flex h-9 shrink-0 items-center justify-center">
           <span className="gb-front" />
-          <span className={`relative flex items-center gap-2 rounded-full border px-3.5 py-1 font-display text-[13px] font-bold tracking-wide ${myAsk && !view.outcome ? 'border-fin/60 bg-[#2a2006] text-fin' : 'border-white/15 bg-[#151a30] text-[#c9d0e4]'}`}>
+          <span data-status className={`gb-plate relative flex items-center gap-2 px-4 py-1.5 font-display text-[13px] font-bold tracking-wide ${myAsk && !view.outcome ? 'bg-fin text-fin-ink' : 'bg-[#262d37] text-[#c9d0e4]'}`}>
             {status}{timer && <span className="font-normal tabular-nums text-white/70">{timer}</span>}
           </span>
         </div>
@@ -563,7 +570,7 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
       </div>
 
       <div className="relative flex flex-col landscape:w-[300px] landscape:justify-end">
-        {tray && <div className="gb-rise absolute inset-x-2 bottom-full z-20 mb-1 rounded-2xl border border-white/10 bg-[#121830] p-3 shadow-[0_-8px_30px_#000a]">{tray}</div>}
+        {tray && <div className="gb-rise gb-panel absolute inset-x-2 bottom-full z-20 mb-1 border-l-[3px] border-fin bg-[#262d37] p-3 shadow-[0_-8px_30px_#000a]">{tray}</div>}
         <section aria-label={`Your hand, ${hand.length} cards`} className="relative h-[126px] overflow-x-auto px-3 pt-3 landscape:h-[112px]">
           <div className="mx-auto flex w-max items-end pb-1">
             {hand.map(([obj, number], i) => {
@@ -592,7 +599,7 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M9 14 4 9l5-5" /><path d="M4 9h10a6 6 0 0 1 0 12h-3" /></svg>{undo.label}</button>}
           <div className="ml-auto flex flex-col items-end gap-0.5">
             {free && nothingToDo && <span className="gb-rise text-[10px] font-semibold text-fin">Nothing left to do</span>}
-            <button className={`btn-primary h-12 px-7 text-base disabled:opacity-40 ${free && nothingToDo ? 'gb-ready' : ''}`} disabled={!idx.end} onClick={() => idx.end && send(idx.end)}>End turn</button>
+            <button className={`btn-primary gb-plate h-12 px-7 font-display text-base font-bold tracking-wide disabled:opacity-40 ${free && nothingToDo ? 'gb-ready' : ''}`} disabled={!idx.end} onClick={() => idx.end && send(idx.end)}>End turn</button>
           </div>
         </div>
       </div>

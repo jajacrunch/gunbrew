@@ -202,18 +202,6 @@ function LocalGame({ db, mine, theirs, deck, level, onExit, onRematch }: { db: C
   )
 }
 
-function Confetti() {
-  const bits = useMemo(() => Array.from({ length: 46 }, (_, i) => ({
-    left: (i * 37) % 100, drift: ((i * 53) % 60) - 30, spin: 360 + ((i * 97) % 720), dur: 2.6 + ((i * 13) % 20) / 10, delay: ((i * 7) % 15) / 10,
-    col: ['#f2c230', '#ffffff', '#4fd1ff', '#ff6b5a', '#9a6be0'][i % 5], w: 6 + (i % 3) * 3,
-  })), [])
-  return (
-    <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden>
-      {bits.map((b, i) => <span key={i} className="gb-confetti absolute top-0 block rounded-[2px]" style={{ left: `${b.left}%`, width: b.w, height: b.w * 1.6, background: b.col, ['--drift' as string]: `${b.drift}vw`, ['--spin' as string]: `${b.spin}deg`, ['--dur' as string]: `${b.dur}s`, ['--delay' as string]: `${b.delay}s` }} />)}
-    </div>
-  )
-}
-
 // the coin toss winner picks (6-2-5): Yes = go first
 export function GoFirst({ actions, send }: { actions: import('../battle/eng/types').Action[]; send: (a: import('../battle/eng/types').Action) => void }) {
   const pick = (o: 'Yes' | 'No') => actions.find(a => typeof a.act === 'object' && 'Pick' in a.act && a.act.Pick === o)
@@ -222,8 +210,8 @@ export function GoFirst({ actions, send }: { actions: import('../battle/eng/type
       <span className="gb-pop grid h-24 w-24 place-items-center rounded-full border-4 border-fin bg-[#2a2006] font-display text-3xl font-bold text-fin shadow-[0_0_40px_#f2c23055]">GO</span>
       <div><b className="font-display text-2xl">You won the toss</b><p className="mt-1 text-sm text-muted">Going second gives you 1 EX Resource.</p></div>
       <div className="grid w-full max-w-xs gap-2">
-        <button className="h-12 rounded-full bg-fin font-display text-base font-bold text-fin-ink" onClick={() => { const a = pick('Yes'); if (a) send(a) }}>Go first</button>
-        <button className="h-12 rounded-full bg-white/5 font-semibold" onClick={() => { const a = pick('No'); if (a) send(a) }}>Go second</button>
+        <button className="gb-plate h-12 bg-fin font-display text-base font-bold text-fin-ink" onClick={() => { const a = pick('Yes'); if (a) send(a) }}>Go first</button>
+        <button className="gb-plate h-12 bg-white/5 font-semibold" onClick={() => { const a = pick('No'); if (a) send(a) }}>Go second</button>
       </div>
     </div>
   )
@@ -264,8 +252,8 @@ export function OpeningHandE({ db, view, me, oppName, actions, send }: { db: Car
       <div className="flex w-full max-w-sm flex-col gap-2">
         <p className="mb-1 text-center text-xs text-muted">Redraw once: your 5 go to the bottom, you draw 5 new ones.</p>
         <div className="grid grid-cols-[1fr_2fr] gap-2">
-          <button className="h-12 rounded-full bg-white/5 font-semibold text-[#c9d0e4]" onClick={() => { const a = pick('Yes'); if (a) send(a) }}>Redraw</button>
-          <button className="h-12 rounded-full bg-fin font-display text-base font-bold text-fin-ink shadow-[0_6px_20px_#f2c23055]" onClick={() => { const a = pick('No'); if (a) send(a) }}>Keep hand</button>
+          <button className="gb-plate h-12 bg-white/5 font-semibold text-[#c9d0e4]" onClick={() => { const a = pick('Yes'); if (a) send(a) }}>Redraw</button>
+          <button className="gb-plate h-12 bg-fin font-display text-base font-bold text-fin-ink shadow-[0_6px_20px_#f2c23055]" onClick={() => { const a = pick('No'); if (a) send(a) }}>Keep hand</button>
         </div>
       </div>
     </div>
@@ -285,16 +273,16 @@ export function GameOverE({ db, view, me, log, deck, eventType, oppName, onDone,
   const reason = rev.find(l => /took \d+ battle damage|conceded|deck/.test(l)) ?? rev.find(l => / lost$/.test(l)) ?? ''
   return (
     <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-[#070a14]/95 px-6 text-center text-ink" style={{ paddingBottom: 'calc(1rem + max(env(safe-area-inset-bottom), var(--overlay-bottom, 0px)))' }}>
-      {won && <Confetti />}
       <div className="relative w-full overflow-hidden py-6">
-        <span className={`gb-sweep absolute inset-0 ${won ? 'bg-gradient-to-r from-transparent via-[#f2c230]/35 to-transparent' : 'bg-gradient-to-r from-transparent via-[#ef6a5a]/25 to-transparent'}`} aria-hidden />
-        <h1 className={`relative font-display text-6xl font-bold tracking-[.12em] ${won ? 'text-fin drop-shadow-[0_0_24px_#f2c23088]' : 'text-[#e8ecf7]'}`}>{won ? 'VICTORY' : 'DEFEAT'}</h1>
+        <span className="gb-hazard absolute inset-x-0 top-0 h-2 opacity-70" style={{ ['--hz' as string]: won ? '#f2c230' : '#d8392f' }} aria-hidden />
+        <span className="gb-hazard absolute inset-x-0 bottom-0 h-2 opacity-70" style={{ ['--hz' as string]: won ? '#f2c230' : '#d8392f' }} aria-hidden />
+        <h1 className={`gb-pop relative font-display text-6xl font-bold tracking-[.12em] ${won ? 'text-fin' : 'text-[#e8ecf7]'}`}>{won ? 'VICTORY' : 'DEFEAT'}</h1>
       </div>
       <p className="max-w-xs text-sm text-[#c9d0e4]">{reason}</p>
       <p className="text-xs text-muted">{view.turn} turns{saved === 'yes' ? ' · Saved to your Log' : saved === 'error' ? " · Couldn't save to your Log" : ''}</p>
       <div className="mt-6 grid w-full max-w-xs gap-2">
-        {next && <button className="h-12 rounded-full bg-fin font-display text-base font-bold text-fin-ink" onClick={next}>{nextLabel}</button>}
-        <button className={next ? 'h-12 rounded-full bg-white/5 font-semibold' : 'h-12 rounded-full bg-fin font-display text-base font-bold text-fin-ink'} onClick={onDone}>Back to Battle</button>
+        {next && <button className="gb-plate h-12 bg-fin font-display text-base font-bold text-fin-ink" onClick={next}>{nextLabel}</button>}
+        <button className={next ? 'gb-plate h-12 bg-white/5 font-semibold' : 'gb-plate h-12 bg-fin font-display text-base font-bold text-fin-ink'} onClick={onDone}>Back to Battle</button>
       </div>
     </div>
   )

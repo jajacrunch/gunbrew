@@ -147,3 +147,74 @@
 }
 @keyframes gb-dim { 0% { opacity: 0 } 15%, 78% { opacity: 1 } 100% { opacity: 0 } }
 .gb-dim { animation: gb-dim 1.5s ease-out both }
+
+/* ===== Hangar skin: steel plates, panel lines, caution markings, HUD brackets ===== */
+:root {
+  --gb-steel: #161b22; --gb-plate: #262d37; --gb-white: #e8ebef;
+  --gb-cobalt: #2f63e0; --gb-red: #d8392f; --gb-caution: #f2c230;
+}
+.gb-table {
+  background:
+    linear-gradient(180deg, #d8392f12, transparent 32%, transparent 68%, #2f63e014),
+    linear-gradient(#ffffff07 1px, transparent 1px) 0 0 / 100% 56px,
+    linear-gradient(90deg, #ffffff05 1px, transparent 1px) 0 0 / 56px 100%,
+    radial-gradient(130% 80% at 50% 50%, #1d232c 0%, #12161c 100%);
+  background-color: var(--gb-steel);
+}
+.gb-table::before { content: none }
+
+/* zones are armour plates with cut corners and a side colour strip: red for them, cobalt for you */
+.gb-zone::before, .gb-zone::after { border-radius: 0; inset: 0 6px; clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px), 0 14px) }
+.gb-zone::before {
+  background:
+    linear-gradient(#ffffff09 1px, transparent 1px) 0 0 / 100% 28px,
+    linear-gradient(90deg, #ffffff07 1px, transparent 1px) 0 0 / 28px 100%;
+  -webkit-mask-image: none; mask-image: none;
+}
+.gb-zone::after { border: 0; background: linear-gradient(90deg, var(--zone-edge) 0 3px, transparent 3px), linear-gradient(var(--zone-dir), var(--zone-tint), #262d3755 80%) }
+.gb-zone-opp { --zone-tint: #d8392f1f; --zone-edge: #d8392fcc; --zone-dir: 180deg }
+.gb-zone-me { --zone-tint: #2f63e01f; --zone-edge: #2f63e0cc; --zone-dir: 0deg }
+
+/* the launch rail between both sides */
+.gb-front {
+  height: 6px; box-shadow: none;
+  background: repeating-linear-gradient(-45deg, #f2c230 0 7px, #12161c 7px 14px);
+  opacity: .5;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent);
+}
+
+/* chamfered plates for buttons, status and the tray */
+.gb-plate { border-radius: 0 !important; clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px) }
+.gb-panel { border-radius: 0 !important; clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px) }
+
+/* HUD brackets instead of glows: yellow = you can act, red = locked on */
+.gb-ready { box-shadow: 0 0 0 1px #f2c23099 }
+.gb-target { box-shadow: 0 0 0 1px #d8392faa }
+.gb-ready::after, .gb-target::after {
+  inset: -5px; border-radius: 0; box-shadow: none; opacity: 1;
+  --c: #f2c230; --l: 11px; --t: 2.5px;
+  background:
+    linear-gradient(var(--c), var(--c)) top left / var(--l) var(--t) no-repeat, linear-gradient(var(--c), var(--c)) top left / var(--t) var(--l) no-repeat,
+    linear-gradient(var(--c), var(--c)) top right / var(--l) var(--t) no-repeat, linear-gradient(var(--c), var(--c)) top right / var(--t) var(--l) no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom left / var(--l) var(--t) no-repeat, linear-gradient(var(--c), var(--c)) bottom left / var(--t) var(--l) no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom right / var(--l) var(--t) no-repeat, linear-gradient(var(--c), var(--c)) bottom right / var(--t) var(--l) no-repeat;
+  animation: gb-bracket 1.6s ease-in-out infinite;
+}
+.gb-target::after { --c: #ff4a3d; inset: -7px; animation: gb-lock .35s cubic-bezier(.2, .9, .3, 1.2) both, gb-bracket 1s ease-in-out .35s infinite }
+@keyframes gb-bracket { 0%, 100% { transform: scale(1); opacity: 1 } 50% { transform: scale(1.04); opacity: .75 } }
+@keyframes gb-lock { from { transform: scale(1.5) rotate(8deg); opacity: 0 } to { transform: none; opacity: 1 } }
+
+/* turn banner: a caution plate slams onto the rail */
+@keyframes gb-slam { 0% { transform: translateX(-50%) scale(1.6) skewX(-12deg); opacity: 0 } 14% { transform: translateX(-50%) scale(.96) skewX(-12deg); opacity: 1 } 22%, 74% { transform: translateX(-50%) scale(1) skewX(-12deg); opacity: 1 } 100% { transform: translateX(-50%) scale(1) skewX(-12deg) translateX(60%); opacity: 0 } }
+.gb-slam { animation: gb-slam 1.25s cubic-bezier(.2, .8, .3, 1) both; will-change: transform, opacity }
+.gb-hazard { background: repeating-linear-gradient(-45deg, var(--hz, #f2c230) 0 8px, #12161c 8px 16px) }
+
+/* spotlight: HUD frame and a scan line instead of light rays */
+@keyframes gb-scan { from { transform: translateY(0); opacity: 0 } 10% { opacity: 1 } 90% { opacity: 1 } to { transform: translateY(var(--scan-h, 250px)); opacity: 0 } }
+.gb-scan { animation: gb-scan .9s ease-in-out .15s both; will-change: transform, opacity }
+
+@media (prefers-reduced-motion: reduce) {
+  .gb-ready::after, .gb-target::after, .gb-scan { animation: none }
+  .gb-slam { animation-duration: 1.2s; animation-timing-function: steps(1, end) }
+}
