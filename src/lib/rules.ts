@@ -31,9 +31,11 @@ export function validateDeck(entries: DeckEntry[], cards: Map<string, Card>): Ru
     if (n > COPY_LIMIT) issues.push({ code: 'COPY_LIMIT', cardId, message: `${n}x ${cardId} (max ${COPY_LIMIT} copies)` })
 
   // wrong card types in a zone
+  const seen = new Set<string>()
   for (const e of entries) {
     const t = cards.get(e.cardId)?.type
-    if (!t || e.zone === 'consider') continue
+    if (!t || e.zone === 'consider' || seen.has(e.zone + e.cardId)) continue
+    seen.add(e.zone + e.cardId)
     if (e.zone === 'main' && (t === 'resource' || t === 'token' || t === 'ex'))
       issues.push({ code: 'WRONG_ZONE', cardId: e.cardId, message: `${name(e.cardId)} can't go in the main deck` })
     if (e.zone === 'resource' && t !== 'resource')

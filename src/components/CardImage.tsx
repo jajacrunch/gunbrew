@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import type { Card } from '../lib/types'
+import { banLabel } from '../lib/banlist'
 
 const PIP: Record<string, string> = { blue: 'bg-c-blue', green: 'bg-c-green', red: 'bg-c-red', white: 'bg-c-white', purple: 'bg-c-purple' }
 
@@ -18,6 +19,7 @@ interface Props { cardId: string; card?: Card; src?: string; qty?: number; dim?:
 export function CardImage({ cardId, card, src, qty, dim, className = '' }: Props) {
   const [failed, setFailed] = useState(false)
   const url = src ?? card?.imageUrl
+  const ban = banLabel(cardId)
   return (
     <div className={`relative aspect-[63/88] overflow-hidden rounded-md bg-raised ${dim ? 'opacity-40' : ''} ${className}`}>
       {url && !failed ? (
@@ -28,6 +30,9 @@ export function CardImage({ cardId, card, src, qty, dim, className = '' }: Props
           <span className="line-clamp-3">{card?.name ?? 'Unknown card'}</span>
           <ColourPip colour={card?.colour ?? null} />
         </div>
+      )}
+      {ban && (
+        <span className={`absolute left-1 top-1 rounded px-1.5 text-[10px] font-bold ${ban === 'Banned' ? 'bg-bad text-white' : 'bg-fin text-fin-ink'}`}>{ban}</span>
       )}
       {qty != null && (
         <span className="absolute bottom-1 right-1 min-w-6 rounded bg-base/90 px-1.5 text-center font-display text-sm font-bold text-fin">{qty}</span>

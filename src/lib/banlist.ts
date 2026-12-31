@@ -13,3 +13,10 @@ export const BANNED_PAIRS: [string, string][] = [
 export function isVanillaLv2(c: Card): boolean {
   return c.type === 'unit' && c.level === 2 && c.cost === 1 && c.ap === 2 && c.hp === 2 && !(c.effect ?? '').trim()
 }
+
+// short tag for card pictures
+export function banLabel(cardId: string): string | null {
+  if (BANNED.has(cardId)) return 'Banned'
+  const max = RESTRICTED[cardId]
+  return max !== undefined ? `Max ${max}` : null
+}

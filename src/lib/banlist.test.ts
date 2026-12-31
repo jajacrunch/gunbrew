@@ -57,3 +57,16 @@ describe('banlist', () => {
     expect(codes([...deck([]), { cardId: 'GD02-001', qty: 1, zone: 'resource' }])).toEqual(['WRONG_ZONE'])
   })
 })
+
+describe('banLabel', () => {
+  it('labels banned and restricted cards only', async () => {
+    const { banLabel } = await import('./banlist')
+    expect(banLabel('GD01-020')).toBe('Banned')
+    expect(banLabel('ST02-016')).toBe('Max 2')
+    expect(banLabel('GD02-001')).toBeNull()
+  })
+  it('one zone message per card even with alt-art entries', () => {
+    const e: DeckEntry[] = [...deck([]), { cardId: 'GD02-001', qty: 1, zone: 'resource' }, { cardId: 'GD02-001', qty: 1, zone: 'resource', art: 'p1' }]
+    expect(codes(e)).toEqual(['WRONG_ZONE'])
+  })
+})
