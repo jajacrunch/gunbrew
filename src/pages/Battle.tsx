@@ -37,9 +37,9 @@ function legalMeta(events: MetaEvent[], cards: Map<string, Card>): MetaPick[] {
 function aiDeck(meta: MetaPick[], pick: string, mine: Deck): DeckList {
   if (pick !== 'mirror') {
     const chosen = meta.find(d => d.id === pick) ?? (meta.length ? meta[Math.floor(Math.random() * meta.length)] : null)
-    if (chosen) return toDeckList('AI', chosen.entries)
+    if (chosen) return toDeckList(chosen.label, chosen.entries)
   }
-  return toDeckList('AI', mine.entries)
+  return toDeckList(`Copy of ${mine.name}`, mine.entries)
 }
 
 // engine refusal → one plain sentence
@@ -71,14 +71,16 @@ export function Battle() {
   // the battle engine checks each deck too: it refuses cards it doesn't know yet (newest sets)
   const [engineIssues, setEngineIssues] = useState<Map<string, string>>(new Map())
   const [playableMeta, setPlayableMeta] = useState<Set<string> | null>(null)
+  const [metaWhy, setMetaWhy] = useState<Map<string, string>>(new Map())
   useEffect(() => {
     if (!cards) return
     let off = false
     void (async () => {
       const out = new Map<string, string>(), ok = new Set<string>()
       for (const d of built) { const p = await engineProblems(engineDeck(toDeckList(d.name, d.entries))); if (p.length) out.set(d.id, friendlyProblem(p, cards)) }
-      for (const d of meta) { const p = await engineProblems(engineDeck(toDeckList('AI', d.entries))); if (!p.length) ok.add(d.id) }
-      if (!off) { setEngineIssues(out); setPlayableMeta(ok) }
+      const why = new Map<string, string>()
+      for (const d of meta) { const p = await engineProblems(engineDeck(toDeckList('AI', d.entries))); if (!p.length) ok.add(d.id); else why.set(d.id, friendlyProblem(p, cards)) }
+      if (!off) { setEngineIssues(out); setPlayableMeta(ok); setMetaWhy(why) }
     })().catch(() => { /* engine failed to load: the game screen will say so */ })
     return () => { off = true }
   }, [built, meta, cards])
@@ -125,9 +127,20 @@ export function Battle() {
               className="h-11 rounded-lg border border-white/10 bg-base px-3 text-sm text-ink">
               <option value="random">Random top-8 deck</option>
               <option value="mirror">Same as my deck</option>
-              {aiMeta.length > 0 && <optgroup label="Top-8 decks">{aiMeta.map(d => <option key={d.id} value={d.id}>{d.label}</option>)}</optgroup>}
+              {meta.length > 0 && <optgroup label="Top-8 decks">{meta.map(d => {
+                const why = metaWhy.get(d.id)
+                return <option key={d.id} value={d.id} disabled={!!why}>{d.label}{why ? ' (not in battles yet)' : ''}</option>
+              })}</optgroup>}
             </select>
           </label>
+          {playableMeta && aiMeta.length === 0 && aiPick !== 'mirror' && (
+            <p className="rounded-lg bg-fin/10 px-3 py-2 text-xs text-[#e8d9a8]">
+              {meta.length
+                ? `None of the ${meta.length} top-8 decks work in battles yet: they use cards the battle engine doesn't have yet (like GD07). The AI will use a copy of your deck until the engine adds them.`
+                : 'No top-8 decks are loaded, so the AI will use a copy of your deck.'}
+            </p>
+          )}
+          {playableMeta && aiMeta.length > 0 && metaWhy.size > 0 && <p className="text-[11px] text-muted">{aiMeta.length} of {meta.length} top-8 decks can battle. The rest use cards that aren't in battles yet.</p>}
           <button className="btn-primary h-12" disabled={!picked} onClick={startAi}>Play vs AI</button>
         </section>
 
@@ -197,7 +210,7 @@ function LocalGame({ db, mine, theirs, deck, level, onExit, onRematch }: { db: C
   if (v.ask?.why === 'Redraw' && g.actions.some(a => a.act !== 'Concede')) return <OpeningHandE db={db} view={v} me={0} oppName={`AI (${level})`} actions={g.actions} send={send} />
   return (
     <>
-      <BoardE db={db} view={v} actions={g.actions} me={0} send={send} log={g.log} error={g.error} clearError={g.clearError} oppLabel={label} thinking={g.thinking} spots={g.spots}
+      <BoardE db={db} view={v} actions={g.actions} me={0} send={send} log={g.log} error={g.error} clearError={g.clearError} oppLabel={label} oppStatus={theirs.name} thinking={g.thinking} spots={g.spots}
         undo={{ label: 'Undo', enabled: g.canUndo, run: () => { void g.undo() } }} onLeave={leave} />
       {v.outcome && <GameOverE db={db} view={v} me={0} log={g.log} deck={deck} eventType="Gunbrew vs AI" oppName="AI" onDone={onExit} next={onRematch} nextLabel="Play again" />}
     </>
