@@ -324,22 +324,30 @@ function useAssist(): [Assist, (a: Assist) => void] {
   return [a, (n: Assist) => { set(n); try { localStorage.setItem('gcg:assist', JSON.stringify(n)) } catch { /* private mode */ } }]
 }
 
-// the targeting line while you drag: dashed yellow, red with a lock-on reticle over a target
-function AimLine({ drag, locked }: { drag: { x0: number; y0: number; x: number; y: number }; locked: boolean }) {
+// the targeting line while you drag: a dashed arc, yellow while aiming; over a target it snaps on and turns red
+function AimLine({ drag, snap }: { drag: { x0: number; y0: number; x: number; y: number }; snap: { x: number; y: number } | null }) {
+  const locked = !!snap
   const col = locked ? '#ff4a3d' : '#f2c230'
-  const ang = Math.atan2(drag.y - drag.y0, drag.x - drag.x0)
-  const tip = (r: number, a: number) => `${drag.x - Math.cos(ang + a) * r},${drag.y - Math.sin(ang + a) * r}`
+  const ex = snap?.x ?? drag.x, ey = snap?.y ?? drag.y
+  // arc bows sideways a little, like a launch trajectory
+  const mx = (drag.x0 + ex) / 2, my = (drag.y0 + ey) / 2, dx = ex - drag.x0, dy = ey - drag.y0
+  const len = Math.hypot(dx, dy) || 1, bow = Math.min(60, len * 0.18)
+  const cx = mx - (dy / len) * bow, cy = my + (dx / len) * bow
+  const d = `M${drag.x0} ${drag.y0} Q${cx} ${cy} ${ex} ${ey}`
+  const ang = Math.atan2(ey - cy, ex - cx)
+  const tip = (r: number, a: number) => `${ex - Math.cos(ang + a) * r},${ey - Math.sin(ang + a) * r}`
   return (
     <svg className="pointer-events-none fixed inset-0 z-[46] h-full w-full" aria-hidden>
-      <line x1={drag.x0} y1={drag.y0} x2={drag.x} y2={drag.y} stroke="#000" strokeOpacity=".5" strokeWidth="8" strokeLinecap="round" />
-      <line className="gb-aim-line" x1={drag.x0} y1={drag.y0} x2={drag.x} y2={drag.y} stroke={col} strokeWidth="4" strokeLinecap="round" strokeDasharray="14 10" />
+      <path d={d} stroke="#000" strokeOpacity=".5" strokeWidth="9" strokeLinecap="round" fill="none" />
+      <path className="gb-aim-line" d={d} stroke={col} strokeWidth="4" strokeLinecap="round" strokeDasharray="14 10" fill="none" />
       <circle cx={drag.x0} cy={drag.y0} r="7" fill={col} />
       {locked ? (
-        <g stroke={col} strokeWidth="3" fill="none">
-          <circle cx={drag.x} cy={drag.y} r="22" />
-          <path d={`M${drag.x - 34} ${drag.y}h16M${drag.x + 18} ${drag.y}h16M${drag.x} ${drag.y - 34}v16M${drag.x} ${drag.y + 18}v16`} />
+        <g key={`${ex},${ey}`} className="gb-lockon" stroke={col} strokeWidth="3" fill="none" style={{ transformOrigin: `${ex}px ${ey}px` }}>
+          <circle cx={ex} cy={ey} r="24" />
+          <circle cx={ex} cy={ey} r="4" fill={col} />
+          <path d={`M${ex - 38} ${ey}h18M${ex + 20} ${ey}h18M${ex} ${ey - 38}v18M${ex} ${ey + 20}v18`} />
         </g>
-      ) : <polygon points={`${drag.x},${drag.y} ${tip(22, 0.45)} ${tip(22, -0.45)}`} fill={col} />}
+      ) : <polygon points={`${ex},${ey} ${tip(22, 0.45)} ${tip(22, -0.45)}`} fill={col} />}
     </svg>
   )
 }
@@ -586,7 +594,12 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
   return (
     <div ref={root} className="gb-table fixed inset-0 z-30 flex flex-col overflow-hidden text-ink landscape:flex-row">
       <FxLayer view={view} root={root} me={me} onHurt={onHurt} />
-      {drag?.moved && <AimLine drag={drag} locked={drag.over != null} />}
+      {drag?.moved && <AimLine drag={drag} snap={(() => {
+        if (drag.over == null) return null
+        const el = root.current?.querySelector(drag.over === 'player' ? `[data-fx="def-${opp.side}"]` : `[data-uid="${drag.over}"]`)
+        const r = el?.getBoundingClientRect()
+        return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null
+      })()} />}
       {hurt > 0 && <span key={hurt} className="gb-hurt pointer-events-none fixed inset-0 z-[44]" aria-hidden />}
       <TurnBanner view={view} mySide={my.side} />
       <Spotlight db={db} spots={spots} me={me} oppLabel={oppLabel} />

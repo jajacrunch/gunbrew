@@ -269,3 +269,7 @@
 .gb-aim-line { animation: gb-dash .5s linear infinite }
 .gb-draggable { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none }
 @media (prefers-reduced-motion: reduce) { .gb-arrive-me, .gb-arrive-opp { animation-duration: .01ms } .gb-aim-line { animation: none } }
+/* reticle snapping onto a target */
+@keyframes gb-lockon { from { transform: scale(1.6) rotate(45deg); opacity: 0 } to { transform: none; opacity: 1 } }
+.gb-lockon { animation: gb-lockon .18s cubic-bezier(.2, .9, .3, 1.2) both }
+@media (prefers-reduced-motion: reduce) { .gb-lockon { animation: none } }
