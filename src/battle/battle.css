@@ -1,0 +1,52 @@
+/* Battle table look and motion */
+.gb-table {
+  background:
+    radial-gradient(120% 60% at 50% 0%, #2a1d4a 0%, transparent 60%),
+    radial-gradient(120% 60% at 50% 100%, #3a2c0c 0%, transparent 55%),
+    linear-gradient(#0b0f1d, #0b0f1d);
+}
+/* faint hex mat */
+.gb-mat {
+  background-image:
+    linear-gradient(30deg, #ffffff06 12%, transparent 12.5%, transparent 87%, #ffffff06 87.5%),
+    linear-gradient(150deg, #ffffff06 12%, transparent 12.5%, transparent 87%, #ffffff06 87.5%),
+    linear-gradient(90deg, #ffffff04 2%, transparent 2.5%, transparent 97%, #ffffff04 97.5%);
+  background-size: 28px 48px;
+}
+.gb-back {
+  background:
+    radial-gradient(circle at 50% 42%, #f2c23055 0 14%, transparent 15%),
+    repeating-linear-gradient(45deg, #1b2347 0 6px, #161d3b 6px 12px);
+  border: 1.5px solid #3b4780;
+}
+.gb-back::after {
+  content: ''; position: absolute; inset: 22% 26%;
+  border: 1.5px solid #f2c23099; border-radius: 9999px;
+}
+
+@keyframes gb-pop { from { transform: translateY(18px) scale(.6); opacity: 0 } 70% { transform: translateY(-3px) scale(1.04); opacity: 1 } to { transform: none } }
+@keyframes gb-lunge { 0%, 100% { transform: translateY(0) } 40% { transform: translateY(var(--lunge, -14px)) scale(1.06) } }
+@keyframes gb-shake { 0%, 100% { transform: translateX(0) } 20% { transform: translateX(-4px) } 40% { transform: translateX(4px) } 60% { transform: translateX(-3px) } 80% { transform: translateX(2px) } }
+@keyframes gb-glow { 0%, 100% { box-shadow: 0 0 0 2px #f2c230, 0 0 10px #f2c23066 } 50% { box-shadow: 0 0 0 2px #f2c230, 0 0 18px #f2c230aa } }
+@keyframes gb-target { 0%, 100% { box-shadow: 0 0 0 2px #ef6a5a, 0 0 8px #ef6a5a55 } 50% { box-shadow: 0 0 0 3px #ef6a5a, 0 0 20px #ef6a5aaa } }
+@keyframes gb-sweep { 0% { transform: translateX(-110%) skewX(-12deg); opacity: 0 } 20%, 70% { transform: translateX(0) skewX(-12deg); opacity: 1 } 100% { transform: translateX(110%) skewX(-12deg); opacity: 0 } }
+@keyframes gb-flip { from { transform: rotateY(90deg) scale(.8) } to { transform: none } }
+@keyframes gb-rise { from { transform: translateY(16px); opacity: 0 } to { transform: none; opacity: 1 } }
+@keyframes gb-tick { from { opacity: 0; transform: translateY(6px) } 12%, 80% { opacity: 1; transform: none } to { opacity: 0 } }
+
+.gb-pop { animation: gb-pop .38s cubic-bezier(.2, .9, .3, 1.2) both }
+.gb-lunge { animation: gb-lunge .5s ease-out }
+.gb-shake { animation: gb-shake .35s ease-out }
+.gb-ready { animation: gb-glow 1.6s ease-in-out infinite }
+.gb-target { animation: gb-target 1s ease-in-out infinite }
+.gb-sweep { animation: gb-sweep 1.3s cubic-bezier(.3, .7, .3, 1) both }
+.gb-flip { animation: gb-flip .4s ease-out both }
+.gb-rise { animation: gb-rise .22s ease-out both }
+.gb-tick { animation: gb-tick 2.6s ease-out both }
+
+@media (prefers-reduced-motion: reduce) {
+  .gb-pop, .gb-lunge, .gb-shake, .gb-sweep, .gb-flip, .gb-rise, .gb-tick { animation-duration: .01ms !important }
+  .gb-ready, .gb-target { animation: none }
+  .gb-ready { box-shadow: 0 0 0 2px #f2c230 }
+  .gb-target { box-shadow: 0 0 0 3px #ef6a5a }
+}
