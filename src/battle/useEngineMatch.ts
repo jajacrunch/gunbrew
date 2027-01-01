@@ -1,13 +1,12 @@
 // A game against the AI on this phone, run by the rules engine.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { chooseAction, type Difficulty } from './eng/ai'
-import { Match, prettyLog, spotlightEvents } from './eng/client'
+import { Match, prettyLog, REVEALS, spotlightEvents } from './eng/client'
 import type { Spot } from './BoardE'
 import type { Action, EngineDeck, MatchRecord, View } from './eng/types'
 
 const AI = 1, ME = 0
 // a move can't be taken back once it showed you something new (a draw, a look, a revealed or shuffled card)
-const REVEALS = /from Deck|Reveal|reveal|look|Look|shuffl|Shields to Hand|Burst/
 
 export function useEngineMatch(decks: [EngineDeck, EngineDeck], level: Difficulty, seed: number, names: (n: string) => string) {
   const match = useRef<Match | null>(null)
@@ -18,8 +17,8 @@ export function useEngineMatch(decks: [EngineDeck, EngineDeck], level: Difficult
   const [error, setError] = useState('')
   const [failed, setFailed] = useState('')
   const [thinking, setThinking] = useState(false)
-  // my moves that can still be undone: action counts before each of them
-  const undoable = useRef<number[]>([])
+  // my last few moves that can still be undone: the action count before each, and what it did
+  const undoable = useRef<{ at: number; label: string }[]>([])
 
   const refresh = useCallback(() => {
     const m = match.current
@@ -51,10 +50,10 @@ export function useEngineMatch(decks: [EngineDeck, EngineDeck], level: Difficult
       if (!mm) return
       const a = chooseAction(mm, AI, level)
       if (a) { try { mm.apply(a) } catch { /* engine refused; ask again next render */ } }
-      undoable.current = []
+      if (a && a.act !== 'Pass') undoable.current = []
       setThinking(false)
       refresh()
-    }, 650)
+    }, view.ask?.why === 'GoFirst' ? 2600 : 650) // let the coin land first
     return () => clearTimeout(t)
   }, [view, level, refresh])
 
@@ -63,21 +62,30 @@ export function useEngineMatch(decks: [EngineDeck, EngineDeck], level: Difficult
     if (!m) return
     const before = m.record.actions.length, lines = m.log(ME).length
     try { m.apply(a) } catch { setError("That move isn't allowed right now"); refresh(); return }
-    const shown = m.log(ME, lines).some(l => REVEALS.test(l))
-    undoable.current = shown ? [] : [...undoable.current, before]
+    const fresh = m.log(ME, lines)
+    const shown = fresh.some(l => REVEALS.test(l))
+    // plain passes ride along with the move before them
+    if (shown) undoable.current = []
+    else if (a.act !== 'Pass' && a.act !== 'Done') {
+      const label = prettyLog(fresh, names, ['You', 'AI']).find(l => !l.startsWith('—')) ?? 'Your move'
+      undoable.current = [...undoable.current, { at: before, label }].slice(-3)
+    }
     refresh()
-  }, [refresh])
+  }, [refresh, names])
 
-  const undo = useCallback(async () => {
-    const m = match.current, to = undoable.current.at(-1)
+  // go back to just before one of your last moves (0 = the oldest one still on the list)
+  const undo = useCallback(async (i?: number) => {
+    const m = match.current, list = undoable.current
+    const k = i ?? list.length - 1
+    const to = list[k]?.at
     if (!m || to == null) return
     const record = { ...m.record, actions: m.record.actions.slice(0, to) }
     const next = await Match.create(record)
     m.free()
     match.current = next
-    undoable.current = undoable.current.slice(0, -1)
+    undoable.current = list.slice(0, k)
     refresh()
   }, [refresh])
 
-  return { view, actions, log, spots, error, clearError: () => setError(''), failed, thinking, send, undo, canUndo: undoable.current.length > 0 && !thinking }
+  return { view, actions, log, spots, error, clearError: () => setError(''), failed, thinking, send, undo, undoSteps: thinking ? [] : undoable.current.map(u => u.label), canUndo: undoable.current.length > 0 && !thinking }
 }

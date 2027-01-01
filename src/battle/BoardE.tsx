@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode, type RefObject } from 'react'
 import { useBottomSheet } from '../hooks/useBottomSheet'
 import type { Card } from '../lib/types'
-import { Art, Back } from './Faces'
+import { Art, Back, Portrait } from './Faces'
 import type { Action, CardV, Obj, Opt, PlayerV, View, Why } from './eng/types'
 import './battle.css'
 
@@ -17,7 +17,7 @@ interface Props {
   log: string[]
   error: string
   clearError: () => void
-  undo?: { label: string; enabled: boolean; run: () => void }
+  undo?: { label: string; enabled: boolean; run: () => void; steps?: string[]; runTo?: (i: number) => void }
   oppLabel: string
   oppStatus?: ReactNode
   timer?: string
@@ -73,7 +73,12 @@ function UnitTile({ db, u, state, onTap, attacking, mine, onDragStart }: { db: C
         <span key={u.damage} className={`relative block h-full w-full rounded-[6px] ${u.damage ? 'gb-shake' : ''} ${attacking ? 'gb-lunge' : ''} ${ring}`}
           style={{ boxShadow: ring ? undefined : `0 0 0 1.5px ${FRAME[card?.colour ?? 'white']}, 0 4px 10px #0008` }}>
           <Art card={card} cardId={u.number} />
-          {u.pilot && <span className="absolute -right-1 -top-1 h-4 w-4 overflow-hidden rounded-full border border-white/70 shadow" aria-hidden><Art card={db.get(u.pilot.number)} cardId={u.pilot.number} /></span>}
+          {u.pilot && (
+            <span className="gb-pilot absolute -right-1.5 -top-1.5 aspect-square w-[48%] rounded-[5px] shadow-[0_2px_8px_#000c]" aria-hidden
+              style={{ boxShadow: `0 0 0 1.5px ${FRAME[db.get(u.pilot.number)?.colour ?? 'white']}, 0 2px 8px #000c` }}>
+              <Portrait card={db.get(u.pilot.number)} cardId={u.pilot.number} />
+            </span>
+          )}
           {blocker && <span className="absolute -left-1 -top-1 grid h-4 w-4 place-items-center rounded-full bg-fin text-fin-ink shadow" aria-hidden>
             <svg viewBox="0 0 24 24" className="h-2.5 w-2.5" fill="currentColor"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z" /></svg></span>}
           {u.linked && <span className="absolute left-0.5 top-[38%] rounded-[3px] bg-fin px-1 text-[7px] font-bold text-fin-ink" aria-hidden>LINK</span>}
@@ -126,13 +131,29 @@ function Defences({ db, shields, base, side, target, onTarget, onBase, baseState
     : <div className={cls} data-fx={`def-${side}`}>{inner}</div>
 }
 
+// the deck as a real pile: thicker when fuller, and the place drawn cards fly out of
+function DeckPile({ count, side, label = 'Deck', onTap }: { count: number; side: number; label?: string; onTap?: () => void }) {
+  const layers = Math.max(1, Math.min(5, Math.ceil(count / 10)))
+  return (
+    <button type="button" onClick={onTap} aria-label={`${label}, ${count} cards`} className="flex shrink-0 flex-col items-center leading-tight">
+      <span data-deck={side} className="relative block h-[40px] w-[36px]">
+        {Array.from({ length: layers }, (_, i) => <span key={i} className="absolute" style={{ left: i * 1.5, top: -i * 1.5 }}><Back className="w-[27px] !rounded-[4px]" /></span>)}
+        <span className="absolute -bottom-1 right-0 rounded-full bg-[#0b0f1d] px-1.5 font-display text-[11px] font-bold leading-[18px] text-ink ring-1 ring-white/15">{count}</span>
+      </span>
+      <span className="mt-0.5 text-[10px] text-muted">Deck</span>
+    </button>
+  )
+}
+
 function Gems({ p }: { p: PlayerV }) {
   const ready = p.resources.filter(r => !r.rested).length
   return (
-    <div className="flex items-center gap-1.5" aria-label={`Level ${p.level}, ${ready} resources ready`}>
+    <div className="flex items-center gap-1.5" aria-label={`Level ${p.level}, ${ready} resources ready${p.resources.some(r => r.number.startsWith('EXR')) ? ', including EX Resources' : ''}`}>
       <span className="font-display text-lg font-bold leading-none text-fin">{p.level}</span>
-      <span className="flex flex-wrap gap-[4px]" style={{ maxWidth: 90 }}>
-        {p.resources.map(r => <span key={r.obj} className={`h-2.5 w-2.5 rotate-45 rounded-[2px] ${!r.rested ? 'bg-fin shadow-[0_0_6px_#f2c230]' : 'bg-fin/20'} ${r.number.startsWith('EXR') ? 'outline outline-1 outline-white/80' : ''}`} />)}
+      <span className="flex flex-wrap items-center gap-[4px]" style={{ maxWidth: 96 }}>
+        {p.resources.map(r => r.number.startsWith('EXR')
+          ? <span key={r.obj} title="EX Resource (used once)" className={`gb-exr grid h-3.5 w-3.5 rotate-45 place-items-center rounded-[2px] ${r.rested ? 'opacity-30' : ''}`}><span className="-rotate-45 text-[6px] font-black leading-none text-[#04222c]">EX</span></span>
+          : <span key={r.obj} className={`h-2.5 w-2.5 rotate-45 rounded-[2px] ${!r.rested ? 'bg-fin shadow-[0_0_6px_#f2c230]' : 'bg-fin/20'}`} />)}
       </span>
     </div>
   )
@@ -352,7 +373,7 @@ function AimLine({ drag, snap }: { drag: { x0: number; y0: number; x: number; y:
   )
 }
 
-type SheetState = { kind: 'hand'; obj: Obj; number: string } | { kind: 'unit'; u: CardV; mine: boolean } | { kind: 'card'; number: string } | { kind: 'log' } | { kind: 'menu' } | { kind: 'assist' } | { kind: 'trash'; who: number } | null
+type SheetState = { kind: 'hand'; obj: Obj; number: string } | { kind: 'unit'; u: CardV; mine: boolean } | { kind: 'card'; number: string } | { kind: 'log' } | { kind: 'menu' } | { kind: 'assist' } | { kind: 'trash'; who: number } | { kind: 'undo' } | null
 
 // ---------- the board ----------
 export function BoardE({ db, view, actions, me, send, log, error, clearError, undo, oppLabel, oppStatus, timer, extra, thinking, spots = [], onLeave }: Props) {
@@ -437,6 +458,10 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
   const unitState = (u: CardV, mine: boolean): 'ready' | 'target' | 'selected' | 'dim' | undefined => {
     if (picking) return boardPickable.has(u.obj) ? 'target' : picking.picked.some(o => cardOpt(o) === u.obj) ? 'selected' : undefined
     if (drag?.moved) return mine ? (u.obj === drag.obj ? 'selected' : 'dim') : dragTargets.some(t => t.target === u.obj) ? 'target' : 'dim'
+    if (handDragging && (idx.pair.has(handDragging.obj) || idx.playFor.has(handDragging.obj))) {
+      const ok = idx.pair.get(handDragging.obj)?.has(u.obj) || idx.playFor.get(handDragging.obj)?.has(u.obj)
+      return ok ? (handDragging.over === u.obj ? 'selected' : 'target') : 'dim'
+    }
     if (pairing != null) return pairTargets.has(u.obj) ? 'target' : 'dim'
     if (aiming) return mine ? (u.obj === selected ? 'selected' : 'dim') : attackTargets.some(t => t.target === u.obj) ? 'target' : 'dim'
     if (mine && selected === u.obj) return 'selected'
@@ -469,6 +494,21 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
   const [drag, setDrag] = useState<Drag | null>(null)
   const dragRef = useRef<Drag | null>(null)
   const swallowClick = useRef(false)
+  const seenHand = useRef<Set<Obj>>(new Set())
+  const freshRef = useRef<Obj[]>([])
+  // point each newly drawn card's fly-in at the deck pile, before it paints
+  useLayoutEffect(() => {
+    if (!freshRef.current.length) return
+    const deck = root.current?.querySelector(`[data-deck="${view.players[me].side}"]`)?.getBoundingClientRect()
+    if (!deck) return
+    for (const o of freshRef.current) {
+      const el = root.current?.querySelector<HTMLElement>(`[data-hand="${o}"]`)
+      if (!el) continue
+      const r = el.getBoundingClientRect()
+      el.style.setProperty('--fx', `${deck.left + deck.width / 2 - (r.left + r.width / 2)}px`)
+      el.style.setProperty('--fy', `${deck.top + deck.height / 2 - (r.top + r.height / 2)}px`)
+    }
+  })
   const dragTargets = drag ? idx.attack.get(drag.obj) ?? [] : []
   const startDrag = (u: CardV) => (e: RPointerEvent) => {
     if (!free || !idx.attack.has(u.obj) || e.button > 0) return
@@ -511,6 +551,59 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
     window.addEventListener('pointercancel', up)
     return () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up) }
   }, [drag?.obj]) // eslint-disable-line react-hooks/exhaustive-deps
+  // drag a card up out of your hand to play it: drop on the table, or on one of your units to pair a pilot
+  type HandDrag = { obj: Obj; number: string; x0: number; y0: number; x: number; y: number; moved: boolean; over: 'board' | Obj | null }
+  const [handDrag, setHandDrag] = useState<HandDrag | null>(null)
+  const handDragRef = useRef<HandDrag | null>(null)
+  const handRef = useRef<HTMLElement>(null)
+  const canPlay = (obj: Obj) => idx.play.has(obj) || idx.pair.has(obj) || idx.playFor.has(obj)
+  const handDropAction = (obj: Obj, over: 'board' | Obj | null): Action | undefined =>
+    over == null ? undefined : over === 'board' ? idx.play.get(obj) : idx.pair.get(obj)?.get(over) ?? idx.playFor.get(obj)?.get(over)
+  const startHandDrag = (obj: Obj, number: string) => (e: RPointerEvent) => {
+    if (!free || !canPlay(obj) || e.button > 0) return
+    const d: HandDrag = { obj, number, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, moved: false, over: null }
+    handDragRef.current = d
+    setHandDrag(d)
+  }
+  useEffect(() => {
+    if (!handDrag) return
+    const { obj } = handDrag
+    const hit = (x: number, y: number): 'board' | Obj | null => {
+      const el = document.elementFromPoint(x, y)
+      const uidEl = el?.closest('[data-uid]') as HTMLElement | null
+      if (uidEl) { const o = Number(uidEl.dataset.uid); if (idx.pair.get(obj)?.has(o) || idx.playFor.get(obj)?.has(o)) return o }
+      const top = handRef.current?.getBoundingClientRect().top ?? innerHeight
+      return y < top - 8 && idx.play.has(obj) ? 'board' : null
+    }
+    const move = (e: PointerEvent) => {
+      const d = handDragRef.current
+      if (!d) return
+      const dx = e.clientX - d.x0, dy = e.clientY - d.y0
+      // sideways first means you're scrolling the hand, not dragging
+      if (!d.moved && Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy)) { handDragRef.current = null; setHandDrag(null); return }
+      const moved = d.moved || (dy < -16 && Math.abs(dy) > Math.abs(dx))
+      const next = { ...d, x: e.clientX, y: e.clientY, moved, over: moved ? hit(e.clientX, e.clientY) : null }
+      handDragRef.current = next
+      setHandDrag(next)
+      if (moved) e.preventDefault()
+    }
+    const up = () => {
+      const d = handDragRef.current
+      handDragRef.current = null
+      setHandDrag(null)
+      if (!d?.moved) return
+      swallowClick.current = true
+      setTimeout(() => { swallowClick.current = false }, 0)
+      const a = handDropAction(d.obj, d.over)
+      if (a) { send(a); setPairing(null) }
+    }
+    window.addEventListener('pointermove', move, { passive: false })
+    window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', up)
+    return () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up) }
+  }, [handDrag?.obj]) // eslint-disable-line react-hooks/exhaustive-deps
+  const handDragging = handDrag?.moved ? handDrag : null
+
   const name = (n: string) => db.get(n)?.name ?? n
   const sel = selected != null ? my.battle.find(u => u.obj === selected) : undefined
 
@@ -591,9 +684,27 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
   })()
 
   const hand = my.hand.own
+  // cards that just arrived in hand fly in from the deck one after another
+  const seen = seenHand.current
+  const fresh = hand.filter(([o]) => !seen.has(o)).map(([o]) => o)
+  const drawDelay = (o: Obj) => { const k = fresh.indexOf(o); return k < 0 ? 0 : k * 110 }
+  seenHand.current = new Set(hand.map(([o]) => o))
+  freshRef.current = fresh
   return (
     <div ref={root} className="gb-table fixed inset-0 z-30 flex flex-col overflow-hidden text-ink landscape:flex-row">
       <FxLayer view={view} root={root} me={me} onHurt={onHurt} />
+      {handDragging && (
+        <>
+          <span className="gb-ghost pointer-events-none fixed z-[60] block aspect-[63/88] w-[84px] rounded-[7px]"
+            style={{ left: handDragging.x - 42, top: handDragging.y - 80, transform: `rotate(${Math.max(-12, Math.min(12, (handDragging.x - handDragging.x0) / 10))}deg) scale(${handDragging.over != null ? 1.06 : 1})`,
+              boxShadow: handDragging.over != null ? '0 0 0 2px #f2c230, 0 0 28px #f2c230aa, 0 18px 30px #000c' : '0 18px 30px #000c' }} aria-hidden>
+            <Art card={db.get(handDragging.number)} cardId={handDragging.number} />
+          </span>
+          <span className="pointer-events-none fixed inset-x-0 top-[42%] z-[59] text-center font-display text-sm font-bold tracking-wide text-fin drop-shadow-[0_2px_6px_#000]" aria-hidden>
+            {handDragging.over === 'board' ? `Release to ${db.get(handDragging.number)?.type === 'command' ? 'play' : 'deploy'}` : handDragging.over != null ? `Pair with ${name(my.battle.find(u => u.obj === handDragging.over)?.number ?? '')}` : idx.play.has(handDragging.obj) ? 'Drag onto the table' : 'Drag onto a unit'}
+          </span>
+        </>
+      )}
       {drag?.moved && <AimLine drag={drag} snap={(() => {
         if (drag.over == null) return null
         const el = root.current?.querySelector(drag.over === 'player' ? `[data-fx="def-${opp.side}"]` : `[data-uid="${drag.over}"]`)
@@ -620,7 +731,7 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
             <Defences db={db} shields={oppArea?.shields ?? 0} base={oppArea?.base[0]} side={opp.side} target={!!attackPlayer || (!!drag?.moved && dragTargets.some(t => t.target === 'player'))}
               onTarget={() => { if (attackPlayer) { send(attackPlayer.action); setAiming(false); setSelected(null) } }}
               onBase={() => tapBase(oppArea?.base[0], false)} baseState={oppArea?.base[0] && boardPickable.has(oppArea.base[0].obj) ? 'target' : undefined} />
-            <Gems p={opp} />
+            <div className="flex items-center gap-3"><DeckPile count={opp.deck} side={opp.side} label="Their deck" /><Gems p={opp} /></div>
           </div>
           <Row count={opp.battle.length}>{opp.battle.map(u => <UnitTile key={u.obj} db={db} u={u} mine={false} state={unitState(u, false)} onTap={() => tapUnit(u, false)} attacking={attackerObjs.has(u.obj)} />)}</Row>
         </section>
@@ -636,15 +747,18 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
         {view.limbo.length > 0 && <div className="mx-auto mt-1 flex gap-1">{view.limbo.map(c => <button key={c.obj} onClick={() => setSheet({ kind: 'card', number: c.number })} className="w-9"><Face db={db} c={c} className="gb-flip w-9" /></button>)}</div>}
         <div className="max-h-12 min-h-1 flex-1" />
 
-        <section aria-label="You" className="gb-zone gb-zone-me flex flex-col gap-1.5 pb-1.5 pt-2.5">
+        <section aria-label="You" className={`gb-zone gb-zone-me flex flex-col gap-1.5 pb-1.5 pt-2.5 ${handDragging?.over === 'board' ? 'gb-drop' : ''}`}>
           <Row count={my.battle.length}>{my.battle.map(u => <UnitTile key={u.obj} db={db} u={u} mine state={unitState(u, true)} onTap={() => tapUnit(u, true)} attacking={attackerObjs.has(u.obj)} onDragStart={free && idx.attack.has(u.obj) ? startDrag(u) : undefined} />)}</Row>
           <div className="flex items-center justify-between px-2">
             <Defences db={db} shields={myArea?.shields ?? 0} base={myArea?.base[0]} side={my.side} target={false}
               onBase={() => tapBase(myArea?.base[0], true)}
               baseState={myArea?.base[0] && (boardPickable.has(myArea.base[0].obj) ? 'target' : idx.activate.has(myArea.base[0].obj) && free ? 'ready' : undefined)} />
             <div className="flex items-center gap-3 text-[11px] text-muted">
-              <span>Deck <b className="font-display text-ink">{my.deck}</b></span>
-              <button onClick={() => setSheet({ kind: 'trash', who: me })}>Trash <b className="font-display text-ink">{my.trash.length}</b></button>
+              <DeckPile count={my.deck} side={my.side} />
+              <button onClick={() => setSheet({ kind: 'trash', who: me })} className="flex flex-col items-center leading-tight" aria-label={`Trash, ${my.trash.length} cards`}>
+                <span className="relative block h-[34px] w-[26px]">{my.trash.length ? <Face db={db} c={my.trash[my.trash.length - 1]} className="w-[26px] opacity-80" /> : <span className="block aspect-[63/88] w-[26px] rounded-[5px] border border-dashed border-white/15" />}</span>
+                <span className="text-[10px]">Trash {my.trash.length}</span>
+              </button>
               <Gems p={my} />
             </div>
           </div>
@@ -655,7 +769,7 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
 
       <div className="relative flex flex-col landscape:w-[300px] landscape:justify-end">
         {tray && <div className="gb-rise gb-panel absolute inset-x-2 bottom-full z-20 mb-1 border-l-[3px] border-fin bg-[#262d37] p-3 shadow-[0_-8px_30px_#000a]">{tray}</div>}
-        <section aria-label={`Your hand, ${hand.length} cards`} className="relative h-[126px] overflow-x-auto px-3 pt-3 landscape:h-[112px]">
+        <section ref={handRef} aria-label={`Your hand, ${hand.length} cards`} className="relative h-[126px] overflow-x-auto px-3 pt-3 landscape:h-[112px]">
           <div className="mx-auto flex w-max items-end pb-1">
             {hand.map(([obj, number], i) => {
               const c = db.get(number)
@@ -663,11 +777,12 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
               const pickable = picking && idx.picks.has(obj)
               const n = hand.length, mid = (n - 1) / 2, rot = (i - mid) * Math.min(6, 30 / n), lift = Math.abs(i - mid) * 3
               return (
-                <button key={obj} type="button" onClick={() => (pickable ? send(idx.picks.get(obj)!) : setSheet({ kind: 'hand', obj, number }))}
-                  aria-label={`${c?.name ?? number}${ok ? ', can play' : ''}`}
-                  className={`relative w-[66px] shrink-0 transition-transform duration-200 ${i ? '-ml-4' : ''} active:-translate-y-3 landscape:w-[58px]`}
+                <button key={obj} type="button" onClick={() => { if (swallowClick.current) return; if (pickable) send(idx.picks.get(obj)!); else setSheet({ kind: 'hand', obj, number }) }}
+                  onPointerDown={free && ok ? startHandDrag(obj, number) : undefined}
+                  aria-label={`${c?.name ?? number}${ok ? ', can play. Drag it up to play' : ''}`}
+                  className={`relative w-[66px] shrink-0 transition-[transform,opacity] duration-200 ${i ? '-ml-4' : ''} active:-translate-y-3 landscape:w-[58px] ${free && ok ? 'gb-handdrag' : ''} ${handDragging?.obj === obj ? 'opacity-25' : ''}`}
                   style={{ transform: `rotate(${rot}deg) translateY(${lift}px)`, zIndex: i }}>
-                  <span className={`relative block aspect-[63/88] rounded-[7px] ${ok || pickable ? 'gb-ready' : ''}`} style={{ boxShadow: ok || pickable ? undefined : '0 4px 12px #000a' }}>
+                  <span data-hand={obj} className={`gb-draw relative block aspect-[63/88] rounded-[7px] ${ok || pickable ? 'gb-ready' : ''}`} style={{ boxShadow: ok || pickable ? undefined : '0 4px 12px #000a', animationDelay: `${drawDelay(obj)}ms` }}>
                     <Art card={c} cardId={number} />
                     {c?.cost != null && <span className="absolute -left-1 -top-1 grid h-5 w-5 place-items-center rounded-full border border-white/40 bg-[#0b0f1d] font-display text-[11px] font-bold">{c.cost}</span>}
                   </span>
@@ -679,7 +794,7 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
         <div className="flex items-center gap-2 px-3 pt-1" style={{ paddingBottom: 'calc(0.5rem + max(env(safe-area-inset-bottom), var(--overlay-bottom, 0px)))' }}>
           <button className="grid h-11 w-11 place-items-center rounded-full bg-white/5" onClick={() => setSheet({ kind: 'log' })} aria-label="Game log">
             <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h10" /></svg></button>
-          {undo && <button className="flex h-11 items-center gap-1.5 rounded-full bg-white/5 px-4 text-sm disabled:opacity-40" disabled={!undo.enabled} onClick={undo.run}>
+          {undo && <button className="flex h-11 items-center gap-1.5 rounded-full bg-white/5 px-4 text-sm disabled:opacity-40" disabled={!undo.enabled} onClick={() => (undo.steps && undo.steps.length > 1 && undo.runTo ? setSheet({ kind: 'undo' }) : undo.run())}>
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M9 14 4 9l5-5" /><path d="M4 9h10a6 6 0 0 1 0 12h-3" /></svg>{undo.label}</button>}
           <div className="ml-auto flex flex-col items-end gap-0.5">
             {free && nothingToDo && <span className="gb-rise text-[10px] font-semibold text-fin">Nothing left to do</span>}
@@ -730,6 +845,21 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
             )}
           </>)
         })()}
+        {sheet?.kind === 'undo' && undo?.steps && undo.runTo && (<>
+          <b className="font-display">Go back to before…</b>
+          <p className="-mt-2 text-xs text-muted">Your last {undo.steps.length} moves. Moves that drew or showed a hidden card can't be undone.</p>
+          <ol className="flex flex-col gap-2">
+            {undo.steps.map((l, i) => ({ l, i })).reverse().map(({ l, i }, k) => (
+              <li key={i}>
+                <button className="flex w-full items-center gap-3 rounded-xl border border-white/10 px-3 py-3 text-left text-sm active:bg-white/5" onClick={() => { undo.runTo!(i); close() }}>
+                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white/10 font-display text-xs font-bold">{k + 1}</span>
+                  <span className="flex-1">{l}</span>
+                  <span className="text-xs text-muted">{k === 0 ? 'Last move' : `${k + 1} moves back`}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </>)}
         {sheet?.kind === 'log' && (
           <ol className="flex flex-col gap-1 text-sm">{log.map((l, i) => <li key={i} className="text-[#c9d0e4]">{l}</li>)}</ol>
         )}

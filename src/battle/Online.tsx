@@ -3,13 +3,12 @@ import { store, type Room } from '../data'
 import type { Deck } from '../lib/types'
 import type { CardDb } from './BoardE'
 import { BoardE } from './BoardE'
-import { Match, prettyLog, spotlightEvents } from './eng/client'
+import { Match, prettyLog, REVEALS, spotlightEvents } from './eng/client'
 import type { Action, MatchRecord } from './eng/types'
 import { engineDeck, GameOverE, GoFirst, OpeningHandE, toDeckList } from '../pages/Battle'
 
 // what an online room stores: the match record (seed, decks, every action) plus takebacks used
 type OnlineRecord = MatchRecord & { takebacks: [number, number] }
-const REVEALS = /from Deck|Reveal|reveal|look|Look|shuffl|Shields to Hand|Burst/
 
 const MAX_TAKEBACKS = 3
 const DECISION_SECONDS = 120
@@ -86,14 +85,14 @@ function OnlineRoom({ db, initial, meId, deck, onExit }: { db: CardDb; initial: 
   // after your move: how many actions the room had, and whether the move showed anything new
   const lastMine = useRef<{ count: number; shown: boolean } | null>(null)
 
-  const take = useCallback((r: Room) => { if (r.version >= roomRef.current.version) setRoom(r) }, [])
+  const take = useCallback((r: Room) => {
+    const cur = roomRef.current
+    if (r.version < cur.version) return
+    // polls repeat the same room: only update when something changed
+    if (r.version === cur.version && r.updatedAt === cur.updatedAt && JSON.stringify(r.takeback) === JSON.stringify(cur.takeback) && r.guestName === cur.guestName) return
+    setRoom(r)
+  }, [])
   useEffect(() => store.watchRoom(room.id, take, setOnline), [room.id, take])
-  // reload when the app comes back to the front (phones pause live updates)
-  useEffect(() => {
-    const f = () => { if (document.visibilityState === 'visible') void store.getRoom(room.id).then(r => r && take(r)) }
-    document.addEventListener('visibilitychange', f)
-    return () => document.removeEventListener('visibilitychange', f)
-  }, [room.id, take])
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t) }, [])
 
   // host starts the game once the guest has joined
@@ -122,7 +121,7 @@ function OnlineRoom({ db, initial, meId, deck, onExit }: { db: CardDb; initial: 
   }, [rec])
   useEffect(() => () => { match.current?.free(); match.current = null }, [])
 
-  const send = useCallback(async (a: Action, retry = true): Promise<void> => {
+  const send = useCallback(async (a: Action): Promise<void> => {
     const r = roomRef.current, cur = r.state as OnlineRecord, m = match.current
     if (!m || !cur) return
     // check it on a copy first, so an illegal move never reaches the room
@@ -132,12 +131,16 @@ function OnlineRoom({ db, initial, meId, deck, onExit }: { db: CardDb; initial: 
     try { f.apply(a); over = !!f.view(me).outcome; shown = f.log(me, n0).some(l => REVEALS.test(l)) } catch { setError("That move isn't allowed right now"); f.free(); return }
     f.free()
     const next: OnlineRecord = { ...cur, actions: [...cur.actions, a] }
-    const ok = await store.roomMove(r.id, r.version, next, over ? 'over' : 'playing').catch(() => false)
-    if (ok) { lastMine.current = a.player === me && a.act !== 'Concede' ? { count: next.actions.length, shown } : null; take({ ...r, state: next, version: r.version + 1, takeback: null, status: over ? 'over' : 'playing', updatedAt: new Date().toISOString() }); return }
-    const fresh = await store.getRoom(r.id)
-    if (fresh) { setRoom(fresh); roomRef.current = fresh }
-    if (retry && fresh) return send(a, false)
-    setError('That move clashed with another one. Try again.')
+    const ok = await store.roomMove(r.id, r.version, next, over ? 'over' : 'playing').catch(() => null)
+    const mark = () => { lastMine.current = a.player === me && a.act !== 'Concede' ? { count: next.actions.length, shown } : null }
+    if (ok) { mark(); take({ ...r, state: next, version: r.version + 1, takeback: null, status: over ? 'over' : 'playing', updatedAt: new Date().toISOString() }); return }
+    // the reply may have been lost on a bad connection: check whether the move landed anyway
+    const fresh = await store.getRoom(r.id).catch(() => null)
+    if (!fresh) { setError("Couldn't reach the game. Check your connection and try again."); return }
+    const fr = fresh.state as OnlineRecord | null
+    if (fr && fr.actions.length === next.actions.length && JSON.stringify(fr.actions.at(-1)) === JSON.stringify(a)) { mark(); take(fresh); return }
+    take(fresh)
+    setError(fresh.version !== r.version ? 'The board changed. Check it and try again.' : "That move didn't go through. Try again.")
   }, [me, take])
 
   // ---------- waiting room ----------
@@ -189,10 +192,11 @@ function OnlineRoom({ db, initial, meId, deck, onExit }: { db: CardDb; initial: 
   const used = rec.takebacks
   const tb = room.takeback
   const mine = lastMine.current
-  const canAsk = room.settings.takebacks && !!mine && mine.count === rec.actions.length && !mine.shown && used[me] < MAX_TAKEBACKS && !view.outcome && !tb
+  const onlyPasses = !!mine && rec.actions.length >= mine.count && rec.actions.slice(mine.count).every(a => a.act === 'Pass' && a.player !== me)
+  const canAsk = room.settings.takebacks && onlyPasses && !mine!.shown && used[me] < MAX_TAKEBACKS && !view.outcome && !tb
   const asked = tb && tb.by === me && tb.version === room.version
   const incoming = tb && tb.by !== me && tb.version === room.version ? tb : null
-  const ask = () => store.roomTakeback(room.id, { by: me, version: room.version, prev: rec.actions.length - 1, text: log.at(-1) ?? 'their last move' })
+  const ask = () => store.roomTakeback(room.id, { by: me, version: room.version, prev: mine ? mine.count - 1 : rec.actions.length - 1, text: log.at(-1) ?? 'their last move' })
   const allow = async () => {
     if (!incoming) return
     const t: [number, number] = [...used] as [number, number]
@@ -203,12 +207,19 @@ function OnlineRoom({ db, initial, meId, deck, onExit }: { db: CardDb; initial: 
   }
   const decline = () => store.roomTakeback(room.id, null)
   const concede = (who: number) => { const c = (who === me ? actions : m.actions(who)).find(a => a.act === 'Concede'); if (c) void send(c) }
+  // before claiming, make sure we really have the latest board and they really haven't moved
+  const claim = async () => {
+    const fresh = await store.getRoom(room.id).catch(() => null)
+    if (!fresh) { setError("Couldn't reach the game. Check your connection and try again."); return }
+    if (fresh.version !== room.version) { take(fresh); setError('They just moved. The board is up to date now.'); return }
+    concede(opp)
+  }
   const leave = () => {
     if (view.outcome) return onExit()
     if (confirm('Leave this game? You can come back from Battle. To give up, use Concede in the menu.')) onExit()
   }
 
-  if (mineToAnswer && view.ask?.why === 'GoFirst') return <GoFirst actions={actions} send={a => void send(a)} />
+  if (view.ask?.why === 'GoFirst') return <GoFirst actions={actions} send={a => void send(a)} oppName={oppName} />
   if (mineToAnswer && view.ask?.why === 'Redraw') return <OpeningHandE db={db} view={view} me={me} oppName={oppName} actions={actions} send={a => void send(a)} />
 
   return (
@@ -222,7 +233,7 @@ function OnlineRoom({ db, initial, meId, deck, onExit }: { db: CardDb; initial: 
             {oppSlow && (
               <div className="flex items-center gap-2 rounded-xl bg-bad/15 px-3 py-2 text-xs">
                 <span className="flex-1">{oppName} hasn't moved for 2 minutes.</span>
-                <button className="btn-ghost h-9 text-xs" onClick={() => concede(opp)}>Claim the win</button>
+                <button className="btn-ghost h-9 text-xs" onClick={() => void claim()}>Claim the win</button>
               </div>
             )}
             {!online && !view.outcome && <p className="rounded-xl bg-fin/10 px-3 py-2 text-xs">{oppName} doesn't have the game open. Their moves will show up when they're back.</p>}

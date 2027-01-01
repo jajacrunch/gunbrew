@@ -128,3 +128,7 @@ export function spotlightEvents(lines: string[], from: number): { id: number; pl
   }
   return out
 }
+
+// log lines that show hidden cards (draws, searches, shields): a move that caused one can't be taken back.
+// Playing a card from your hand also says "reveals", but that card goes face up anyway, so it doesn't count.
+export const REVEALS = /from Deck|hidden|\blooks?\b|\bLooks?\b|shuffl|Shields to Hand|from Shield|Burst/

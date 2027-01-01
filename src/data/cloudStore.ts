@@ -242,18 +242,45 @@ export function createCloudStore(url: string, anonKey: string): Store {
     async roomTakeback(id, req) { maybe(await sb.rpc('battle_takeback', { p_id: id, p_request: req })) },
     async deleteRoom(id) { maybe(await sb.from('battle_rooms').delete().eq('id', id)) },
     watchRoom(id, onRoom, onPresence) {
-      let me = ''
-      const ch = sb.channel(`room:${id}`, { config: { presence: { key: crypto.randomUUID() } } })
-        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'battle_rooms', filter: `id=eq.${id}` }, p => onRoom(toRoom(p.new as RoomRow)))
-        .on('presence', { event: 'sync' }, () => {
-          const st = ch.presenceState() as Record<string, { uid: string }[]>
-          onPresence(Object.values(st).flat().filter(x => x.uid !== me).length)
+      let me = '', stopped = false
+      let ch: ReturnType<typeof sb.channel> | null = null
+      // live updates, rejoined if the connection drops
+      const join = () => {
+        if (stopped) return
+        const c = sb.channel(`room:${id}:${Date.now()}`, { config: { presence: { key: crypto.randomUUID() } } })
+          .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'battle_rooms', filter: `id=eq.${id}` }, p => onRoom(toRoom(p.new as RoomRow)))
+          .on('presence', { event: 'sync' }, () => {
+            const st = c.presenceState() as Record<string, { uid: string }[]>
+            onPresence(Object.values(st).flat().filter(x => x.uid !== me).length)
+          })
+        ch = c
+        c.subscribe(status => {
+          if (status === 'SUBSCRIBED') { void c.track({ uid: me }); void poll() }
+          if ((status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') && !stopped && ch === c) {
+            void sb.removeChannel(c); ch = null; setTimeout(join, 2000)
+          }
         })
-      void uid().then(u => {
-        me = u ?? ''
-        ch.subscribe(status => { if (status === 'SUBSCRIBED') void ch.track({ uid: me }) })
-      })
-      return () => { void sb.removeChannel(ch) }
+      }
+      // and a check every few seconds, so a missed update never leaves the two phones apart
+      const poll = async () => {
+        if (stopped || document.visibilityState !== 'visible') return
+        try {
+          const { data } = await sb.from('battle_rooms').select('*').eq('id', id).maybeSingle()
+          if (data && !stopped) onRoom(toRoom(data as RoomRow))
+        } catch { /* offline: try again next tick */ }
+      }
+      const tick = setInterval(() => { void poll() }, 4000)
+      const wake = () => { void poll(); if (!ch) join() }
+      window.addEventListener('online', wake)
+      document.addEventListener('visibilitychange', wake)
+      void uid().then(u => { me = u ?? ''; join() })
+      return () => {
+        stopped = true
+        clearInterval(tick)
+        window.removeEventListener('online', wake)
+        document.removeEventListener('visibilitychange', wake)
+        if (ch) void sb.removeChannel(ch)
+      }
     },
   }
 }

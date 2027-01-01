@@ -191,27 +191,46 @@ function LocalGame({ db, mine, theirs, deck, level, onExit, onRematch }: { db: C
   if (g.failed) return <EngineFailed message={g.failed} onExit={onExit} />
   if (!g.view) return <Loading />
   const v = g.view
-  if (v.ask?.why === 'GoFirst' && g.actions.some(a => a.act !== 'Concede')) return <GoFirst actions={g.actions} send={send} />
+  if (v.ask?.why === 'GoFirst') return <GoFirst actions={g.actions} send={send} oppName="AI" />
   if (v.ask?.why === 'Redraw' && g.actions.some(a => a.act !== 'Concede')) return <OpeningHandE db={db} view={v} me={0} oppName={`AI (${level})`} actions={g.actions} send={send} />
   return (
     <>
       <BoardE db={db} view={v} actions={g.actions} me={0} send={send} log={g.log} error={g.error} clearError={g.clearError} oppLabel={label} oppStatus={theirs.name} thinking={g.thinking} spots={g.spots}
-        undo={{ label: 'Undo', enabled: g.canUndo, run: () => { void g.undo() } }} onLeave={leave} />
+        undo={{ label: 'Undo', enabled: g.canUndo, run: () => { void g.undo() }, steps: g.undoSteps, runTo: i => { void g.undo(i) } }} onLeave={leave} />
       {v.outcome && <GameOverE db={db} view={v} me={0} log={g.log} deck={deck} eventType="Gunbrew vs AI" oppName="AI" onDone={onExit} next={onRematch} nextLabel="Play again" />}
     </>
   )
 }
 
 // the coin toss winner picks (6-2-5): Yes = go first
-export function GoFirst({ actions, send }: { actions: import('../battle/eng/types').Action[]; send: (a: import('../battle/eng/types').Action) => void }) {
+// the coin toss, shown to both players: the coin spins and lands, then the winner picks
+export function GoFirst({ actions, send, oppName = 'Your opponent' }: { actions: import('../battle/eng/types').Action[]; send: (a: import('../battle/eng/types').Action) => void; oppName?: string }) {
   const pick = (o: 'Yes' | 'No') => actions.find(a => typeof a.act === 'object' && 'Pick' in a.act && a.act.Pick === o)
+  const won = !!pick('Yes')
+  const [landed, setLanded] = useState(false)
+  useEffect(() => { const t = setTimeout(() => setLanded(true), 1700); return () => clearTimeout(t) }, [])
   return (
-    <div className="gb-table fixed inset-0 z-30 flex flex-col items-center justify-center gap-5 px-6 text-center text-ink" style={{ paddingBottom: 'max(env(safe-area-inset-bottom), var(--overlay-bottom, 0px))' }}>
-      <span className="gb-pop grid h-24 w-24 place-items-center rounded-full border-4 border-fin bg-[#2a2006] font-display text-3xl font-bold text-fin shadow-[0_0_40px_#f2c23055]">GO</span>
-      <div><b className="font-display text-2xl">You won the toss</b><p className="mt-1 text-sm text-muted">Going second gives you 1 EX Resource.</p></div>
-      <div className="grid w-full max-w-xs gap-2">
-        <button className="gb-plate h-12 bg-fin font-display text-base font-bold text-fin-ink" onClick={() => { const a = pick('Yes'); if (a) send(a) }}>Go first</button>
-        <button className="gb-plate h-12 bg-white/5 font-semibold" onClick={() => { const a = pick('No'); if (a) send(a) }}>Go second</button>
+    <div className="gb-table fixed inset-0 z-30 flex flex-col items-center justify-center gap-6 px-6 text-center text-ink" style={{ paddingBottom: 'max(env(safe-area-inset-bottom), var(--overlay-bottom, 0px))' }}>
+      <span className="text-xs font-semibold tracking-[0.2em] text-muted">Coin toss</span>
+      <div className="gb-coin-stage">
+        <div className={`gb-coin ${won ? 'gb-coin-me' : 'gb-coin-opp'}`} aria-hidden>
+          <span className="gb-coin-face gb-coin-front">YOU</span>
+          <span className="gb-coin-face gb-coin-back">{oppName.slice(0, 3).toUpperCase()}</span>
+        </div>
+        <span className="gb-coin-shadow" aria-hidden />
+      </div>
+      <div className={`flex w-full max-w-xs flex-col items-center gap-4 transition-all duration-500 ${landed ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-3 opacity-0'}`} aria-live="polite">
+        {landed && (won ? (
+          <>
+            <div><b className="font-display text-2xl">You won the toss</b><p className="mt-1 text-sm text-muted">Going second gives you 1 EX Resource.</p></div>
+            <div className="grid w-full gap-2">
+              <button className="gb-plate h-12 bg-fin font-display text-base font-bold text-fin-ink" onClick={() => { const a = pick('Yes'); if (a) send(a) }}>Go first</button>
+              <button className="gb-plate h-12 bg-white/5 font-semibold" onClick={() => { const a = pick('No'); if (a) send(a) }}>Go second</button>
+            </div>
+          </>
+        ) : (
+          <div><b className="font-display text-2xl">{oppName} won the toss</b><p className="mt-1 text-sm text-muted">They're choosing whether to go first…</p></div>
+        ))}
       </div>
     </div>
   )

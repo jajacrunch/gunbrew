@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
 import * as pkg from '../engine-pkg/gunbrew_engine.js'
 import { chooseAction } from './ai'
-import { engineProblems, Match, prettyLog } from './client'
+import { engineProblems, Match, prettyLog, REVEALS } from './client'
 import type { EngineDeck, MatchRecord } from './types'
 
 const cards: { id: string; set: string; type: string; colour: string | null; name: string }[] =
@@ -94,5 +94,14 @@ describe('built-in AI decks', () => {
       const cols = new Set(main.map(id => byId.get(id)?.colour).filter(Boolean))
       expect([...cols].sort(), d.name).toEqual([...d.colours].sort())
     }
+  })
+
+  it('lets you take back playing a card, but not a draw or a search', () => {
+    expect(REVEALS.test('P1 reveals GD01-055')).toBe(false)
+    expect(REVEALS.test('P1: GD01-055 from Hand to Limbo')).toBe(false)
+    expect(REVEALS.test('P1: R-001 from ResourceDeck to Resources')).toBe(false)
+    expect(REVEALS.test('P1: GD01-049 from Deck to Hand')).toBe(true)
+    expect(REVEALS.test('P2: 1 hidden from Deck to Hand')).toBe(true)
+    expect(REVEALS.test('P1 looks at the top 3 cards')).toBe(true)
   })
 })

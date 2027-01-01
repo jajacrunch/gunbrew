@@ -273,3 +273,43 @@
 @keyframes gb-lockon { from { transform: scale(1.6) rotate(45deg); opacity: 0 } to { transform: none; opacity: 1 } }
 .gb-lockon { animation: gb-lockon .18s cubic-bezier(.2, .9, .3, 1.2) both }
 @media (prefers-reduced-motion: reduce) { .gb-lockon { animation: none } }
+
+/* hand: drag up to play (sideways still scrolls) */
+.gb-handdrag { touch-action: pan-x; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none }
+.gb-ghost { transition: transform .12s ease-out, box-shadow .15s }
+.gb-drop { box-shadow: inset 0 0 0 2px #f2c230aa, inset 0 0 40px #f2c23033 }
+
+/* a drawn card flies in from the deck and flips face up */
+@keyframes gb-draw-in {
+  0% { transform: translate(var(--fx, 150px), var(--fy, -190px)) rotate(20deg) scale(.45) rotateY(180deg); opacity: .2; filter: brightness(.15) }
+  50% { transform: translate(calc(var(--fx, 150px) * .25), calc(var(--fy, -190px) * .25 - 30px)) rotate(-4deg) scale(1.12) rotateY(90deg); opacity: 1; filter: brightness(.6) }
+  75% { transform: translate(0, -14px) rotate(-2deg) scale(1.06); filter: brightness(1.5) }
+  100% { transform: none; filter: none }
+}
+.gb-draw { animation: gb-draw-in .55s cubic-bezier(.2,.8,.25,1) both }
+
+/* the pilot portrait settles onto the unit when paired */
+@keyframes gb-pilot-in { 0% { transform: translate(40%, -60%) scale(1.8); opacity: 0 } 70% { transform: scale(.92); opacity: 1 } 100% { transform: none } }
+.gb-pilot { animation: gb-pilot-in .45s cubic-bezier(.2,.9,.3,1.2) both; z-index: 2 }
+
+@media (prefers-reduced-motion: reduce) { .gb-draw, .gb-pilot { animation: none } }
+
+/* coin toss: spins up and lands on the winner's face */
+.gb-coin-stage { position: relative; width: 132px; height: 190px; perspective: 700px; display: grid; place-items: end center }
+.gb-coin { position: relative; width: 112px; height: 112px; transform-style: preserve-3d; margin-bottom: 18px }
+.gb-coin-face { position: absolute; inset: 0; border-radius: 50%; display: grid; place-items: center; backface-visibility: hidden;
+  font-family: var(--font-display, inherit); font-weight: 800; font-size: 22px; letter-spacing: .08em }
+.gb-coin-front { background: radial-gradient(circle at 35% 30%, #ffe7a0, #f2c230 45%, #9a6d0c); color: #3a2600;
+  box-shadow: inset 0 0 0 6px #c9961d, inset 0 0 0 8px #ffe08a88, 0 0 30px #f2c23066 }
+.gb-coin-back { transform: rotateY(180deg); background: radial-gradient(circle at 35% 30%, #dfe6f3, #8d99b0 45%, #3c4658); color: #1a2030;
+  box-shadow: inset 0 0 0 6px #6b778c, inset 0 0 0 8px #ffffff55 }
+@keyframes gb-flip-me { 0% { transform: translateY(0) rotateY(0) } 45% { transform: translateY(-78px) rotateY(1080deg) } 85% { transform: translateY(0) rotateY(1800deg) } 92% { transform: translateY(-8px) rotateY(1800deg) } 100% { transform: translateY(0) rotateY(1800deg) } }
+@keyframes gb-flip-opp { 0% { transform: translateY(0) rotateY(0) } 45% { transform: translateY(-78px) rotateY(1080deg) } 85% { transform: translateY(0) rotateY(1980deg) } 92% { transform: translateY(-8px) rotateY(1980deg) } 100% { transform: translateY(0) rotateY(1980deg) } }
+.gb-coin-me { animation: gb-flip-me 1.6s cubic-bezier(.3,.6,.35,1) both }
+.gb-coin-opp { animation: gb-flip-opp 1.6s cubic-bezier(.3,.6,.35,1) both }
+.gb-coin-shadow { position: absolute; bottom: 4px; width: 90px; height: 12px; border-radius: 50%; background: #0008; filter: blur(4px); animation: gb-coin-sh 1.6s cubic-bezier(.3,.6,.35,1) both }
+@keyframes gb-coin-sh { 45% { transform: scale(.55); opacity: .4 } 85%, 100% { transform: none; opacity: 1 } }
+@media (prefers-reduced-motion: reduce) { .gb-coin-me { animation: none } .gb-coin-opp { animation: none; transform: rotateY(180deg) } .gb-coin-shadow { animation: none } }
+
+/* EX resources: cyan with a bright rim, so they never look like normal ones */
+.gb-exr { background: linear-gradient(135deg, #b8f4ff, #35c8ef); box-shadow: 0 0 0 1.5px #fff, 0 0 8px #35c8efcc }
