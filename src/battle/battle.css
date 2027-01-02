@@ -45,16 +45,7 @@
   background: linear-gradient(90deg, transparent, #8f7bff66 30%, #ffffffaa 50%, #f2c23066 70%, transparent);
   box-shadow: 0 0 12px #8f7bff55, 0 0 22px #f2c23033;
 }
-.gb-back {
-  background:
-    radial-gradient(circle at 50% 42%, #f2c23055 0 14%, transparent 15%),
-    repeating-linear-gradient(45deg, #1b2347 0 6px, #161d3b 6px 12px);
-  border: 1.5px solid #3b4780;
-}
-.gb-back::after {
-  content: ''; position: absolute; inset: 22% 26%;
-  border: 1.5px solid #f2c23099; border-radius: 9999px;
-}
+.gb-back { background: #141a2e url(/card-back.webp) center / cover no-repeat; box-shadow: 0 1px 3px #0008 }
 
 @keyframes gb-pop { from { transform: translateY(18px) scale(.6); opacity: 0 } 70% { transform: translateY(-3px) scale(1.04); opacity: 1 } to { transform: none } }
 @keyframes gb-lunge { 0%, 100% { transform: translateY(0) } 40% { transform: translateY(var(--lunge, -14px)) scale(1.06) } }

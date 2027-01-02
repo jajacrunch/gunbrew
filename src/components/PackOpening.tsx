@@ -42,8 +42,30 @@ function Face({ card }: { card: Card }) {
 const still = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 // the sealed foil pack: swipe across the top to cut it, or just tap
-function SealedPack({ set, cover, onOpen }: { set: CardSet; cover: Card | undefined; onOpen: () => void }) {
+// pack arts, one picked at random per pack (never the same twice in a row).
+// nameY: where the set name badge sits; cover: the art has a name printed there, so the badge hides it;
+// logo: draw our cup above BOOSTER PACK (some arts have it printed already)
+type PackArt = { src: string; nameY: number; cover?: boolean; logo?: { y: number; size: number } }
+const PACK_ARTS: PackArt[] = [
+  { src: '/packs/pack-1.jpg', nameY: 14.5, logo: { y: 82.8, size: 7.3 } },
+  { src: '/packs/pack-2.jpg', nameY: 13.7, cover: true },
+  { src: '/packs/pack-3.jpg', nameY: 13.7, cover: true },
+  { src: '/packs/pack-4.jpg', nameY: 13.7, cover: true },
+  { src: '/packs/pack-5.jpg', nameY: 15.2, logo: { y: 82.8, size: 7.3 } },
+  { src: '/packs/pack-6.jpg', nameY: 13.8, logo: { y: 84.8, size: 10.4 } },
+]
+const CUT = 5.6 // % of the height where the top seal ends
+let lastArt = -1
+const pickArt = () => {
+  const options = PACK_ARTS.map((_, i) => i).filter(i => i !== lastArt)
+  lastArt = options[Math.floor(Math.random() * options.length)]
+  return PACK_ARTS[lastArt]
+}
+
+// the sealed foil pack: swipe across the top seal to cut it, or just tap
+function SealedPack({ set, onOpen }: { set: CardSet; onOpen: () => void }) {
   const ref = useRef<HTMLDivElement>(null)
+  const [art] = useState(pickArt)
   const [cut, setCut] = useState(0) // how far the cut has gone, 0..1
   const [opening, setOpening] = useState(false)
   const drag = useRef<{ x0: number; moved: boolean; top: boolean } | null>(null)
@@ -61,10 +83,19 @@ function SealedPack({ set, cover, onOpen }: { set: CardSet; cover: Card | undefi
     ref.current!.style.setProperty('--rx', `${((y - r.top) / r.height - 0.5) * -10}deg`)
     ref.current!.style.setProperty('--ry', `${((x - r.left) / r.width - 0.5) * 14}deg`)
   }
+  const label = `${set.code}${set.name && set.name !== set.code ? ` · ${set.name}` : ''}`
+  const face = (
+    <>
+      <img src={art.src} alt="" className="gb-fpack-art" draggable={false} />
+      {/* the set name, printed on the pack */}
+      <span className={`gb-fpack-name ${art.cover ? 'is-cover' : ''}`} style={{ top: `${art.nameY}%` }}>{label}</span>
+      {art.logo && <img src="/logo-96.png" alt="" className="gb-fpack-logo" draggable={false} style={{ top: `${art.logo.y}%`, width: `${art.logo.size}%` }} />}
+    </>
+  )
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-5">
-      <div ref={ref} role="button" tabIndex={0} aria-label="Cut open the pack" onKeyDown={e => (e.key === 'Enter' || e.key === ' ') && open()}
-        className={`gb-fpack ${opening ? 'is-open' : ''}`}
+      <div ref={ref} role="button" tabIndex={0} aria-label={`${label} booster pack. Cut it open`} onKeyDown={e => (e.key === 'Enter' || e.key === ' ') && open()}
+        className={`gb-fpack ${opening ? 'is-open' : ''}`} style={{ ['--cut' as string]: `${CUT}%` }}
         onPointerDown={e => {
           const r = ref.current!.getBoundingClientRect()
           drag.current = { x0: e.clientX, moved: false, top: e.clientY - r.top < r.height * 0.3 }
@@ -83,20 +114,10 @@ function SealedPack({ set, cover, onOpen }: { set: CardSet; cover: Card | undefi
         }}
         onPointerUp={() => { const d = drag.current; drag.current = null; if (!d?.moved) open(); else if (!opening) setCut(0) }}
         onPointerLeave={() => { ref.current?.style.setProperty('--rx', '0deg'); ref.current?.style.setProperty('--ry', '0deg') }}>
-        <div className="gb-fpack-top">
-          <span className="gb-fpack-cut" style={{ width: `${cut * 100}%` }} />
-          <span className="gb-fpack-teeth" />
-        </div>
-        <div className="gb-fpack-body">
-          {cover?.imageUrl && <img src={artUrl(cover)} alt="" className="gb-fpack-art" draggable={false} onError={e => { e.currentTarget.style.display = 'none' }} />}
-          <span className="gb-fpack-holo" aria-hidden />
-          <div className="relative mt-auto flex flex-col items-center gap-1 pb-5">
-            <img src="/logo-96.png" alt="" className="h-9 w-9 rounded-lg shadow-lg" draggable={false} />
-            <span className="font-display text-4xl font-black tracking-wide text-fin [text-shadow:0_2px_0_#5a3d00,0_0_18px_#000]">{set.code}</span>
-            {set.name !== set.code && <span className="px-3 text-center text-sm font-semibold text-white [text-shadow:0_1px_6px_#000]">{set.name}</span>}
-            <span className="text-[11px] font-semibold tracking-[.2em] text-white/70">{PACK_SIZE} CARDS</span>
-          </div>
-        </div>
+        {/* the same printed face twice: the seal strip that tears off, and the rest */}
+        <div className="gb-fpack-body">{face}<span className="gb-fpack-holo" aria-hidden /></div>
+        <div className="gb-fpack-top">{face}<span className="gb-fpack-holo" aria-hidden /></div>
+        <span className="gb-fpack-cut" style={{ width: `${cut * 100}%` }} />
       </div>
       <span className="text-sm text-muted">{opening ? '' : 'Swipe across the top to cut, or tap'}</span>
     </div>
@@ -168,11 +189,8 @@ function CardStack({ pack, onDone }: { pack: Card[]; onDone: () => void }) {
 }
 
 function RareBack() {
-  return (
-    <div className="gb-rare-back h-full w-full" aria-hidden>
-      <img src="/logo-96.png" alt="" className="w-2/5 rounded-lg" draggable={false} />
-    </div>
-  )
+  // the real card back, glowing gold: something rare is underneath
+  return <div className="gb-rare-back h-full w-full" aria-hidden />
 }
 
 function Screen({ onClose, cards, collection, onAdd }: Props) {
@@ -212,7 +230,6 @@ function Screen({ onClose, cards, collection, onAdd }: Props) {
   }
 
   // the set's headline card goes on the pack front
-  const cover = useMemo(() => set ? packPool(cards, set.code).filter(c => c.rarity === 'LR').sort((a, b) => a.id.localeCompare(b.id))[0] : undefined, [set, cards])
   const name = set ? (set.name === set.code ? set.code : `${set.code} · ${set.name}`) : ''
 
   return (
@@ -247,7 +264,7 @@ function Screen({ onClose, cards, collection, onAdd }: Props) {
         </div>
       )}
 
-      {stage === 'sealed' && set && <SealedPack key={pack.map(c => c.id).join()} set={set} cover={cover} onOpen={() => setStage('reveal')} />}
+      {stage === 'sealed' && set && <SealedPack key={pack.map(c => c.id).join()} set={set} onOpen={() => setStage('reveal')} />}
 
       {stage === 'reveal' && <CardStack pack={pack} onDone={() => setStage('done')} />}
 
