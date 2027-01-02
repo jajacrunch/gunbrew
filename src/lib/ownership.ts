@@ -71,3 +71,17 @@ export function withOwnedDelta(col: Record<string, CollectionItem>, deltas: Map<
   }
   return out
 }
+
+// what you have for the deck view; nothing at all until you've marked any card as owned
+export function ownedCounts(col: Record<string, CollectionItem> | null, taken: Map<string, number> = new Map()) {
+  const owned = new Map(Object.entries(col ?? {}).filter(([, v]) => v.owned > 0).map(([k, v]) => [k, v.owned]))
+  if (!owned.size) return undefined
+  return { owned, spare: new Map([...owned].map(([k, n]) => [k, Math.max(0, n - (taken.get(k) ?? 0))])) }
+}
+
+// label for a card you don't have enough of; "Spare" when your other decks hold the copies
+export function ownLabel(need: number, spare: number, owned: number): string | null {
+  if (spare >= need) return null
+  if (!owned) return 'Unowned'
+  return `${spare < Math.min(owned, need) ? 'Spare' : 'Own'} ${spare}/${need}`
+}

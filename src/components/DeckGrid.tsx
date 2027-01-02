@@ -3,12 +3,16 @@ import { useState } from 'react'
 import type { Card, DeckEntry, Zone } from '../lib/types'
 import { groupEntries, type GroupBy, type SortBy } from '../lib/grouping'
 import { CardImage, ColourPip } from './CardImage'
+import { mainCounts, ownLabel, type ownedCounts } from '../lib/ownership'
+
+type Have = ReturnType<typeof ownedCounts>
 
 type View = 'grid' | 'list'
 interface Props {
   entries: DeckEntry[]
   cards: Map<string, Card>
   missing?: Record<string, number>
+  have?: Have // your collection; greys out cards you're short of
   onChange?: (e: DeckEntry, delta: number) => void
   onMove?: (cardId: string, from: Zone, to: Zone) => void
   onCardTap?: (cardId: string) => void
@@ -22,42 +26,45 @@ function usePref<T extends string>(key: string, fallback: T): [T, (v: T) => void
 
 function Steps({ e, onChange }: { e: DeckEntry; onChange: (e: DeckEntry, d: number) => void }) {
   return (
-    <div className="flex items-center gap-1">
-      <button className="btn-ghost h-11 w-11 p-0" onClick={() => onChange(e, -1)} aria-label={`Remove one ${e.cardId}`}>−</button>
-      <button className="btn-ghost h-11 w-11 p-0" onClick={() => onChange(e, 1)} aria-label={`Add one ${e.cardId}`}>+</button>
+    <div className="flex min-w-0 items-center gap-1">
+      <button className="btn-ghost h-11 w-11 min-w-0 shrink p-0" onClick={() => onChange(e, -1)} aria-label={`Remove one ${e.cardId}`}>−</button>
+      <button className="btn-ghost h-11 w-11 min-w-0 shrink p-0" onClick={() => onChange(e, 1)} aria-label={`Add one ${e.cardId}`}>+</button>
     </div>
   )
 }
 
-function Cards({ list, view, cards, missing, onChange, onCardTap, extra }: {
+function Cards({ list, view, cards, missing, short, onChange, onCardTap, extra }: {
   list: DeckEntry[]; view: View; cards: Map<string, Card>; missing?: Record<string, number>
+  short?: (e: DeckEntry) => string | null
   onChange?: Props['onChange']; onCardTap?: Props['onCardTap']; extra?: (e: DeckEntry) => React.ReactNode
 }) {
   if (view === 'grid') return (
     <ul className="grid grid-cols-4 gap-x-2 gap-y-3 sm:grid-cols-6 lg:grid-cols-8">
-      {list.map(e => (
+      {list.map(e => { const label = short?.(e); return (
         <li key={e.cardId + e.zone}>
-          <button className="block w-full" onClick={() => onCardTap?.(e.cardId)} aria-label={`Details for ${cards.get(e.cardId)?.name ?? e.cardId}`}>
+          <button className={`block w-full ${label ? 'opacity-45 grayscale' : ''}`} onClick={() => onCardTap?.(e.cardId)} aria-label={`Details for ${cards.get(e.cardId)?.name ?? e.cardId}`}>
             <CardImage cardId={e.cardId} card={cards.get(e.cardId)} src={artUrl(cards.get(e.cardId), e.art)} qty={e.qty} />
           </button>
-          {missing?.[e.cardId] ? <p className="mt-0.5 text-center text-[11px] text-bad">need {missing[e.cardId]}</p> : null}
+          {short ? <p className="mt-0.5 min-h-4 text-center text-[11px] font-medium text-muted">{label}</p>
+            : missing?.[e.cardId] ? <p className="mt-0.5 text-center text-[11px] text-bad">need {missing[e.cardId]}</p> : null}
           {onChange && <div className="mt-1 flex justify-center"><Steps e={e} onChange={onChange} /></div>}
           {extra?.(e)}
         </li>
-      ))}
+      ) })}
     </ul>
   )
   return (
     <ul className="divide-y divide-line border-y border-line">
       {list.map(e => {
         const c = cards.get(e.cardId)
+        const label = short?.(e)
         return (
           <li key={e.cardId + e.zone} className="flex items-center gap-3 py-1.5">
             <span className="w-5 text-center font-display text-sm text-muted">{c?.cost ?? '–'}</span>
             <ColourPip colour={c?.colour ?? null} />
-            <button className="min-w-0 flex-1 text-left" onClick={() => onCardTap?.(e.cardId)}>
+            <button className={`min-w-0 flex-1 text-left ${label ? 'opacity-50' : ''}`} onClick={() => onCardTap?.(e.cardId)}>
               <span className="block truncate text-sm">{c?.name ?? e.cardId}</span>
-              <span className="block text-[11px] text-muted">{e.cardId}{c?.level != null ? `, Lv ${c.level}` : ''}{missing?.[e.cardId] ? <b className="font-medium text-bad">, need {missing[e.cardId]}</b> : null}</span>
+              <span className="block text-[11px] text-muted">{e.cardId}{c?.level != null ? `, Lv ${c.level}` : ''}{label ? <b className="font-medium">, {label}</b> : !short && missing?.[e.cardId] ? <b className="font-medium text-bad">, need {missing[e.cardId]}</b> : null}</span>
             </button>
             <span className="w-7 text-right font-display text-lg font-bold tabular-nums text-fin">{e.qty}</span>
             {onChange && <Steps e={e} onChange={onChange} />}
@@ -69,15 +76,21 @@ function Cards({ list, view, cards, missing, onChange, onCardTap, extra }: {
   )
 }
 
-export function DeckGrid({ entries, cards, missing, onChange, onMove, onCardTap }: Props) {
+export function DeckGrid({ entries, cards, missing, have, onChange, onMove, onCardTap }: Props) {
   const [view, setView] = usePref<View>('gcg:deckView', 'grid')
   const [sort, setSort] = usePref<SortBy>('gcg:deckSort', 'cost')
   const [group, setGroup] = usePref<GroupBy>('gcg:deckGroup', 'type')
+  const [showOwned, setShowOwned] = usePref<'on' | 'off'>('gcg:showOwned', 'on')
   const main = entries.filter(e => e.zone === 'main')
   const res = entries.filter(e => e.zone === 'resource')
   const consider = entries.filter(e => e.zone === 'consider')
   const total = (l: DeckEntry[]) => l.reduce((n, e) => n + e.qty, 0)
-  const shared = { view, cards, missing, onChange, onCardTap }
+  // main deck only: resources aren't tracked card by card
+  const needs = mainCounts(entries)
+  const short = have && showOwned === 'on'
+    ? (e: DeckEntry) => (e.zone === 'main' ? ownLabel(needs.get(e.cardId) ?? 0, have.spare.get(e.cardId) ?? 0, have.owned.get(e.cardId) ?? 0) : null)
+    : undefined
+  const shared = { view, cards, missing, short, onChange, onCardTap }
 
   return (
     <div className="flex flex-col gap-6">
@@ -98,7 +111,10 @@ export function DeckGrid({ entries, cards, missing, onChange, onMove, onCardTap 
 
       {main.length > 0 && (
         <section>
-          <h2 className="mb-2 flex items-baseline gap-2 text-sm text-muted">Main deck<span className="font-display tabular-nums text-ink">{total(main)}</span></h2>
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <h2 className="flex items-baseline gap-2 text-sm text-muted">Main deck<span className="font-display tabular-nums text-ink">{total(main)}</span></h2>
+            {have && <button className="chip min-h-11 px-3" aria-pressed={showOwned === 'on'} onClick={() => setShowOwned(showOwned === 'on' ? 'off' : 'on')}>Show owned</button>}
+          </div>
           <div className="flex flex-col gap-4">
             {groupEntries(main, cards, group, sort).map(g => (
               <div key={g.key}>

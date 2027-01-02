@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useBottomSheet } from '../hooks/useBottomSheet'
 import { useFoundArts } from '../hooks/useFoundArts'
 import { artImage } from '../lib/prices'
 import type { Card } from '../lib/types'
 import { yuyuteiSearchUrl } from '../lib/extras'
+import { setTrade, setWant, tradeQty, wantQty } from '../lib/lists'
 import { useFocusOnReturn } from '../hooks/useFocusOnReturn'
 import { CardImage, ColourPip, ZoomCard } from './CardImage'
 import { store } from '../data'
@@ -86,7 +87,7 @@ export function CardSheet({ cardId, card, qtyInDeck, onClose, onAdd, onRemove, a
           <PricePanel cardId={cardId} own={own} />
           {own && <OwnedPanel own={own} />}
           {actions && <div className="mt-4 flex flex-wrap gap-2">{actions}</div>}
-          <BuyListControl cardId={cardId} own={own} />
+          <ListControls cardId={cardId} own={own} />
           <div className="mt-4 flex flex-wrap items-center gap-2">
             {onRemove && <button className="btn-ghost w-11" onClick={onRemove} aria-label="Remove one">−</button>}
             {qtyInDeck != null && <span className="w-10 text-center font-display text-lg font-bold tabular-nums">{qtyInDeck}</span>}
@@ -100,35 +101,48 @@ export function CardSheet({ cardId, card, qtyInDeck, onClose, onAdd, onRemove, a
   )
 }
 
-// add single copies to the buy list from any card; they drop off as you mark them owned
-function BuyListControl({ cardId, own }: { cardId: string; own?: Ownership }) {
+// want and for-trade counts from any card; wanted copies also sit on the buy list
+function ListControls({ cardId, own }: { cardId: string; own?: Ownership }) {
   const [loaded, setItem] = useState<CollectionItem | null>(null)
-  const [error, setError] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   useEffect(() => {
+    setError(null)
     if (own) return // the page already has it
     let live = true
     setItem(null)
-    store.getCollection().then(c => { if (live) setItem(c[cardId] ?? { owned: 0, ordered: 0 }) }).catch(() => live && setError(true))
+    store.getCollection().then(c => { if (live) setItem(c[cardId] ?? { owned: 0, ordered: 0 }) }).catch(() => live && setError("Couldn't load your lists."))
     return () => { live = false }
   }, [cardId, own])
   const item = own ? own.item : loaded
-  if (!item) return error ? null : <div className="mt-4 h-11" />
-  const have = item.owned + item.ordered
-  const extra = Math.max(0, (item.wanted ?? 0) - have)
-  const set = (n: number) => {
-    const next = { ...item, wanted: n > 0 ? have + n : 0 }
-    if (own) return own.set(next)
-    setItem(next)
-    store.setCollection(cardId, next).catch(() => setError(true))
+  if (!item) return error ? null : <div className="mt-4 h-24" />
+  const want = wantQty(item), trade = tradeQty(item)
+  const change = async (apply: (i: CollectionItem) => CollectionItem) => {
+    if (own) return own.set(apply(own.item))
+    setError(null)
+    setItem(apply(item))
+    try {
+      // re-read first, so a price or count changed elsewhere in the sheet isn't overwritten
+      const next = apply((await store.getCollection())[cardId] ?? { owned: 0, ordered: 0 })
+      await store.setCollection(cardId, next)
+      setItem(next)
+    } catch (e) { setItem(item); setError((e as Error).message || "Couldn't save. Try again.") }
   }
+  const row = (label: ReactNode, qty: number, add: string, max: number, set: (n: number) => void, names: [string, string]) => (
+    <div className="flex min-h-11 items-center gap-2">
+      <p className="flex-1 text-sm">{label}</p>
+      {qty > 0 ? <>
+        <button className="btn-ghost h-11 w-11 px-0" onClick={() => set(qty - 1)} aria-label={names[0]}>−</button>
+        <button className="btn-ghost h-11 w-11 px-0" onClick={() => set(qty + 1)} disabled={qty >= max} aria-label={names[1]}>+</button>
+      </> : <button className="btn-ghost min-h-11" onClick={() => set(1)} disabled={max < 1}>{add}</button>}
+    </div>
+  )
   return (
-    <div className="mt-4 flex items-center gap-2 rounded-xl bg-raised/60 px-3 py-2">
-      <p className="flex-1 text-sm">{extra ? <>On your buy list: <b className="text-fin">{extra}</b></> : <span className="text-muted">Want more copies?</span>}
-        {error && <span className="block text-xs text-bad">Couldn't save. Try again.</span>}</p>
-      {extra > 0 ? <>
-        <button className="btn-ghost w-10 px-0" onClick={() => set(extra - 1)} aria-label="One fewer to buy">−</button>
-        <button className="btn-ghost w-10 px-0" onClick={() => set(Math.min(extra + 1, 99 - have))} aria-label="One more to buy">+</button>
-      </> : <button className="btn-ghost" onClick={() => set(1)}>Add to buy list</button>}
+    <div className="mt-4 flex flex-col gap-1 rounded-xl bg-raised/60 px-3 py-2">
+      {row(want ? <>Want <b className="text-fin">{want}</b> <span className="text-xs text-muted">on your buy list</span></> : <span className="text-muted">Want more copies?</span>,
+        want, 'Add to buy list', 99 - item.owned - item.ordered, n => change(i => setWant(i, n)), ['Want one fewer', 'Want one more'])}
+      {row(trade ? <>For trade <b className="text-fin">{trade}</b> <span className="text-xs text-muted">of {item.owned}</span></> : <span className="text-muted">{item.owned ? 'Spare to swap?' : 'Own a copy to trade it'}</span>,
+        trade, 'Add to trade list', item.owned, n => change(i => setTrade(i, n)), ['Trade one fewer', 'Trade one more'])}
+      {error && <p className="text-xs text-bad" role="alert">{error}</p>}
     </div>
   )
 }

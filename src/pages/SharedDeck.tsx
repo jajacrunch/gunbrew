@@ -4,6 +4,7 @@ import { useCards } from '../hooks/useCards'
 import { useLoad } from '../hooks/useLoad'
 import { DeckGrid } from '../components/DeckGrid'
 import { ExportPanel } from '../components/ExportPanel'
+import { ownedCounts } from '../lib/ownership'
 import { useCardSheet } from '../hooks/useCardSheet'
 import { ColourPips } from '../components/CardImage'
 import { deckColours } from '../lib/rules'
@@ -14,6 +15,9 @@ export function SharedDeck() {
   const cards = useCards()
   const sheet = useCardSheet(cards)
   const { data, error } = useLoad(async () => ({ deck: await store.getDeckBySlug(slug), me: await store.me().catch(() => null) }), [slug])
+
+  // signed out, this just stays empty
+  const col = useLoad(() => store.getCollection())
 
   const copy = async () => {
     if (!data?.deck) return
@@ -37,7 +41,7 @@ export function SharedDeck() {
             {data.me && data.deck.ownerId !== data.me.id && <button className="btn-primary" onClick={copy}>Save to Want to build</button>}
             {data.me && data.deck.ownerId === data.me.id && <Link className="btn-ghost" to={`/decks/${data.deck.id}`}>Edit deck</Link>}
           </div>
-          <DeckGrid entries={data.deck.entries} cards={cards} onCardTap={sheet.open} />
+          <DeckGrid entries={data.deck.entries} cards={cards} have={ownedCounts(col.data)} onCardTap={sheet.open} />
           {sheet.sheet}
           <div className="mt-5"><ExportPanel name={data.deck.name} entries={data.deck.entries} cards={cards} shareLink={location.href} /></div>
         </>

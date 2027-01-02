@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Card, DeckEntry } from '../lib/types'
 import { colourSplit, costCurve, drawHand, openingOdds, typeBreakdown } from '../lib/stats'
 import { CardImage, ColourPip } from './CardImage'
+import { Practice } from './Practice'
 
 function Bars({ data, labels }: { data: Record<string, number>; labels: string[] }) {
   const max = Math.max(1, ...Object.values(data))
@@ -69,6 +70,7 @@ function Odds({ entries, cards }: { entries: DeckEntry[]; cards: Map<string, Car
 export function StatsPanel({ entries, cards }: { entries: DeckEntry[]; cards: Map<string, Card> }) {
   const [hand, setHand] = useState<string[]>([])
   const [draws, setDraws] = useState(0) // new key each draw so the deal replays
+  const [practice, setPractice] = useState(false)
   const draw = () => { setHand(drawHand(entries, 5)); setDraws(d => d + 1) }
   return (
     <div className="grid gap-x-6 gap-y-5 md:grid-cols-2">
@@ -83,12 +85,16 @@ export function StatsPanel({ entries, cards }: { entries: DeckEntry[]; cards: Ma
       <section className="border-t border-line pt-3 md:col-span-2">
         <div className="mb-2 flex items-center justify-between">
           <h2 className="text-sm text-muted">Test hand</h2>
-          <button className="btn-primary min-h-11" onClick={draw}>{hand.length ? 'Draw again' : 'Draw 5'}</button>
+          <div className="flex gap-2">
+            <button className="btn-ghost min-h-11" disabled={!entries.some(e => e.zone === 'main' && e.qty > 0)} onClick={() => setPractice(true)}>Practice</button>
+            <button className="btn-primary min-h-11" onClick={draw}>{hand.length ? 'Draw again' : 'Draw 5'}</button>
+          </div>
         </div>
         {hand.length ? (
           <ul className="grid grid-cols-5 gap-2">{hand.map((id, i) => <li key={`${draws}-${i}`} className="deal-in" style={{ animationDelay: `${i * 70}ms` }}><CardImage cardId={id} card={cards.get(id)} /></li>)}</ul>
         ) : <p className="text-sm text-muted">Draw an opening hand from the main deck.</p>}
         <Odds entries={entries} cards={cards} />
+        <Practice open={practice} onClose={() => setPractice(false)} entries={entries} cards={cards} />
       </section>
     </div>
   )

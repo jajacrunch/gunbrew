@@ -7,9 +7,11 @@ import { ColourPip, ColourPips } from '../components/CardImage'
 import { DeckGrid } from '../components/DeckGrid'
 import { ExportPanel } from '../components/ExportPanel'
 import { BuyPanel } from '../components/BuyPanel'
+import { BuildList } from '../components/BuildList'
 import { useCardSheet } from '../hooks/useCardSheet'
 import { ErrorNote, PageTitle } from '../components/Layout'
 import { missingCards } from '../lib/stats'
+import { ownedCounts } from '../lib/ownership'
 import { eventTypeFromName } from '../lib/extras'
 import { colourSummary } from '../lib/metaStats'
 import { COLOURS, type Colour } from '../lib/types'
@@ -63,6 +65,7 @@ export function Meta() {
               ))}
             </div>
           )}
+          <BuildList events={shown} rankLabel={RANK} />
           {events && shown.length === 0 && <p className="py-6 text-sm text-muted">No decks match those filters.</p>}
           <div className="flex flex-col gap-4">
             {shown.map(ev => (
@@ -125,7 +128,7 @@ export function MetaDeckPage() {
         <p className="text-sm">{missingTotal ? <>You're missing <b className="text-fin">{missingTotal}</b> cards</> : 'You own every card in this deck'}</p>
         <button className="btn-primary" onClick={copyDeck}>Save to Want to build</button>
       </div>
-      <DeckGrid entries={deck.entries} cards={cards} missing={missing} onCardTap={sheet.open} />
+      <DeckGrid entries={deck.entries} cards={cards} missing={missing} have={ownedCounts(owned.data)} onCardTap={sheet.open} />
       {missingTotal > 0 && <div className="border-t border-line pt-4"><h2 className="mb-3 text-lg font-semibold">Buy list</h2><BuyPanel deckName={`${deck.player} ${RANK(deck.rank)}`} entries={deck.entries} cards={cards} onCardTap={sheet.open} /></div>}
       <h2 className="border-t border-line pt-4 text-lg font-semibold">Export</h2>
       {sheet.sheet}

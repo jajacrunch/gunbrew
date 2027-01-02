@@ -10,7 +10,7 @@ import { StatsPanel } from '../components/StatsPanel'
 import { ExportPanel } from '../components/ExportPanel'
 import { VersionsPanel } from '../components/VersionsPanel'
 import { moveZone } from '../lib/versions'
-import { missingFor, ownAdded, spareView, takenBy, withOwnedDelta } from '../lib/ownership'
+import { missingFor, ownAdded, ownedCounts, spareView, takenBy, withOwnedDelta } from '../lib/ownership'
 import type { CollectionItem } from '../lib/extras'
 import { BuyPanel } from '../components/BuyPanel'
 import { ImportBox } from '../components/ImportBox'
@@ -204,7 +204,7 @@ export function Builder() {
 
       {tab === 'deck' && (
         entries.length
-          ? <DeckGrid entries={entries} cards={cards} missing={missingTotal ? missing : undefined} onCardTap={sheet.open} onChange={(e, d) => edit(changeQty(entries, e.cardId, e.zone, d))} onMove={(cid, from, to) => edit(moveZone(entries, cid, from, to))} />
+          ? <DeckGrid entries={entries} cards={cards} missing={missingTotal ? missing : undefined} have={ownedCounts(col, taken)} onCardTap={sheet.open} onChange={(e, d) => edit(changeQty(entries, e.cardId, e.zone, d))} onMove={(cid, from, to) => edit(moveZone(entries, cid, from, to))} />
           : <p className="py-10 text-center text-muted">Empty deck. Open <b className="text-ink">Add</b> to search by name, number, colour or type.</p>
       )}
       {tab === 'add' && <ImportBox entries={entries} askOwned={status === 'wishlist'} onApply={(next, m) => { edit(next); setMsg(m) }} onOwn={list => changeOwned(missingFor(list, spare))} />}
