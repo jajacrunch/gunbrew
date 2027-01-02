@@ -758,8 +758,8 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
 
   const hand = my.hand.own
   const cardW = handW > 0 && innerHeight < innerWidth ? 58 : 66
-  const handFits = hand.length * cardW - Math.max(0, hand.length - 1) * (cardW - 20) <= handW - 24
-  const handOverlap = hand.length > 1 ? Math.min(cardW - 20, Math.max(16, (hand.length * cardW - (handW - 24)) / (hand.length - 1))) : 0
+  const handFits = hand.length * cardW - Math.max(0, hand.length - 1) * (cardW - 20) <= handW - 44
+  const handOverlap = hand.length > 1 ? Math.min(cardW - 20, Math.max(16, (hand.length * cardW - (handW - 44)) / (hand.length - 1))) : 0
   // cards that just arrived in hand fly in from the deck one after another
   const seen = seenHand.current
   const fresh = hand.filter(([o]) => !seen.has(o)).map(([o]) => o)
