@@ -4,7 +4,8 @@ export const yuyuteiSearchUrl = (cardId: string) =>
   `https://yuyu-tei.jp/sell/gcg/s/search?search_word=${encodeURIComponent(cardId)}`
 
 // wanted: copies you want to own because you added the card to the buy list yourself
-export interface CollectionItem { owned: number; ordered: number; priceYen?: number | null; wanted?: number }
+// trade: owned copies you're happy to swap
+export interface CollectionItem { owned: number; ordered: number; priceYen?: number | null; wanted?: number; trade?: number }
 export interface ToBuyRow { cardId: string; need: number; owned: number; ordered: number; toBuy: number }
 
 // need = most copies any single deck uses; a card shared by two decks is only bought once

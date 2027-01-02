@@ -126,17 +126,23 @@ export function createCloudStore(url: string, anonKey: string): Store {
     async deleteDeck(id) { maybe(await sb.from('decks').delete().eq('id', id)) },
 
     async getCollection() {
-      // works before the 0005 migration too: without the wanted column, the buy list just starts empty
-      let res = await sb.from('collection').select('card_id, owned, ordered, price_yen, wanted')
+      // works on older databases too: without the wanted / trade columns those lists just start empty
+      let res = await sb.from('collection').select('card_id, owned, ordered, price_yen, wanted, trade')
+      if (res.error && /trade/.test(res.error.message)) res = await sb.from('collection').select('card_id, owned, ordered, price_yen, wanted') as typeof res
       if (res.error && /wanted/.test(res.error.message)) res = await sb.from('collection').select('card_id, owned, ordered, price_yen') as typeof res
-      const rows = check(res) as { card_id: string; owned: number; ordered: number; price_yen: number | null; wanted?: number }[]
-      return Object.fromEntries(rows.map(r => [r.card_id, { owned: r.owned, ordered: r.ordered, priceYen: r.price_yen, wanted: r.wanted ?? 0 }]))
+      const rows = check(res) as { card_id: string; owned: number; ordered: number; price_yen: number | null; wanted?: number; trade?: number }[]
+      return Object.fromEntries(rows.map(r => [r.card_id, { owned: r.owned, ordered: r.ordered, priceYen: r.price_yen, wanted: r.wanted ?? 0, ...(r.trade != null ? { trade: r.trade } : {}) }]))
     },
     async setCollection(cardId, item) {
       const user_id = await requireUid()
-      if (item.owned === 0 && item.ordered === 0 && item.priceYen == null && !item.wanted) { maybe(await sb.from('collection').delete().eq('card_id', cardId).eq('user_id', user_id)); return }
+      if (item.owned === 0 && item.ordered === 0 && item.priceYen == null && !item.wanted && !item.trade) { maybe(await sb.from('collection').delete().eq('card_id', cardId).eq('user_id', user_id)); return }
       const row = { user_id, card_id: cardId, owned: item.owned, ordered: item.ordered, price_yen: item.priceYen ?? null, wanted: item.wanted ?? 0 }
-      let res = await sb.from('collection').upsert(row)
+      const full: typeof row & { trade?: number } = item.trade != null ? { ...row, trade: item.trade } : row
+      let res = await sb.from('collection').upsert(full)
+      if (res.error && /\btrade\b/.test(res.error.message)) {
+        if (item.trade) throw new Error('The trade list needs a quick database update before it can save.')
+        res = await sb.from('collection').upsert(row)
+      }
       if (res.error && /wanted/.test(res.error.message)) {
         if (item.wanted) throw new Error('The buy list needs a quick database update. Run the latest SQL in Supabase.')
         const { wanted: _skip, ...rest } = row
