@@ -250,6 +250,11 @@ type R = { x: number; y: number; w: number; h: number }
 type Fx = { id: number; kind: 'beam'; from: R; to: R; mine: boolean } | { id: number; kind: 'num'; at: R; text: string; good: boolean } | { id: number; kind: 'boom'; at: R } | { id: number; kind: 'shatter'; at: R } | { id: number; kind: 'link'; at: R } | { id: number; kind: 'hero'; number: string; mine: boolean }
 let fxId = 1
 const mid = (r: R) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 })
+// quiet: the next change came from Undo, so show it without explosions or damage numbers
+const fxQuiet = { current: false }
+// the unit you just dragged onto its target already made the move: no second lunge
+const draggedAttack: { current: number | null } = { current: null }
+
 function FxLayer({ view, root, me, onHurt, db }: { view: View; root: RefObject<HTMLElement | null>; me: number; onHurt: () => void; db: CardDb }) {
   const [fx, setFx] = useState<Fx[]>([])
   const later = (f: () => void, ms: number) => { setTimeout(f, ms) }
@@ -272,7 +277,8 @@ function FxLayer({ view, root, me, onHurt, db }: { view: View; root: RefObject<H
   const prev = useRef<View | null>(null)
   useLayoutEffect(() => {
     const rect = (sel: string): R | null => { const el = root.current?.querySelector(sel); if (!el) return null; const b = el.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height } }
-    const p = prev.current, add: Fx[] = []
+    const p = fxQuiet.current ? null : prev.current, add: Fx[] = []
+    fxQuiet.current = false
     if (p) {
       for (let i = 0; i < 2; i++) {
         const before = p.players[i].battle, now = view.players[i].battle
@@ -302,7 +308,8 @@ function FxLayer({ view, root, me, onHurt, db }: { view: View; root: RefObject<H
         const from = rect(`[data-uid="${atk}"]`)
         const to = 'Unit' in t ? rect(`[data-uid="${t.Unit}"]`) : rect(`[data-fx="def-${t.Side}"]`)
         const mine = view.players[me].battle.some(u => u.obj === atk)
-        if (from && to) { add.push({ id: fxId++, kind: 'beam', from, to, mine }); lunge(atk, from, to); sfx.attack() }
+        if (from && to) { add.push({ id: fxId++, kind: 'beam', from, to, mine }); if (draggedAttack.current !== atk) lunge(atk, from, to); sfx.attack() }
+        if (draggedAttack.current === atk) draggedAttack.current = null
       }
     }
     prev.current = view
@@ -721,7 +728,7 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
       swallowClick.current = true
       setTimeout(() => { swallowClick.current = false }, 0)
       const t = targets.find(x => x.target === d.over)
-      if (t) { send(t.action); setSelected(null); setAiming(false) }
+      if (t) { draggedAttack.current = d.obj; send(t.action); setSelected(null); setAiming(false) }
     }
     window.addEventListener('pointermove', move, { passive: false })
     window.addEventListener('pointerup', up)
@@ -736,6 +743,7 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
   const canPlay = (obj: Obj) => idx.play.has(obj) || idx.pair.has(obj) || idx.playFor.has(obj)
   const handDropAction = (obj: Obj, over: 'board' | Obj | null): Action | undefined =>
     over == null ? undefined : over === 'board' ? idx.play.get(obj) : idx.pair.get(obj)?.get(over) ?? idx.playFor.get(obj)?.get(over)
+  const landscape = () => window.innerWidth > window.innerHeight
   const startHandDrag = (obj: Obj, number: string) => (e: RPointerEvent) => {
     if (!free || !canPlay(obj) || e.button > 0) return
     const d: HandDrag = { obj, number, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, moved: false, over: null, pid: e.pointerId }
@@ -749,18 +757,24 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
       const el = document.elementFromPoint(x, y)
       const uidEl = el?.closest('[data-uid]') as HTMLElement | null
       if (uidEl) { const o = Number(uidEl.dataset.uid); if (idx.pair.get(obj)?.has(o) || idx.playFor.get(obj)?.has(o)) return o }
-      const top = handRef.current?.getBoundingClientRect().top ?? innerHeight
+      const hr = handRef.current?.getBoundingClientRect()
+      const top = hr?.top ?? innerHeight
       const d = handDragRef.current
-      // the card has to clear the hand properly, so a flick can't deploy by accident
-      return y < top - 40 && (d ? d.y0 - y > 70 : true) && idx.play.has(obj) ? 'board' : null
+      // the card has to clear the hand properly, so a flick can't deploy by accident;
+      // in landscape the board is to the left of the hand, so dragging left onto it counts too
+      const up = y < top - 40 && (d ? d.y0 - y > 70 : true)
+      const left = landscape() && !!hr && x < hr.left - 30 && (d ? d.x0 - x > 70 : true)
+      return (up || left) && idx.play.has(obj) ? 'board' : null
     }
     const move = (e: PointerEvent) => {
       const d = handDragRef.current
       if (!d || e.pointerId !== d.pid) return
       const dx = e.clientX - d.x0, dy = e.clientY - d.y0
       // sideways first means you're scrolling the hand, not dragging
-      if (!d.moved && Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy)) { handDragRef.current = null; setHandDrag(null); return }
-      const moved = d.moved || (dy < -16 && Math.abs(dy) > Math.abs(dx))
+      // (in landscape, a drag to the left goes towards the board, unless the hand needs scrolling)
+      const leftToBoard = landscape() && handFits && dx < -16 && Math.abs(dx) > Math.abs(dy)
+      if (!d.moved && !leftToBoard && Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy)) { handDragRef.current = null; setHandDrag(null); return }
+      const moved = d.moved || leftToBoard || (dy < -16 && Math.abs(dy) > Math.abs(dx))
       const next = { ...d, x: e.clientX, y: e.clientY, moved, over: moved ? hit(e.clientX, e.clientY) : null }
       handDragRef.current = next
       setHandDrag(next)
@@ -892,7 +906,7 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
               boxShadow: handDragging.over != null ? '0 0 0 2px #f2c230, 0 0 28px #f2c230aa, 0 18px 30px #000c' : '0 18px 30px #000c' }} aria-hidden>
             <Art card={db.get(handDragging.number)} cardId={handDragging.number} />
           </span>
-          <span className="pointer-events-none fixed inset-x-0 top-[42%] z-[59] text-center font-display text-sm font-bold tracking-wide text-fin drop-shadow-[0_2px_6px_#000]" aria-hidden>
+          <span className="pointer-events-none fixed z-[61] -translate-x-1/2 whitespace-nowrap rounded-full bg-[#0b0f1d]/90 px-3 py-1 font-display text-sm font-bold tracking-wide text-fin shadow-[0_4px_14px_#000a]" style={{ left: Math.max(90, Math.min(innerWidth - 90, handDragging.x)), top: Math.max(8, handDragging.y - 116) }} aria-hidden>
             {handDragging.over === 'board' ? `Release to ${db.get(handDragging.number)?.type === 'command' ? 'play' : 'deploy'}` : handDragging.over != null ? `Pair with ${name(my.battle.find(u => u.obj === handDragging.over)?.number ?? '')}` : idx.play.has(handDragging.obj) ? 'Drag onto the table' : 'Drag onto a unit'}
           </span>
         </>
@@ -909,7 +923,7 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
         const tilt = Math.max(-18, Math.min(18, (drag.x - drag.x0) / 8))
         return (
           <span className="pointer-events-none fixed z-[47] block aspect-[63/88] w-[64px] rounded-[6px]" aria-hidden
-            style={{ left: Math.min(innerWidth - 68, Math.max(4, drag.x - 32)), top: Math.max(4, drag.y - 118), transform: `rotate(${tilt}deg) scale(${drag.over != null ? 1.12 : 1})`, transition: 'transform .12s', boxShadow: `0 0 0 2px ${drag.over != null ? '#ff4a3d' : '#f2c230'}, 0 16px 26px #000c` }}>
+            style={{ left: drag.x > innerWidth / 2 ? Math.max(4, drag.x - 100) : Math.min(innerWidth - 68, drag.x + 36), top: Math.min(innerHeight - 100, Math.max(56, drag.y - 48)), opacity: drag.over != null ? 0.55 : 1, transform: `rotate(${tilt}deg) scale(${drag.over != null ? 0.92 : 1})`, transition: 'transform .12s, opacity .12s', boxShadow: `0 0 0 2px ${drag.over != null ? '#ff4a3d' : '#f2c230'}, 0 16px 26px #000c` }}>
             <Art card={db.get(att.number)} cardId={att.number} />
           </span>
         )
@@ -979,7 +993,7 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
       </div>
 
       <div className="relative flex flex-col landscape:w-[300px] landscape:justify-end">
-        {tray && <div className="gb-rise gb-panel absolute inset-x-2 bottom-full z-20 mb-1 border-l-[3px] border-fin bg-[#262d37] p-3 shadow-[0_-8px_30px_#000a]">{tray}</div>}
+        {tray && <div className="gb-rise gb-panel absolute inset-x-2 bottom-full z-[48] mb-1 border-l-[3px] border-fin bg-[#262d37] p-3 shadow-[0_-8px_30px_#000a] landscape:relative landscape:inset-auto landscape:bottom-auto landscape:mx-2 landscape:mb-2 landscape:max-h-[60dvh] landscape:overflow-y-auto">{tray}</div>}
         <section ref={handRef} aria-label={`Your hand, ${hand.length} cards`} className={`gb-noscroll relative h-[126px] px-3 pt-3 landscape:h-[112px] ${handFits ? 'overflow-visible' : 'overflow-x-auto'}`}>
           <div className="mx-auto flex w-max items-end pb-1">
             {hand.map(([obj, number], i) => {
@@ -1006,7 +1020,7 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
         {readOnly ? controls : <div className="flex items-center gap-2 px-3 pt-1" style={{ paddingBottom: 'calc(0.5rem + max(env(safe-area-inset-bottom), var(--overlay-bottom, 0px)))' }}>
           <button className="grid h-11 w-11 place-items-center rounded-full bg-white/5" onClick={() => setSheet({ kind: 'log' })} aria-label="Game log">
             <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h10" /></svg></button>
-          {undo && <button className="flex h-11 items-center gap-1.5 rounded-full bg-white/5 px-4 text-sm disabled:opacity-40" disabled={!undo.enabled} onClick={() => (undo.steps && undo.steps.length > 1 && undo.runTo ? setSheet({ kind: 'undo' }) : undo.run())}>
+          {undo && <button className="flex h-11 items-center gap-1.5 rounded-full bg-white/5 px-4 text-sm disabled:opacity-40" disabled={!undo.enabled} onClick={() => (undo.steps && undo.steps.length > 1 && undo.runTo ? setSheet({ kind: 'undo' }) : (fxQuiet.current = true, undo.run()))}>
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M9 14 4 9l5-5" /><path d="M4 9h10a6 6 0 0 1 0 12h-3" /></svg>{undo.label}</button>}
           <div className="ml-auto flex flex-col items-end gap-0.5">
             {confirmEnd && <span className="gb-rise text-[11px] font-bold text-[#ff8a5a]">{readyAttackers} unit{readyAttackers === 1 ? '' : 's'} can still attack</span>}
@@ -1065,7 +1079,7 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
           <ol className="flex flex-col gap-2">
             {undo.steps.map((l, i) => ({ l, i })).reverse().map(({ l, i }, k) => (
               <li key={i}>
-                <button className="flex w-full items-center gap-3 rounded-xl border border-white/10 px-3 py-3 text-left text-sm active:bg-white/5" onClick={() => { undo.runTo!(i); close() }}>
+                <button className="flex w-full items-center gap-3 rounded-xl border border-white/10 px-3 py-3 text-left text-sm active:bg-white/5" onClick={() => { fxQuiet.current = true; undo.runTo!(i); close() }}>
                   <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white/10 font-display text-xs font-bold">{k + 1}</span>
                   <span className="flex-1">{l}</span>
                   <span className="text-xs text-muted">{k === 0 ? 'Last move' : `${k + 1} moves back`}</span>
@@ -1103,7 +1117,7 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
           <b className="font-display">Menu</b>
           <button className="btn-ghost h-11" onClick={() => setSheet({ kind: 'log' })}>Game log</button>
           <button className="btn-ghost h-11" onClick={() => setSheet({ kind: 'assist' })}>Sound and auto-skip</button>
-          <button className="h-11 rounded-xl bg-bad/15 text-bad" onClick={() => { const c = actions.find(a => a.act === 'Concede'); if (c) send(c); close() }}>Concede</button>
+          <button className="h-11 rounded-xl bg-bad/15 text-bad" onClick={() => { if (!confirm('Concede this game? It counts as a loss.')) return; const c = actions.find(a => a.act === 'Concede'); if (c) send(c); close() }}>Concede</button>
           <button className="btn-ghost h-11" onClick={onLeave}>Leave game</button>
         </>)}
       </Sheet>

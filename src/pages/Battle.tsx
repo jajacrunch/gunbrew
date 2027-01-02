@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { store } from '../data'
 import { ErrorNote, PageTitle } from '../components/Layout'
@@ -68,7 +68,13 @@ export function Battle() {
   const openSub = (p: Record<string, string>) => setParams(p, { state: { inApp: true } })
   const closeSub = () => { if ((loc.state as { inApp?: boolean } | null)?.inApp) nav(-1); else setParams({}, { replace: true }) }
   const openReplay = (r: Replay) => { setWatching(r); openSub({ replays: '', watch: '1' }) }
-  useEffect(() => { if (watching && !params.has('watch')) setWatching(null) }, [params, watching])
+  // Back (or ‹) left the replay: only when the address goes from watching to not watching
+  const hadWatch = useRef(params.has('watch'))
+  useEffect(() => {
+    const has = params.has('watch')
+    if (hadWatch.current && !has) setWatching(null)
+    hadWatch.current = has
+  }, [params])
 
   const built = useMemo(() => (decks ?? []).filter(d => d.status === 'built'), [decks])
   // the battle engine checks each deck too: it refuses cards it doesn't know yet (newest sets)
@@ -119,7 +125,7 @@ export function Battle() {
           <div role="radiogroup" aria-label="AI difficulty" className="grid grid-cols-3 gap-1 rounded-lg bg-base p-1">
             {LEVELS.map(([l, label]) => (
               <button key={l} role="radio" aria-checked={level === l} onClick={() => setLevel(l)}
-                className={`h-9 rounded-md text-sm ${level === l ? 'bg-raised font-semibold text-ink' : 'text-muted'}`}>{label}</button>
+                className={`h-11 rounded-md text-sm ${level === l ? 'bg-raised font-semibold text-ink' : 'text-muted'}`}>{label}</button>
             ))}
           </div>
           <div className="flex flex-col gap-1.5">
@@ -214,6 +220,9 @@ export function engineDeck(d: DeckList): EngineDeck {
 }
 
 // deck is null in the guided game, which stays out of your Log
+// games on screen, so a rematch keeps the one back-gesture guard
+let liveGames = 0
+
 function LocalGame({ db, mine, theirs, deck, level, tutorial, onExit, onRematch }: { db: CardDb; mine: DeckList; theirs: DeckList; deck: Deck | null; level: Difficulty; tutorial?: boolean; onExit: () => void; onRematch: () => void }) {
   const decks = useMemo<[EngineDeck, EngineDeck]>(() => [engineDeck(mine), engineDeck(theirs)], [mine, theirs])
   const [seed] = useState(() => Math.floor(Math.random() * 2 ** 31))
@@ -229,6 +238,28 @@ function LocalGame({ db, mine, theirs, deck, level, tutorial, onExit, onRematch 
   const over = !!g.view?.outcome
   useEffect(() => { if (over) save() }, [over, save])
   const leave = () => { if (g.view?.outcome || confirm('Leave this game? It counts as a loss if you leave.')) { if (!g.view?.outcome) { concede(); save() } onExit() } }
+  // the phone's back gesture asks before leaving, like the Leave button
+  const leaveRef = useRef(leave)
+  leaveRef.current = leave
+  useEffect(() => {
+    liveGames++
+    if (!window.history.state?.game) window.history.pushState({ ...window.history.state, game: true }, '')
+    let gone = false
+    const onPop = () => {
+      const before = gone
+      gone = true
+      leaveRef.current()
+      // still here (they cancelled): put the guard back
+      window.setTimeout(() => { if (!before && document.querySelector('.gb-table')) { gone = false; window.history.pushState({ ...window.history.state, game: true }, '') } }, 0)
+    }
+    window.addEventListener('popstate', onPop)
+    return () => {
+      window.removeEventListener('popstate', onPop)
+      liveGames--
+      // a rematch mounts a new game straight away and keeps the same guard
+      window.setTimeout(() => { if (liveGames === 0 && !gone && window.history.state?.game) window.history.back() }, 0)
+    }
+  }, [])
 
   // the coach: one bubble at a time, gone once read or once its moment has passed
   const [coaching, setCoaching] = useState(!!tutorial)
@@ -313,12 +344,13 @@ export function OpeningHandE({ db, view, me, oppName, actions, send }: { db: Car
   const hand = p.hand.own, n = hand.length, mid = (n - 1) / 2
   const pick = (o: 'Yes' | 'No') => actions.find(a => typeof a.act === 'object' && 'Pick' in a.act && a.act.Pick === o)
   return (
-    <div className="gb-table fixed inset-0 z-30 flex flex-col items-center px-5 text-ink" style={{ paddingTop: 'calc(1.5rem + env(safe-area-inset-top))', paddingBottom: 'calc(1.25rem + max(env(safe-area-inset-bottom), var(--overlay-bottom, 0px)))' }}>
+    <div className="gb-table fixed inset-0 z-30 flex flex-col items-center overflow-y-auto px-5 text-ink landscape:pt-3" style={{ paddingTop: 'calc(1.5rem + env(safe-area-inset-top))', paddingBottom: 'calc(1.25rem + max(env(safe-area-inset-bottom), var(--overlay-bottom, 0px)))' }}>
       <span className={`rounded-full border px-3 py-1 font-display text-xs font-bold tracking-[.2em] ${second ? 'border-white/15 text-[#c9d0e4]' : 'border-fin/60 text-fin'}`}>{second ? 'YOU GO SECOND' : 'YOU GO FIRST'}</span>
       <p className="mt-2 text-center text-[13px] text-muted">{second ? `${oppName} starts. You get 1 EX Resource.` : `${oppName} gets 1 EX Resource.`}</p>
-      <div className="relative my-auto flex h-56 w-full justify-center">
+      {/* cards size to the screen: narrow phones and landscape get smaller ones, so none are cut off */}
+      <div className="relative my-auto flex h-56 w-full justify-center landscape:h-[38dvh]" style={{ ['--w' as string]: `min(118px, calc((100vw - 80px) / ${1 + Math.max(0, n - 1) * 0.44}), 24dvh)` }}>
         {hand.map(([obj, id], i) => (
-          <span key={obj} className="absolute bottom-0 block w-[118px] origin-bottom" style={{ transform: `translateX(${(i - mid) * 52}px) rotate(${(i - mid) * 6}deg) translateY(${Math.abs(i - mid) * 8}px)`, zIndex: i }}>
+          <span key={obj} className="absolute bottom-0 block w-[var(--w)] origin-bottom" style={{ transform: `translateX(calc(${i - mid} * var(--w) * 0.44)) rotate(${(i - mid) * 6}deg) translateY(${Math.abs(i - mid) * 8}px)`, zIndex: i }}>
             <span className="gb-pop relative block aspect-[63/88] rounded-[9px] shadow-[0_14px_30px_#000c]" style={{ animationDelay: `${i * 70}ms` }}>
               <Art card={db.get(id)} cardId={id} />
               <span className="absolute -left-1.5 -top-1.5 grid h-7 w-7 place-items-center rounded-full border-2 border-white/40 bg-[#0b0f1d] font-display text-sm font-bold">{db.get(id)?.cost ?? 0}</span>
@@ -384,7 +416,7 @@ export function GameOverE({ db, view, me, log, deck, eventType, oppName, onDone,
   }, [log, oppName])
   if (!shown) return <div className="gb-finisher pointer-events-none fixed inset-0 z-50" aria-hidden />
   return (
-    <div className="gb-fin-bg fixed inset-0 z-50 flex flex-col items-center justify-center-safe gap-4 overflow-y-auto overflow-x-hidden bg-[#0d1117]/92 px-6 pt-6 text-center text-ink" style={{ paddingBottom: 'calc(1rem + max(env(safe-area-inset-bottom), var(--overlay-bottom, 0px)))' }}>
+    <div className="gb-fin-bg fixed inset-0 z-50 flex flex-col items-center justify-center-safe gap-4 overflow-y-auto overflow-x-hidden bg-[#0d1117]/92 px-6 pt-6 text-center landscape:gap-2 landscape:pt-2 text-ink" style={{ paddingBottom: 'calc(1rem + max(env(safe-area-inset-bottom), var(--overlay-bottom, 0px)))' }}>
       {won ? (<>
         <span className="gb-fin-flash pointer-events-none absolute inset-0 bg-white" aria-hidden />
         <span className="gb-fin-ring pointer-events-none absolute left-1/2 top-[40%] block h-[90vmin] w-[90vmin] rounded-full border-[3px]" style={{ borderColor: accent, boxShadow: `0 0 40px ${accent}55` }} aria-hidden />
@@ -394,10 +426,10 @@ export function GameOverE({ db, view, me, log, deck, eventType, oppName, onDone,
         ))}
       </>) : <span className="gb-static pointer-events-none absolute inset-0" aria-hidden />}
 
-      <div className="relative w-full py-7">
+      <div className="relative w-full py-7 landscape:py-3">
         <span className="gb-hazard gb-rise-late absolute inset-x-0 top-0 h-2" style={{ ['--hz' as string]: accent, ['--at' as string]: '0.15s' }} aria-hidden />
         <span className="gb-hazard gb-rise-late absolute inset-x-0 bottom-0 h-2" style={{ ['--hz' as string]: accent, ['--at' as string]: '0.15s' }} aria-hidden />
-        <h1 aria-label={word} className={`relative overflow-hidden font-display text-[56px] font-bold leading-none tracking-[.1em] ${won ? '' : 'gb-glitch text-[#e8ebef]'}`}>
+        <h1 aria-label={word} className={`relative overflow-hidden font-display text-[56px] font-bold leading-none landscape:text-[40px] tracking-[.1em] ${won ? '' : 'gb-glitch text-[#e8ebef]'}`}>
           {won
             ? word.split('').map((ch, i) => (
               <span key={i} className="gb-hitshake inline-block" style={{ ['--n' as string]: i }}>
@@ -409,7 +441,7 @@ export function GameOverE({ db, view, me, log, deck, eventType, oppName, onDone,
         </h1>
       </div>
       <p className="gb-rise-late max-w-xs text-sm text-[#c9d0e4]" style={{ ['--at' as string]: `${done + 0.7}s` }}>{reason}</p>
-      <p className="gb-rise-late text-xs text-muted" style={{ ['--at' as string]: `${done + 0.8}s` }}>{view.turn} turns{saved === 'yes' ? ' · Saved to your Log' : saved === 'error' ? " · Couldn't save to your Log" : ''}</p>
+      <p className="gb-rise-late text-xs text-muted" style={{ ['--at' as string]: `${done + 0.8}s` }}>{view.turn} {view.turn === 1 ? 'turn' : 'turns'}{saved === 'yes' ? ' · Saved to your Log' : saved === 'error' ? " · Couldn't save to your Log" : ''}</p>
       <div className="gb-rise-late w-full max-w-xs" style={{ ['--at' as string]: `${done + 0.9}s` }}>
         <div className="grid grid-cols-3 gap-2 text-center">
           {[['Cards played', `${recap.mine}–${recap.theirs}`], ['Units destroyed', String(recap.destroyed)], ['Blocks', String(recap.blocks)]].map(([k, v]) => (
@@ -417,13 +449,13 @@ export function GameOverE({ db, view, me, log, deck, eventType, oppName, onDone,
           ))}
         </div>
         {recap.moments.length > 0 && (
-          <ol className="mt-3 flex flex-col gap-1 text-left text-xs text-[#c9d0e4]">
+          <ol className="mt-3 flex flex-col gap-1 text-left text-xs text-[#c9d0e4] landscape:hidden">
             <li className="text-[10px] font-semibold text-muted">Last big moments</li>
             {recap.moments.map((m, i) => <li key={i} className="border-l-2 pl-2" style={{ borderColor: accent }}>{m}</li>)}
           </ol>
         )}
       </div>
-      <div className="gb-rise-late mt-3 grid w-full max-w-xs gap-2" style={{ ['--at' as string]: `${done + 1.05}s` }}>
+      <div className="gb-rise-late mt-3 grid w-full max-w-xs gap-2 landscape:max-w-md landscape:grid-cols-2" style={{ ['--at' as string]: `${done + 1.05}s` }}>
         {next && <button className="gb-plate h-12 bg-fin font-display text-base font-bold text-fin-ink" onClick={next}>{nextLabel}</button>}
         <button className={next ? 'gb-plate h-12 bg-white/5 font-semibold' : 'gb-plate h-12 bg-fin font-display text-base font-bold text-fin-ink'} onClick={onDone}>Back to Battle</button>
       </div>

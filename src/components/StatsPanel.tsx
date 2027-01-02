@@ -96,7 +96,7 @@ export function StatsPanel({ entries, cards }: { entries: DeckEntry[]; cards: Ma
           <ul className="grid grid-cols-5 gap-2">{hand.map((id, i) => <li key={`${draws}-${i}`} className="deal-in" style={{ animationDelay: `${i * 70}ms` }}><CardImage cardId={id} card={cards.get(id)} /></li>)}</ul>
         ) : <p className="text-sm text-muted">Draw an opening hand from the main deck.</p>}
         <Odds entries={entries} cards={cards} />
-        {id && id !== 'new' && <Link to={`/battle?sim=${id}`} className="btn-ghost mt-5 min-h-11 w-full">Test against tournament decks</Link>}
+        {id && id !== 'new' && <Link to={`/battle?sim=${id}`} state={{ inApp: true }} className="btn-ghost mt-5 min-h-11 w-full">Test against tournament decks</Link>}
         <Practice open={practice} onClose={() => setPractice(false)} entries={entries} cards={cards} />
       </section>
     </div>

@@ -53,7 +53,7 @@ export function Simulator({ decks, cards, initialDeck, onExit }: { decks: Deck[]
 
   return (
     <>
-      <div className="flex items-center gap-1">
+      <div className="mb-4 flex items-center gap-1 [&>div]:mb-0">
         <button onClick={onExit} aria-label="Back" className="-ml-2 grid h-11 w-11 place-items-center rounded-full">
           <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="m15 6-6 6 6 6" /></svg>
         </button>

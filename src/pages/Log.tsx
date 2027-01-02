@@ -48,6 +48,8 @@ export function Log() {
   const sortRows = (m: Record<string, Record3>) => Object.entries(m).sort((a, b) => (b[1].w + b[1].l + b[1].d) - (a[1].w + a[1].l + a[1].d))
 
   const remove = async (id: string) => {
+    if (!confirm('Delete this game from your log?')) return
+    setQuickMsg(null)
     try { await store.deleteBattle(id); battles.reload() } catch (e) { setError((e as Error).message) }
   }
 
@@ -93,7 +95,7 @@ export function Log() {
                       <span className="min-w-0 flex-1 truncate">
                         {b.opponentColours.length ? <ColourPips colours={b.opponentColours} /> : null} {b.opponentNote || (b.opponentColours.length ? '' : <span className="text-muted">Opponent not noted</span>)}
                       </span>
-                      <button className="text-xs text-muted hover:text-bad" onClick={() => remove(b.id)} aria-label={`Delete round ${i + 1}`}>Delete</button>
+                      <button className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-muted hover:bg-bad/10 hover:text-bad" onClick={() => remove(b.id)} aria-label={`Delete round ${i + 1}`}>✕</button>
                     </li>
                   ))}
                 </ol>

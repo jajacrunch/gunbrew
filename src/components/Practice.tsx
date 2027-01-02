@@ -31,14 +31,14 @@ export function Practice({ open, onClose, entries, cards }: { open: boolean; onC
   return (
     <dialog ref={ref} onClose={onClose} aria-label="Practice" className="m-0 h-dvh max-h-none w-full max-w-none bg-base p-0 text-ink">
       {open && (
-        <div className="mx-auto flex h-full max-w-2xl flex-col gap-3 px-3" style={{ paddingTop: 'calc(0.5rem + env(safe-area-inset-top))', paddingBottom: 'max(env(safe-area-inset-bottom), var(--overlay-bottom, 0px))' }}>
+        <div className="mx-auto flex h-full max-w-2xl flex-col gap-3 overflow-y-auto px-3 landscape:gap-2" style={{ paddingTop: 'calc(0.5rem + env(safe-area-inset-top))', paddingBottom: 'max(env(safe-area-inset-bottom), var(--overlay-bottom, 0px))' }}>
           <header className="flex items-center gap-2">
             <button className="btn-ghost min-h-11" onClick={onClose}>Close</button>
             <h2 className="flex-1 text-center text-lg font-bold">Practice</h2>
             <button className="btn-ghost min-h-11" onClick={() => restart()}>Restart</button>
           </header>
 
-          <dl className="grid grid-cols-4 gap-1 rounded-xl bg-panel py-2 text-center">
+          <dl className="grid shrink-0 grid-cols-4 gap-1 rounded-xl bg-panel py-2 text-center landscape:py-1">
             {[['Turn', s.turn], ['Lv', level(s)], ['Resources', `${available(s)}/${level(s)}`], ['Deck', s.deck.length]].map(([k, v]) => (
               <div key={k}><dt className="text-[0.6875rem] text-muted">{k}</dt><dd className="font-display text-xl font-bold tabular-nums">{v}</dd></div>
             ))}
@@ -52,11 +52,11 @@ export function Practice({ open, onClose, entries, cards }: { open: boolean; onC
             </div>
           ) : s.ex > 0 && <p className="text-center text-xs text-muted">Includes 1 EX resource</p>}
 
-          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain landscape:min-h-[42dvh] landscape:flex-none">
             <section aria-label="Play area" className="flex flex-1 flex-col rounded-xl border border-dashed border-line p-2">
               <h3 className="mb-1.5 text-xs text-muted">Play area</h3>
               {s.board.length ? (
-                <ul key={game} className="grid grid-cols-4 gap-2 sm:grid-cols-6">
+                <ul key={game} className="grid grid-cols-4 gap-2 sm:grid-cols-6 landscape:grid-cols-8">
                   {s.board.map(h => <li key={h.uid} className="drop-in"><CardImage cardId={h.cardId} card={cards.get(h.cardId)} /></li>)}
                 </ul>
               ) : <p className="my-auto py-8 text-center text-sm text-muted">{s.turn ? 'Tap a card in your hand to play it.' : 'Keep this hand or redraw, then start turn 1.'}</p>}
@@ -70,7 +70,7 @@ export function Practice({ open, onClose, entries, cards }: { open: boolean; onC
               {s.hand.map((h, i) => {
                 const c = cards.get(h.cardId), ok = canPlay(s, c)
                 return (
-                  <li key={h.uid} className="deal-in w-[calc((100%-2rem)/5)] min-w-16 shrink-0" style={{ animationDelay: s.turn ? undefined : `${i * 70}ms` }}>
+                  <li key={h.uid} className="deal-in w-[calc((100%-2rem)/5)] min-w-16 shrink-0 landscape:w-[13dvh] landscape:min-w-0" style={{ animationDelay: s.turn ? undefined : `${i * 70}ms` }}>
                     <button onClick={() => tap(h)} aria-label={`Play ${name(h)}${ok ? '' : ', not affordable'}`}
                       className={`block w-full rounded-md transition-transform active:scale-95 ${sure === h.uid ? '-translate-y-1.5 ring-2 ring-fin' : ''}`}>
                       <CardImage cardId={h.cardId} card={c} dim={s.turn > 0 && !ok} />
