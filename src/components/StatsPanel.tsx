@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Card, DeckEntry } from '../lib/types'
-import { colourSplit, costCurve, drawHand, typeBreakdown } from '../lib/stats'
+import { colourSplit, costCurve, drawHand, openingOdds, typeBreakdown } from '../lib/stats'
 import { CardImage, ColourPip } from './CardImage'
 
 function Bars({ data, labels }: { data: Record<string, number>; labels: string[] }) {
@@ -34,8 +34,42 @@ function Split({ data, pip }: { data: Record<string, number>; pip?: boolean }) {
   )
 }
 
+function OddsRow({ label, value, strong }: { label: string; value: number; strong?: boolean }) {
+  const pct = Math.round(value * 100)
+  // don't round a near miss up to certain, or a long shot down to never
+  const text = pct === 100 && value < 1 ? '>99%' : pct === 0 && value > 0 ? '<1%' : `${pct}%`
+  return (
+    <div className="flex items-center gap-2 text-xs">
+      <span className="w-20 shrink-0 text-muted">{label}</span>
+      <div className="h-1.5 flex-1 rounded bg-raised"><div className={`h-1.5 rounded ${strong ? 'bg-fin' : 'bg-fin/55'}`} style={{ width: `${value * 100}%` }} /></div>
+      <span className="w-10 shrink-0 text-right tabular-nums">{text}</span>
+    </div>
+  )
+}
+
+function Odds({ entries, cards }: { entries: DeckEntry[]; cards: Map<string, Card> }) {
+  if (!entries.some(e => e.zone === 'main' && e.qty > 0)) return null
+  return (
+    <div className="mt-5">
+      <h3 className="text-sm text-muted">Opening hand odds</h3>
+      <p className="mb-2 text-xs text-muted">Chance of at least one in your first 5 cards.</p>
+      <ul className="flex flex-col gap-3">
+        {openingOdds(entries, cards).map(o => (
+          <li key={o.label} className="flex flex-col gap-1">
+            <p className="text-sm">{o.label} <span className="text-xs text-muted">· {o.hits} in deck</span></p>
+            <OddsRow label="First hand" value={o.p} strong />
+            <OddsRow label="With redraw" value={o.redraw} />
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 export function StatsPanel({ entries, cards }: { entries: DeckEntry[]; cards: Map<string, Card> }) {
   const [hand, setHand] = useState<string[]>([])
+  const [draws, setDraws] = useState(0) // new key each draw so the deal replays
+  const draw = () => { setHand(drawHand(entries, 5)); setDraws(d => d + 1) }
   return (
     <div className="grid gap-x-6 gap-y-5 md:grid-cols-2">
       <section className="border-t border-line pt-3">
@@ -49,11 +83,12 @@ export function StatsPanel({ entries, cards }: { entries: DeckEntry[]; cards: Ma
       <section className="border-t border-line pt-3 md:col-span-2">
         <div className="mb-2 flex items-center justify-between">
           <h2 className="text-sm text-muted">Test hand</h2>
-          <button className="btn-primary" onClick={() => setHand(drawHand(entries, 5))}>{hand.length ? 'Draw again' : 'Draw 5'}</button>
+          <button className="btn-primary min-h-11" onClick={draw}>{hand.length ? 'Draw again' : 'Draw 5'}</button>
         </div>
         {hand.length ? (
-          <ul className="grid grid-cols-5 gap-2">{hand.map((id, i) => <li key={i}><CardImage cardId={id} card={cards.get(id)} /></li>)}</ul>
+          <ul className="grid grid-cols-5 gap-2">{hand.map((id, i) => <li key={`${draws}-${i}`} className="deal-in" style={{ animationDelay: `${i * 70}ms` }}><CardImage cardId={id} card={cards.get(id)} /></li>)}</ul>
         ) : <p className="text-sm text-muted">Draw an opening hand from the main deck.</p>}
+        <Odds entries={entries} cards={cards} />
       </section>
     </div>
   )

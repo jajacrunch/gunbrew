@@ -44,4 +44,31 @@ input[type=checkbox] { padding: 0; width: 1.25rem; height: 1.25rem; flex-shrink:
 @utility chip { @apply inline-flex items-center gap-1 rounded-full border border-line px-2.5 py-1 text-xs text-muted hover:text-ink; }
 .chip[aria-pressed="true"] { border-color: var(--color-fin); color: var(--color-ink); background: var(--color-raised); }
 
+/* test hand: cards slide in one after another */
+.deal-in { animation: deal-in .32s cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes deal-in { from { opacity: 0; transform: translate(40px, -14px) rotate(6deg); } }
+
+/* pack opening */
+.pack { position: relative; width: min(62vw, 240px); aspect-ratio: 5 / 8; animation: pack-in .35s ease-out both; }
+.pack-top, .pack-body { position: absolute; left: 0; right: 0; border: 1px solid rgb(242 194 48 / .5); background: linear-gradient(145deg, #2c3a6b, #1c2440 45%, #34467f); }
+.pack-top { top: 0; height: 18%; border-radius: 14px 14px 0 0; border-bottom: 2px dashed var(--color-fin); }
+.pack-body { top: 18%; bottom: 0; border-radius: 0 0 14px 14px; border-top: 0; overflow: hidden; }
+.pack.tearing .pack-top { animation: pack-tear .55s ease-in forwards; }
+.pack.tearing .pack-body { animation: pack-drop .55s ease-in forwards; }
+@keyframes pack-in { from { opacity: 0; transform: scale(.92); } }
+@keyframes pack-tear { 25% { transform: translate(6px, -4px) rotate(3deg); } to { opacity: 0; transform: translate(70%, -90%) rotate(28deg); } }
+@keyframes pack-drop { 30% { transform: none; opacity: 1; } to { opacity: 0; transform: translateY(30%); } }
+
+.flip { perspective: 900px; }
+.flip-inner { position: relative; transform-style: preserve-3d; }
+.flip-inner.turning { animation: card-flip .45s ease-out both; }
+.flip-front, .flip-back { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.flip-back { position: absolute; inset: 0; transform: rotateY(180deg); }
+@keyframes card-flip { from { transform: rotateY(180deg) scale(.94); } }
+
+.card-back { display: grid; place-items: center; border-radius: .5rem; border: 2px solid rgb(242 194 48 / .55); background: repeating-linear-gradient(45deg, #1c2440 0 10px, #243055 10px 20px); }
+.foil { box-shadow: 0 0 0 2px var(--color-fin), 0 0 22px 4px rgb(242 194 48 / .55); }
+.foil-sweep { position: absolute; inset: 0; pointer-events: none; transform: translateX(-110%); background: linear-gradient(110deg, transparent 30%, rgb(255 240 190 / .55) 48%, rgb(190 220 255 / .35) 55%, transparent 70%); animation: foil-sweep 2.2s ease-in-out .35s infinite; }
+@keyframes foil-sweep { 55%, 100% { transform: translateX(110%); } }
+
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

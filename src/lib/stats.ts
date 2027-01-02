@@ -35,3 +35,29 @@ export function missingCards(entries: DeckEntry[], owned: Map<string, number>): 
     .map(e => ({ ...e, qty: e.qty - (owned.get(e.cardId) ?? 0) }))
     .filter(e => e.qty > 0)
 }
+
+// chance of at least one of the `hits` cards when drawing `draws` from `total` (hypergeometric)
+export function atLeastOne(total: number, hits: number, draws = 5): number {
+  if (total <= 0 || hits <= 0 || draws <= 0) return 0
+  let miss = 1
+  for (let i = 0; i < Math.min(draws, total); i++) miss *= Math.max(0, total - hits - i) / (total - i)
+  return 1 - miss
+}
+
+// same, if you may redraw the whole hand once (treats the redraw as a fresh hand)
+export const withRedraw = (p: number) => 1 - (1 - p) ** 2
+
+export function openingOdds(entries: DeckEntry[], cards: Map<string, Card>) {
+  const main = mainOnly(entries)
+  const total = main.reduce((n, e) => n + e.qty, 0)
+  const row = (label: string, match: (c: Card) => boolean) => {
+    const hits = main.reduce((n, e) => { const c = cards.get(e.cardId); return c && match(c) ? n + e.qty : n }, 0)
+    const p = atLeastOne(total, hits)
+    return { label, hits, p, redraw: withRedraw(p) }
+  }
+  return [
+    row('Unit costing 2 or less', c => c.type === 'unit' && c.cost != null && c.cost <= 2),
+    row('Pilot', c => c.type === 'pilot'),
+    row('Command', c => c.type === 'command'),
+  ]
+}

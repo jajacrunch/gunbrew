@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { costCurve, colourSplit, typeBreakdown, drawHand, missingCards } from './stats'
+import { costCurve, colourSplit, typeBreakdown, drawHand, missingCards, atLeastOne, withRedraw, openingOdds } from './stats'
 import { SEED_ENTRIES, SEED_COLLECTION } from './testDeck'
 import type { Card } from './types'
 
@@ -40,5 +40,28 @@ describe('stats', () => {
   })
   it('missingCards with empty collection returns the full deck', () => {
     expect(missingCards(entries, new Map())).toEqual(entries)
+  })
+})
+
+describe('opening hand odds', () => {
+  it('atLeastOne matches the hypergeometric value', () => {
+    // 1 - C(46,5) / C(50,5)
+    expect(atLeastOne(50, 4)).toBeCloseTo(1 - 1370754 / 2118760, 10)
+    expect(atLeastOne(10, 1, 5)).toBeCloseTo(0.5, 10)
+  })
+  it('handles the edges', () => {
+    expect(atLeastOne(0, 0)).toBe(0)
+    expect(atLeastOne(50, 0)).toBe(0)
+    expect(atLeastOne(50, 46)).toBe(1)
+    expect(atLeastOne(3, 1)).toBe(1)
+  })
+  it('withRedraw gives two tries', () => {
+    expect(withRedraw(0.5)).toBe(0.75)
+  })
+  it('openingOdds counts main deck copies only', () => {
+    const [units, pilots, commands] = openingOdds(entries, cards)
+    expect([units.hits, pilots.hits, commands.hits]).toEqual([4, 2, 0])
+    expect(units.p).toBeCloseTo(atLeastOne(6, 4), 10)
+    expect(commands.redraw).toBe(0)
   })
 })

@@ -5,6 +5,7 @@ import { useLoad } from '../hooks/useLoad'
 import { CardImage } from '../components/CardImage'
 import { CardBrowser } from '../components/CardBrowser'
 import { CardSheet } from '../components/CardSheet'
+import { PackOpening } from '../components/PackOpening'
 import { ErrorNote, PageTitle } from '../components/Layout'
 import { artUrl } from '../lib/deckEdit'
 import { cardMatchScore } from '../lib/cardSearch'
@@ -69,10 +70,19 @@ export function Collection() {
   const [tab, setTab] = useState<Tab | null>(null)
   const [open, setOpen] = useState<string | null>(null)
   const [mineFind, setMineFind] = useState('')
+  const [packs, setPacks] = useState(false)
 
   const set = async (cardId: string, item: CollectionItem) => {
     col.setData(c => ({ ...c, [cardId]: item }))
     try { await store.setCollection(cardId, item) } catch (e) { setError((e as Error).message); col.reload() }
+  }
+
+  // saves a pack's new counts one card at a time; throws so the pack screen can offer a retry
+  const addPack = async (items: [string, CollectionItem][]) => {
+    for (const [cardId, item] of items) {
+      await store.setCollection(cardId, item)
+      col.setData(c => ({ ...c, [cardId]: item }))
+    }
   }
 
   const built = useMemo(() => (decks.data ?? []).filter(d => d.status === 'built').map(d => d.entries), [decks.data])
@@ -106,7 +116,7 @@ export function Collection() {
 
   return (
     <>
-      <PageTitle>Collection</PageTitle>
+      <PageTitle action={<button className="btn-primary min-h-11" onClick={() => setPacks(true)}>Open a pack</button>}>Collection</PageTitle>
       <ErrorNote error={error ?? col.error ?? decks.error} />
 
       <div className="mb-4 grid grid-cols-3 gap-1 rounded-xl bg-panel p-1" role="tablist">
@@ -170,6 +180,8 @@ export function Collection() {
         <CardBrowser cards={cards} placeholder="Search every card: name, number, trait or series" hint="Tap + under a card to add one you own. Tap the card for details."
           tile={(card, rarity) => <OwnTile key={card.id} card={card} rarity={rarity} item={c[card.id] ?? EMPTY} onOpen={() => setOpen(card.id)} onSet={i => set(card.id, i)} />} />
       )}
+
+      <PackOpening open={packs} onClose={() => setPacks(false)} cards={cards} collection={c} onAdd={addPack} />
 
       <CardSheet cardId={open} card={open ? cards.get(open) : undefined} onClose={() => setOpen(null)}
         own={open ? { item: c[open] ?? EMPTY, set: i => set(open, i), decksUse: decksUse.get(open) ?? 0 } : undefined} />

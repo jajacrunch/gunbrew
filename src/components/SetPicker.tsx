@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { CardSet } from '../lib/cardMap'
 
 let cache: Promise<CardSet[]> | null = null
-const loadSets = () => (cache ??= fetch('/sets.json').then(r => r.json()).catch(() => []))
+export const loadSets = () => (cache ??= fetch('/sets.json').then(r => r.json()).catch(() => []))
 
 const GROUPS: [CardSet['group'], string][] = [['booster', 'Boosters'], ['starter', 'Starter decks'], ['extra', 'Extra'], ['other', 'Other']]
 
