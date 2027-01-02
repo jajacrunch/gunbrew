@@ -104,8 +104,12 @@ function ImportBox({ list, linked, onScan }: { list: List; linked: ReturnType<ty
   // an untouched scanned deck keeps its alt art
   const parsed = linked && text === prefill ? linked : parseDeckInput(text)
   // the game allows 4 copies of a card in the main deck: trim anything over
-  const trimmed = parsed.entries.filter(e => e.zone === 'main' && e.qty > 4).map(e => e.cardId)
-  const entries = parsed.entries.map(e => (e.zone === 'main' && e.qty > 4 ? { ...e, qty: 4 } : e))
+  // unknown card numbers are left out (and named), and the 4-copy limit is applied
+  const cards = useCards()
+  const unknown = cards ? parsed.entries.filter(e => !cards.has(e.cardId)).map(e => e.cardId) : []
+  const known = cards ? parsed.entries.filter(e => cards.has(e.cardId)) : parsed.entries
+  const trimmed = known.filter(e => e.zone === 'main' && e.qty > 4).map(e => e.cardId)
+  const entries = known.map(e => (e.zone === 'main' && e.qty > 4 ? { ...e, qty: 4 } : e))
   const submit = async () => {
     try {
       const d = await store.saveDeck({ name: name.trim() || parsed.name || 'Imported deck', visibility: 'friends', entries, status: list })
@@ -124,7 +128,7 @@ function ImportBox({ list, linked, onScan }: { list: List; linked: ReturnType<ty
         ? <p className="text-xs text-muted">Decks in My decks count as cards you own.</p>
         : <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={own} onChange={e => setOwn(e.target.checked)} className="h-5 w-5 accent-[var(--color-fin)]" /> I own these cards (add them to my collection)</label>}
       <div className="flex items-center justify-between">
-        <span className="text-sm text-muted">{entries.reduce((n, e) => n + e.qty, 0)} cards found{trimmed.length > 0 && <span className="block text-xs text-fin">Cut {trimmed.join(', ')} to 4 copies</span>}</span>
+        <span className="text-sm text-muted">{entries.reduce((n, e) => n + e.qty, 0)} cards found{trimmed.length > 0 && <span className="block text-xs text-fin">Cut {trimmed.join(', ')} to 4 copies</span>}{unknown.length > 0 && <span className="block text-xs text-bad">Left out unknown cards: {unknown.join(', ')}</span>}</span>
         <button className="btn-primary min-h-11" disabled={!entries.length} onClick={submit}>Create deck</button>
       </div>
     </div>

@@ -1,7 +1,7 @@
 import { useSlidingPill } from '../hooks/useSlidingPill'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAutosave } from '../hooks/useAutosave'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { store } from '../data'
 import { useCards } from '../hooks/useCards'
 import { CardImage } from '../components/CardImage'
@@ -55,6 +55,7 @@ export function Builder() {
 
   // show a placeholder until the deck and your collection are in, so nothing flashes blank or "need 4"
   const [deckIn, setDeckIn] = useState(isNew)
+  const [missingDeck, setMissingDeck] = useState(false)
   const [colIn, setColIn] = useState(false)
   const loadOwned = () => {
     store.getCollection().then(c => { colRef.current = c; setCol(c) }).catch(() => {}).finally(() => setColIn(true))
@@ -64,9 +65,9 @@ export function Builder() {
     loadOwned()
     if (isNew) return
     store.getDeck(routeId!).then(d => {
-      if (!d) { setError('Deck not found'); return }
+      if (!d) { setError('Deck not found'); setMissingDeck(true); return }
       setName(d.name); setVisibility(d.visibility); setEntries(d.entries); setSlug(d.shareSlug); setStatus(d.status); setNotes(d.notes); setVersions(d.versions)
-    }).catch(e => setError((e as Error).message)).finally(() => setDeckIn(true))
+    }).catch(e => { setError((e as Error).message); setMissingDeck(true) }).finally(() => setDeckIn(true))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -135,8 +136,16 @@ export function Builder() {
     try { await navigator.clipboard.writeText(text); setMsg(`${what} copied`) } catch { setMsg(`Couldn't copy. Here it is: ${text}`) }
   }
 
-  const back = () => (window.history.length > 1 ? nav(-1) : nav('/decks'))
+  // the button says Decks, so it always goes there (history could be the import page or another tab)
+  const back = () => nav('/decks')
   if (!cards || !deckIn || !colIn) return error ? <ErrorNote error={error} /> : <BuilderSkeleton />
+  // a deck that doesn't exist (or isn't yours): no editor, so nothing gets saved by mistake
+  if (missingDeck) return (
+    <div className="flex flex-col items-start gap-3 py-6">
+      <ErrorNote error={error ?? "This deck couldn't be found."} />
+      <Link to="/decks" className="btn-primary min-h-11">Back to your decks</Link>
+    </div>
+  )
   const cover = coverCard(entries, cards)
   const coverCardData = cover ? cards.get(cover) : undefined
   const coverArt = coverCardData && { ...coverCardData, imageUrl: artUrl(coverCardData, entries.find(e => e.cardId === cover)?.art) ?? coverCardData.imageUrl }
@@ -279,10 +288,10 @@ const SearchTile = memo(function SearchTile({ card: c, rarity, n, onInfo, onAdd,
         <span className={`font-display text-base font-bold tabular-nums ${n ? 'text-fin' : 'text-muted'}`} aria-label={`${n} in deck`}>{n}</span>
         <button className="h-11 w-11 rounded-md text-lg text-muted hover:bg-raised hover:text-ink disabled:opacity-30" disabled={zone === 'main' && n >= 4} onClick={() => onAdd(c.id, zone, 1)} aria-label={`Add one ${c.id}`}>+</button>
       </div>
-      <div className="mt-1 grid grid-cols-4 gap-0.5" role="group" aria-label={`Copies of ${c.id}`}>
+      <div className="mt-1 grid grid-cols-4 gap-1 max-[429px]:grid-cols-2" role="group" aria-label={`Copies of ${c.id}`}>
         {[1, 2, 3, 4].map(q => (
           <button key={q} onClick={() => onSet(c.id, zone, n === q ? 0 : q)} aria-pressed={n === q} aria-label={`Set ${c.id} to ${q}`}
-            className={`h-10 rounded text-sm font-semibold tabular-nums ${n === q ? 'bg-fin text-fin-ink' : 'bg-panel text-muted hover:text-ink'}`}>{q}</button>
+            className={`h-11 rounded text-sm font-semibold tabular-nums ${n === q ? 'bg-fin text-fin-ink' : 'bg-panel text-muted hover:text-ink'}`}>{q}</button>
         ))}
       </div>
     </li>

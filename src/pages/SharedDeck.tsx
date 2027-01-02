@@ -28,7 +28,12 @@ export function SharedDeck() {
   return (
     <div className="mx-auto max-w-5xl px-4" style={{ paddingTop: 'calc(1.25rem + env(safe-area-inset-top))', paddingBottom: 'calc(1.5rem + max(env(safe-area-inset-bottom), var(--overlay-bottom, 0px)))' }}>
       <Link to="/decks" className="mb-4 inline-flex items-center gap-2 font-display font-bold"><img src="/logo-96.png" alt="" className="h-7 w-7 rounded-md" /> Gunbrew</Link>
-      {error && <p className="text-bad">{error}</p>}
+      {error && (
+        <div className="flex flex-col items-start gap-3">
+          <p className="text-bad">{error}</p>
+          <Link to="/decks" className="btn-primary min-h-11">Go to Gunbrew</Link>
+        </div>
+      )}
       {!data || !cards ? <p className="text-muted">Loading…</p> : !data.deck ? (
         <p className="panel p-6 text-center text-muted">This deck is private, or the link is wrong.</p>
       ) : (

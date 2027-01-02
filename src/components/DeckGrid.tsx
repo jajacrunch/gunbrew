@@ -40,14 +40,14 @@ function Cards({ list, view, cards, missing, short, onChange, onCardTap, extra }
   onChange?: Props['onChange']; onCardTap?: Props['onCardTap']; extra?: (e: DeckEntry) => React.ReactNode
 }) {
   if (view === 'grid') return (
-    <ul className="grid grid-cols-4 gap-x-2 gap-y-3 sm:grid-cols-6 lg:grid-cols-8">
+    <ul className={`grid gap-x-2 gap-y-3 sm:grid-cols-6 lg:grid-cols-8 ${onChange ? 'grid-cols-3 min-[430px]:grid-cols-4' : 'grid-cols-4'}`}>
       {list.map(e => { const label = short?.(e); return (
         <li key={e.cardId + e.zone}>
           <button className={`gb-press block w-full ${label ? 'opacity-45 grayscale' : ''}`} onClick={() => onCardTap?.(e.cardId)} aria-label={`Details for ${cards.get(e.cardId)?.name ?? e.cardId}`}>
             <CardImage cardId={e.cardId} card={cards.get(e.cardId)} src={artUrl(cards.get(e.cardId), e.art)} qty={e.qty} />
           </button>
           {short ? <p className="mt-0.5 min-h-4 text-center text-[0.6875rem] font-medium text-muted">{label}</p>
-            : missing?.[e.cardId] ? <p className="mt-0.5 text-center text-[0.6875rem] text-bad">need {missing[e.cardId]}</p> : null}
+            : e.zone === 'main' && missing?.[e.cardId] ? <p className="mt-0.5 text-center text-[0.6875rem] text-bad">need {missing[e.cardId]}</p> : null}
           {onChange && <div className="mt-1"><Steps e={e} onChange={onChange} /></div>}
           {extra?.(e)}
         </li>
@@ -65,7 +65,7 @@ function Cards({ list, view, cards, missing, short, onChange, onCardTap, extra }
             <ColourPip colour={c?.colour ?? null} />
             <button className={`min-w-0 flex-1 text-left ${label ? 'opacity-50' : ''}`} onClick={() => onCardTap?.(e.cardId)}>
               <span className="block truncate text-sm">{c?.name ?? e.cardId}</span>
-              <span className="block text-[0.6875rem] text-muted">{e.cardId}{c?.level != null ? `, Lv ${c.level}` : ''}{label ? <b className="font-medium">, {label}</b> : !short && missing?.[e.cardId] ? <b className="font-medium text-bad">, need {missing[e.cardId]}</b> : null}</span>
+              <span className="block text-[0.6875rem] text-muted">{e.cardId}{c?.level != null ? `, Lv ${c.level}` : ''}{label ? <b className="font-medium">, {label}</b> : !short && e.zone === 'main' && missing?.[e.cardId] ? <b className="font-medium text-bad">, need {missing[e.cardId]}</b> : null}</span>
             </button>
             <span className="w-7 text-right font-display text-lg font-bold tabular-nums text-fin">{e.qty}</span>
             {onChange && <Steps e={e} onChange={onChange} className="w-24" />}

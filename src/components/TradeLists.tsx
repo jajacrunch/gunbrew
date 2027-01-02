@@ -28,14 +28,18 @@ export function TradeLists({ col, cards, onSet, onOpen, onRemove }: { col: Recor
             return (
               <li key={r.cardId} className="flex items-center gap-3 py-2">
                 <button className="w-12 shrink-0" onClick={() => onOpen(r.cardId)} aria-label={`Details for ${card?.name ?? r.cardId}`}><CardImage cardId={r.cardId} card={card} /></button>
-                <button className="min-h-11 min-w-0 flex-1 text-left" onClick={() => onOpen(r.cardId)}>
+                <div className="min-w-0 flex-1">
+                <button className="block w-full min-w-0 text-left" onClick={() => onOpen(r.cardId)}>
                   <span className="block truncate text-sm font-semibold">{card?.name ?? r.cardId}</span>
                   <span className="block text-xs text-muted">{r.cardId}</span>
                 </button>
+                <div className="mt-1 flex items-center gap-1">
                 <button className="btn-ghost h-11 w-11 px-0" onClick={() => change(r.cardId, r.qty - 1)} aria-label={`One fewer ${r.cardId}`}>−</button>
                 <span className="w-6 text-center font-display text-lg font-bold tabular-nums text-fin">{r.qty}</span>
                 <button className="btn-ghost h-11 w-11 px-0" onClick={() => change(r.cardId, r.qty + 1)} disabled={r.qty >= col[r.cardId].owned} aria-label={`One more ${r.cardId}`}>+</button>
-                <button className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-lg text-muted hover:bg-bad/10 hover:text-bad" onClick={() => (onRemove ? onRemove(r.cardId) : change(r.cardId, 0))} aria-label={`Take ${card?.name ?? r.cardId} off the trade list`}>✕</button>
+                <button className="ml-auto grid h-11 w-11 shrink-0 place-items-center rounded-lg text-lg text-muted hover:bg-bad/10 hover:text-bad" onClick={() => (onRemove ? onRemove(r.cardId) : change(r.cardId, 0))} aria-label={`Take ${card?.name ?? r.cardId} off the trade list`}>✕</button>
+                </div>
+                </div>
               </li>
             )
           })}

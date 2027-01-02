@@ -47,12 +47,12 @@ const still = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').ma
 // logo: draw our cup above BOOSTER PACK (some arts have it printed already)
 type PackArt = { src: string; nameY: number; cover?: boolean; logo?: { y: number; size: number } }
 const PACK_ARTS: PackArt[] = [
-  { src: '/packs/pack-1.jpg', nameY: 14.5, logo: { y: 82.8, size: 7.3 } },
+  { src: '/packs/pack-1.jpg', nameY: 14.5, logo: { y: 82.8, size: 10 } },
   { src: '/packs/pack-2.jpg', nameY: 13.7, cover: true },
   { src: '/packs/pack-3.jpg', nameY: 13.7, cover: true },
   { src: '/packs/pack-4.jpg', nameY: 13.7, cover: true },
-  { src: '/packs/pack-5.jpg', nameY: 15.2, logo: { y: 82.8, size: 7.3 } },
-  { src: '/packs/pack-6.jpg', nameY: 13.8, logo: { y: 84.8, size: 10.4 } },
+  { src: '/packs/pack-5.jpg', nameY: 15.2, logo: { y: 82.8, size: 10 } },
+  { src: '/packs/pack-6.jpg', nameY: 13.8, logo: { y: 84.8, size: 12.5 } },
 ]
 const CUT = 5.6 // % of the height where the top seal ends
 let lastArt = -1

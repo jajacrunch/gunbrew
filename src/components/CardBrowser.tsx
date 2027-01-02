@@ -54,7 +54,7 @@ export function CardBrowser({ cards, tile, hint, placeholder }: { cards: Map<str
         )}
         <SetPicker selected={sets} onChange={s => { setSets(s); setLimit(48) }} />
       </div>
-      <p className="text-xs text-muted">{results.length} cards.{hint ? ` ${hint}` : ''}</p>
+      <p className="text-xs text-muted">{results.length ? `${results.length} cards.${hint ? ` ${hint}` : ''}` : 'No cards match. Try fewer filters or another word.'}</p>
       <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-7">
         {results.slice(0, limit).map(c => tile(c, f.rarity))}
       </ul>
