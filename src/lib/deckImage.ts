@@ -106,9 +106,29 @@ function tile(c: CanvasRenderingContext2D, card: Card | undefined, id: string, x
 
 function draw(c: CanvasRenderingContext2D, name: string, entries: DeckEntry[], cards: Map<string, Card>, art: Map<string, HTMLImageElement>, logo: HTMLImageElement | null) {
   c.fillStyle = BASE; c.fillRect(0, 0, IMAGE_W, IMAGE_H)
-  c.textBaseline = 'alphabetic'; c.textAlign = 'left'
+  // a soft glow behind the header
+  const glow = c.createLinearGradient(0, 0, 0, 160)
+  glow.addColorStop(0, '#24305599'); glow.addColorStop(1, '#141a2e00')
+  c.fillStyle = glow; c.fillRect(0, 0, IMAGE_W, 160)
+
+  // brand, top right: big cup, wordmark and where to get the app
+  const LOGO = 92, lx = IMAGE_W - PAD - LOGO, ly = 34
+  if (logo) {
+    c.save(); c.shadowColor = '#0008'; c.shadowBlur = 18; c.shadowOffsetY = 6
+    c.beginPath(); c.roundRect(lx, ly, LOGO, LOGO, 22); c.fillStyle = PANEL; c.fill(); c.restore()
+    c.save(); c.beginPath(); c.roundRect(lx, ly, LOGO, LOGO, 22); c.clip(); c.drawImage(logo, lx, ly, LOGO, LOGO); c.restore()
+    c.strokeStyle = FIN; c.lineWidth = 3; c.beginPath(); c.roundRect(lx, ly, LOGO, LOGO, 22); c.stroke()
+  }
+  c.textAlign = 'right'; c.textBaseline = 'alphabetic'
+  c.fillStyle = INK; c.font = display(38); c.letterSpacing = '5px'
+  c.fillText('GUNBREW', lx - 18, ly + 50); c.letterSpacing = '0px'
+  c.fillStyle = FIN; c.font = body(20); c.fillText('gunbrew.netlify.app', lx - 18, ly + 80)
+  const brandW = LOGO + 18 + Math.max(c.measureText('gunbrew.netlify.app').width, 230) + 30
+
+  // deck name, left, kept clear of the brand
+  c.textAlign = 'left'
   c.fillStyle = INK; c.font = display(60)
-  c.fillText(fit(c, name, IMAGE_W - PAD * 2), PAD, 95)
+  c.fillText(fit(c, name, IMAGE_W - PAD * 2 - brandW), PAD, 95)
 
   const blind = getColourBlind()
   deckColours(entries, cards).forEach((colour, i) => {
@@ -148,12 +168,10 @@ function draw(c: CanvasRenderingContext2D, name: string, entries: DeckEntry[], c
     c.font = display(20, 600); c.fillStyle = INK; if (n) c.fillText(`${n}`, x + 19, 1272 - h)
     c.fillStyle = MUTED; c.fillText(i === 7 ? '7+' : `${i}`, x + 19, 1306)
   })
-  c.textAlign = 'left'
-  const res = zoneCount(entries, 'resource')
-  c.fillStyle = INK; c.font = display(40); c.fillText(`${zoneCount(entries, 'main')} cards`, 520, 1212)
-  c.fillStyle = MUTED; c.font = body(24); if (res) c.fillText(`+ ${res} resources`, 520, 1250)
-  if (logo) { c.save(); c.beginPath(); c.roundRect(810, 1198, 52, 52, 12); c.clip(); c.drawImage(logo, 810, 1198, 52, 52); c.restore() }
-  c.fillStyle = INK; c.font = display(32); c.fillText('Gunbrew', 874, 1235)
+  c.textAlign = 'right'
+  const res = zoneCount(entries, 'resource'), rx = IMAGE_W - PAD - 36
+  c.fillStyle = INK; c.font = display(64); c.fillText(`${zoneCount(entries, 'main')}`, rx, 1232)
+  c.fillStyle = MUTED; c.font = body(24); c.fillText(res ? `cards, + ${res} resources` : 'cards', rx, 1276)
 }
 
 const toBlob = (canvas: HTMLCanvasElement) => new Promise<Blob>((resolve, reject) =>
@@ -163,7 +181,7 @@ export async function deckImage(name: string, entries: DeckEntry[], cards: Map<s
   const art = new Map<string, HTMLImageElement>()
   const main = entries.filter(e => e.zone === 'main')
   const [logo] = await Promise.all([
-    loadImage('/logo-96.png'),
+    loadImage('/icon-512.png'),
     ...main.map(async e => {
       const card = cards.get(e.cardId)
       const url = artUrl(card, e.art)

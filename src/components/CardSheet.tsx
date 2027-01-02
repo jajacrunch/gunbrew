@@ -17,9 +17,9 @@ export function effectParts(text: string): { kw: boolean; t: string }[] {
 
 // collection mode: what you own of this card, editable in the sheet
 export interface Ownership { item: CollectionItem; set: (i: CollectionItem) => void; decksUse: number }
-interface Props { cardId: string | null; card?: Card; qtyInDeck?: number; onClose: () => void; onAdd?: () => void; onRemove?: () => void; actions?: React.ReactNode; art?: string; onPickArt?: (art: string | undefined) => void; own?: Ownership }
+interface Props { cardId: string | null; card?: Card; qtyInDeck?: number; onClose: () => void; onAdd?: () => void; onRemove?: () => void; actions?: React.ReactNode; canAdd?: boolean; art?: string; onPickArt?: (art: string | undefined) => void; own?: Ownership }
 
-export function CardSheet({ cardId, card, qtyInDeck, onClose, onAdd, onRemove, actions, art, onPickArt, own }: Props) {
+export function CardSheet({ cardId, card, qtyInDeck, onClose, onAdd, onRemove, actions, canAdd = true, art, onPickArt, own }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const panel = useBottomSheet<HTMLDivElement>(!!cardId, onClose)
   // which version is shown big: '' is the normal art
@@ -91,7 +91,8 @@ export function CardSheet({ cardId, card, qtyInDeck, onClose, onAdd, onRemove, a
           <div className="mt-4 flex flex-wrap items-center gap-2">
             {onRemove && <button className="btn-ghost w-11" onClick={onRemove} aria-label="Remove one">−</button>}
             {qtyInDeck != null && <span className="w-10 text-center font-display text-lg font-bold tabular-nums">{qtyInDeck}</span>}
-            {onAdd && <button className="btn-ghost w-11" onClick={onAdd} aria-label="Add one">+</button>}
+            {(onAdd || !canAdd) && <button className="btn-ghost w-11" onClick={onAdd} disabled={!canAdd} aria-label="Add one">+</button>}
+            {!canAdd && <span className="text-xs text-muted">Max 4 copies</span>}
             
             <button className="btn-primary ml-auto" onClick={onClose}>Done</button>
           </div>

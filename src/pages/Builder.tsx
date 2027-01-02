@@ -53,8 +53,11 @@ export function Builder() {
     window.history.replaceState(window.history.state, '', `/decks/${d.id}`)
   })
 
+  // show a placeholder until the deck and your collection are in, so nothing flashes blank or "need 4"
+  const [deckIn, setDeckIn] = useState(isNew)
+  const [colIn, setColIn] = useState(false)
   const loadOwned = () => {
-    store.getCollection().then(c => { colRef.current = c; setCol(c) }).catch(() => {})
+    store.getCollection().then(c => { colRef.current = c; setCol(c) }).catch(() => {}).finally(() => setColIn(true))
     store.listDecks().then(setAllDecks).catch(() => {})
   }
   useEffect(() => {
@@ -63,7 +66,7 @@ export function Builder() {
     store.getDeck(routeId!).then(d => {
       if (!d) { setError('Deck not found'); return }
       setName(d.name); setVisibility(d.visibility); setEntries(d.entries); setSlug(d.shareSlug); setStatus(d.status); setNotes(d.notes); setVersions(d.versions)
-    }).catch(e => setError((e as Error).message))
+    }).catch(e => setError((e as Error).message)).finally(() => setDeckIn(true))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -127,7 +130,7 @@ export function Builder() {
   }
 
   const back = () => (window.history.length > 1 ? nav(-1) : nav('/decks'))
-  if (!cards) return <p className="p-4 text-muted">Loading cards…</p>
+  if (!cards || !deckIn || !colIn) return error ? <ErrorNote error={error} /> : <BuilderSkeleton />
   const cover = coverCard(entries, cards)
   const coverCardData = cover ? cards.get(cover) : undefined
   const coverArt = coverCardData && { ...coverCardData, imageUrl: artUrl(coverCardData, entries.find(e => e.cardId === cover)?.art) ?? coverCardData.imageUrl }
@@ -279,3 +282,15 @@ const SearchTile = memo(function SearchTile({ card: c, rarity, n, onInfo, onAdd,
     </li>
   )
 })
+
+// the deck page's shape while it loads
+function BuilderSkeleton() {
+  return (
+    <div className="flex animate-pulse flex-col gap-3" aria-busy="true" aria-label="Loading deck">
+      <div className="h-28 rounded-xl bg-panel" />
+      <div className="h-12 rounded-lg bg-panel" />
+      <div className="h-11 rounded-lg bg-panel" />
+      <div className="grid grid-cols-4 gap-2">{Array.from({ length: 8 }, (_, i) => <div key={i} className="aspect-[63/88] rounded-lg bg-panel" />)}</div>
+    </div>
+  )
+}

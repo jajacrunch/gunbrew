@@ -25,7 +25,7 @@ export function useCardSheet(cards: Map<string, Card> | null, edit?: { entries: 
   const sheet = (
     <CardSheet cardId={id} card={card} qtyInDeck={qty} onClose={() => setId(null)} actions={actions} art={entry?.art}
       onPickArt={entry && edit ? a => edit.set(edit.entries.map(e => (e.cardId === entry.cardId ? { ...e, art: a } : e))) : undefined}
-      onAdd={edit && id ? () => edit.set(changeQty(edit.entries, id, zone, 1)) : undefined}
+      onAdd={edit && id && !(zone === 'main' && (qty ?? 0) >= 4) ? () => edit.set(changeQty(edit.entries, id, zone, 1)) : undefined} canAdd={!(zone === 'main' && (qty ?? 0) >= 4)}
       onRemove={edit && id ? () => edit.set(changeQty(edit.entries, id, zone, -1)) : undefined} />
   )
   return { open: setId, sheet }

@@ -34,8 +34,8 @@ function Row({ cardId, card, item, need, onSet, onOpen, extra }: { cardId: strin
     <li className="flex gap-3 py-3">
       <button className="w-16 shrink-0" onClick={onOpen} aria-label={`Details for ${card?.name ?? cardId}`}><CardImage cardId={cardId} card={card} /></button>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <button className="flex items-baseline justify-between gap-2 text-left" onClick={onOpen}>
-          <span className="truncate font-semibold">{card?.name ?? cardId}</span>
+        <button className="flex min-w-0 items-baseline justify-between gap-2 text-left" onClick={onOpen}>
+          <span className="min-w-0 truncate font-semibold">{card?.name ?? cardId}</span>
           <span className="shrink-0 text-xs text-muted">{cardId}</span>
         </button>
         {need != null && <p className="text-xs text-muted">Decks need {need}</p>}
@@ -94,7 +94,33 @@ export function Collection() {
   const c = col.data ?? {}
   const toBuy = useMemo(() => toBuyList(built, wish, c), [built, wish, c])
   const onTheWay = useMemo(() => Object.entries(c).filter(([, v]) => v.ordered > 0), [c])
-  const totalToBuy = toBuy.reduce((n, r) => n + r.toBuy, 0)
+  // cards you removed from To buy that a deck still needs: hidden on this phone until the need grows
+  const [hidden, setHidden] = useState<Record<string, number>>(() => { try { return JSON.parse(localStorage.getItem('gcg:buyHidden') ?? '{}') } catch { return {} } })
+  const saveHidden = (h: Record<string, number>) => { setHidden(h); try { localStorage.setItem('gcg:buyHidden', JSON.stringify(h)) } catch { /* ignore */ } }
+  const [showHidden, setShowHidden] = useState(false)
+  const [undo, setUndo] = useState<{ label: string; run: () => void } | null>(null)
+  const visibleBuy = toBuy.filter(r => showHidden || !(hidden[r.cardId] >= r.toBuy))
+  const hiddenCount = toBuy.length - toBuy.filter(r => !(hidden[r.cardId] >= r.toBuy)).length
+  const totalToBuy = toBuy.filter(r => !(hidden[r.cardId] >= r.toBuy)).reduce((n, r) => n + r.toBuy, 0)
+  const flash = (label: string, run: () => void) => { setUndo({ label, run }); window.setTimeout(() => setUndo(u => (u?.label === label ? null : u)), 5000) }
+  const removeBuy = (r: (typeof toBuy)[number]) => {
+    const item = c[r.cardId]
+    const name = cards?.get(r.cardId)?.name ?? r.cardId
+    if ((item?.wanted ?? 0) >= r.need) {
+      // only on the list because you added it: clear it
+      void set(r.cardId, { ...item, wanted: 0 })
+      flash(`Removed ${name}`, () => void set(r.cardId, item))
+    } else {
+      const before = hidden
+      saveHidden({ ...hidden, [r.cardId]: r.toBuy })
+      flash(`Hid ${name}`, () => saveHidden(before))
+    }
+  }
+  const gotThem = (r: (typeof toBuy)[number]) => {
+    const item = c[r.cardId] ?? { owned: 0, ordered: 0 }
+    void set(r.cardId, { ...item, owned: item.owned + r.toBuy })
+    flash(`Added ${r.toBuy} to your cards`, () => void set(r.cardId, item))
+  }
   // share what you're looking for, e.g. in a trade chat
   const [wantMsg, setWantMsg] = useState<string | null>(null)
   const copyWants = async () => {
@@ -164,24 +190,28 @@ export function Collection() {
             {toBuy.length > 0 && <button className="btn-ghost min-h-11 shrink-0" onClick={copyWants}>Copy list</button>}
           </div>
           {wantMsg && <p className="mb-2 whitespace-pre-line text-sm text-ok" role="status">{wantMsg}</p>}
-          {toBuy.length === 0 ? <p className="py-6 text-sm text-muted">Nothing to buy. Tap any card and choose Add to buy list, or plan a deck in Want to build.</p> : (
-            <ul className="grid divide-y divide-line border-y border-line sm:grid-cols-2 sm:gap-x-6 sm:divide-y-0">
-              {toBuy.map(r => (
+          {visibleBuy.length === 0 ? <p className="py-6 text-sm text-muted">Nothing to buy. Tap any card and choose Add to buy list, or plan a deck in Want to build.</p> : (
+            <ul className="grid grid-cols-1 divide-y divide-line border-y border-line sm:grid-cols-2 sm:gap-x-6 sm:divide-y-0">
+              {visibleBuy.map(r => (
                 <Row key={r.cardId} cardId={r.cardId} card={cards.get(r.cardId)} item={c[r.cardId] ?? { owned: r.owned, ordered: r.ordered }} need={r.need}
                   onSet={i => set(r.cardId, i)} onOpen={() => setOpen(r.cardId)}
-                  extra={<div className="flex items-center justify-between gap-2"><span className="text-sm">Buy <b className="text-fin">{r.toBuy}</b></span>
-                    <span className="flex gap-2">
-                      {(c[r.cardId]?.wanted ?? 0) > 0 && <button className="btn-ghost py-1 text-xs" onClick={() => set(r.cardId, { ...c[r.cardId], wanted: 0 })}>Remove</button>}
-                      <a className="btn-ghost py-1 text-xs" href={yuyuteiSearchUrl(r.cardId)} target="_blank" rel="noreferrer">YUYU-TEI</a>
+                  extra={<div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1"><span className="text-sm">Buy <b className="text-fin">{r.toBuy}</b></span>
+                    <span className="flex min-w-0 flex-wrap items-center justify-end gap-1.5">
+                      <a className="btn-ghost min-h-11 px-2.5 text-xs" href={yuyuteiSearchUrl(r.cardId)} target="_blank" rel="noreferrer">YUYU-TEI</a>
+                      <button className="btn-ghost min-h-11 px-2.5 text-xs" onClick={() => gotThem(r)}>Got them</button>
+                      {hidden[r.cardId] >= r.toBuy
+                        ? <button className="btn-ghost min-h-11 px-2.5 text-xs" onClick={() => { const h = { ...hidden }; delete h[r.cardId]; saveHidden(h) }}>Show</button>
+                        : <button className="grid h-11 w-11 place-items-center rounded-lg text-lg text-muted hover:bg-bad/10 hover:text-bad" onClick={() => removeBuy(r)} aria-label={`Remove ${cards.get(r.cardId)?.name ?? r.cardId} from To buy`}>✕</button>}
                     </span></div>} />
               ))}
             </ul>
           )}
         </section>
+        {hiddenCount > 0 && <button className="-mt-3 mb-6 text-sm text-muted underline" onClick={() => setShowHidden(v => !v)}>{showHidden ? 'Hide removed cards' : `Show removed cards (${hiddenCount})`}</button>}
         {onTheWay.length > 0 && (
           <section className="mb-6">
             <h2 className="mb-3 text-lg font-semibold">On the way</h2>
-            <ul className="grid divide-y divide-line border-y border-line sm:grid-cols-2 sm:gap-x-6 sm:divide-y-0">
+            <ul className="grid grid-cols-1 divide-y divide-line border-y border-line sm:grid-cols-2 sm:gap-x-6 sm:divide-y-0">
               {onTheWay.map(([id, v]) => (
                 <Row key={id} cardId={id} card={cards.get(id)} item={v} onSet={i => set(id, i)} onOpen={() => setOpen(id)}
                   extra={<button className="btn-primary self-start py-1 text-xs" onClick={() => set(id, { ...v, owned: v.owned + v.ordered, ordered: 0 })}>Mark {v.ordered} arrived</button>} />
@@ -190,6 +220,13 @@ export function Collection() {
           </section>
         )}
       </>}
+
+      {undo && (
+        <div role="status" className="gb-toast fixed inset-x-4 z-30 mx-auto flex max-w-md items-center gap-3 rounded-xl border border-line bg-raised px-4 py-2 shadow-2xl" style={{ bottom: 'calc(5.5rem + max(env(safe-area-inset-bottom), var(--overlay-bottom, 0px)))' }}>
+          <span className="min-w-0 flex-1 truncate text-sm">{undo.label}</span>
+          <button className="btn min-h-11 text-fin" onClick={() => { undo.run(); setUndo(null) }}>Undo</button>
+        </div>
+      )}
 
       {current === 'lists' && <TradeLists col={c} cards={cards} onSet={set} onOpen={setOpen} />}
 

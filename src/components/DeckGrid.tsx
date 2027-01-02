@@ -24,11 +24,12 @@ function usePref<T extends string>(key: string, fallback: T): [T, (v: T) => void
   return [v, (n: T) => { setV(n); try { localStorage.setItem(key, n) } catch { /* ignore */ } }]
 }
 
-function Steps({ e, onChange }: { e: DeckEntry; onChange: (e: DeckEntry, d: number) => void }) {
+// − and + under a card; a full-width pair in the grid, a fixed pair in the list
+function Steps({ e, onChange, className = 'w-full' }: { e: DeckEntry; onChange: (e: DeckEntry, d: number) => void; className?: string }) {
   return (
-    <div className="grid min-w-0 grid-cols-2 gap-0.5">
-      <button className="btn-ghost h-11 min-w-0 p-0" onClick={() => onChange(e, -1)} aria-label={`Remove one ${e.cardId}`}>−</button>
-      <button className="btn-ghost h-11 min-w-0 p-0" onClick={() => onChange(e, 1)} aria-label={`Add one ${e.cardId}`}>+</button>
+    <div className={`grid shrink-0 grid-cols-2 gap-1 ${className}`}>
+      <button className="btn-ghost h-11 min-w-0 p-0 text-lg" onClick={() => onChange(e, -1)} aria-label={`Remove one ${e.cardId}`}>−</button>
+      <button className="btn-ghost h-11 min-w-0 p-0 text-lg" onClick={() => onChange(e, 1)} disabled={e.zone === 'main' && e.qty >= 4} aria-label={`Add one ${e.cardId}`}>+</button>
     </div>
   )
 }
@@ -47,7 +48,7 @@ function Cards({ list, view, cards, missing, short, onChange, onCardTap, extra }
           </button>
           {short ? <p className="mt-0.5 min-h-4 text-center text-[0.6875rem] font-medium text-muted">{label}</p>
             : missing?.[e.cardId] ? <p className="mt-0.5 text-center text-[0.6875rem] text-bad">need {missing[e.cardId]}</p> : null}
-          {onChange && <div className="mt-1 flex justify-center"><Steps e={e} onChange={onChange} /></div>}
+          {onChange && <div className="mt-1"><Steps e={e} onChange={onChange} /></div>}
           {extra?.(e)}
         </li>
       ) })}
@@ -67,7 +68,7 @@ function Cards({ list, view, cards, missing, short, onChange, onCardTap, extra }
               <span className="block text-[0.6875rem] text-muted">{e.cardId}{c?.level != null ? `, Lv ${c.level}` : ''}{label ? <b className="font-medium">, {label}</b> : !short && missing?.[e.cardId] ? <b className="font-medium text-bad">, need {missing[e.cardId]}</b> : null}</span>
             </button>
             <span className="w-7 text-right font-display text-lg font-bold tabular-nums text-fin">{e.qty}</span>
-            {onChange && <Steps e={e} onChange={onChange} />}
+            {onChange && <Steps e={e} onChange={onChange} className="w-24" />}
             {extra?.(e)}
           </li>
         )

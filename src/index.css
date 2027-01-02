@@ -153,3 +153,6 @@ dialog.is-closing::backdrop { animation: fade-out .2s ease-in forwards; }
 
 /* the pack waits, invisible, until its picture has loaded, then fades in */
 .gb-fpack:not(.is-ready) { opacity: 0; animation: none; }
+.gb-qr-in { animation: pop-in .35s var(--ease-out); }
+.gb-toast { animation: toast-in .3s var(--ease-out); }
+@keyframes toast-in { from { opacity: 0; transform: translateY(12px); } }
