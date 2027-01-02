@@ -49,7 +49,7 @@ export function createLocalStore(): Store {
     getCollection: async () => ({ ...state.collection }),
     async setCollection(cardId, item) {
       const collection = { ...state.collection }
-      if (item.owned === 0 && item.ordered === 0 && item.priceYen == null && !item.wanted) delete collection[cardId]
+      if (item.owned === 0 && item.ordered === 0 && item.priceYen == null && !item.wanted && !item.trade) delete collection[cardId]
       else collection[cardId] = item
       state = { ...state, collection }; save()
     },

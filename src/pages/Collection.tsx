@@ -6,13 +6,14 @@ import { CardImage } from '../components/CardImage'
 import { CardBrowser } from '../components/CardBrowser'
 import { CardSheet } from '../components/CardSheet'
 import { PackOpening } from '../components/PackOpening'
+import { TradeLists } from '../components/TradeLists'
 import { ErrorNote, PageTitle } from '../components/Layout'
 import { artUrl } from '../lib/deckEdit'
 import { cardMatchScore } from '../lib/cardSearch'
 import { toBuyList, yuyuteiSearchUrl, type CollectionItem } from '../lib/extras'
 import type { Card } from '../lib/types'
 
-type Tab = 'mine' | 'buy' | 'all'
+type Tab = 'mine' | 'buy' | 'lists' | 'all'
 const EMPTY: CollectionItem = { owned: 0, ordered: 0 }
 
 function Stepper({ label, value, onChange }: { label: string; value: number; onChange: (n: number) => void }) {
@@ -112,17 +113,17 @@ export function Collection() {
   // pick the starting tab once, so adding your first card doesn't switch tabs on you
   if (tab === null) { setTab(ownedKinds || onTheWay.length ? 'mine' : 'all'); return null }
   const current: Tab = tab
-  const tabs: [Tab, string][] = [['mine', `My cards${ownedKinds ? ` (${ownedKinds})` : ''}`], ['buy', `To buy${totalToBuy ? ` (${totalToBuy})` : ''}`], ['all', 'All cards']]
+  const tabs: [Tab, string][] = [['mine', `My cards${ownedKinds ? ` (${ownedKinds})` : ''}`], ['buy', `To buy${totalToBuy ? ` (${totalToBuy})` : ''}`], ['lists', 'Want / Trade'], ['all', 'All cards']]
 
   return (
     <>
       <PageTitle action={<button className="btn-primary min-h-11" onClick={() => setPacks(true)}>Open a pack</button>}>Collection</PageTitle>
       <ErrorNote error={error ?? col.error ?? decks.error} />
 
-      <div className="mb-4 grid grid-cols-3 gap-1 rounded-xl bg-panel p-1" role="tablist">
+      <div className="mb-4 flex gap-1 rounded-xl bg-panel p-1" role="tablist">
         {tabs.map(([t, label]) => (
           <button key={t} role="tab" aria-selected={current === t} onClick={() => setTab(t)}
-            className={`min-h-10 rounded-lg px-2 text-sm font-semibold ${current === t ? 'bg-raised text-ink' : 'text-muted'}`}>{label}</button>
+            className={`min-h-11 flex-auto whitespace-nowrap rounded-lg px-1 text-[13px] font-semibold ${current === t ? 'bg-raised text-ink' : 'text-muted'}`}>{label}</button>
         ))}
       </div>
 
@@ -175,6 +176,8 @@ export function Collection() {
           </section>
         )}
       </>}
+
+      {current === 'lists' && <TradeLists col={c} cards={cards} onSet={set} onOpen={setOpen} />}
 
       {current === 'all' && (
         <CardBrowser cards={cards} placeholder="Search every card: name, number, trait or series" hint="Tap + under a card to add one you own. Tap the card for details."
