@@ -1,5 +1,8 @@
 import { useState } from 'react'
 import type { Card, DeckEntry } from '../lib/types'
+import { importLink } from '../lib/deckCode'
+import { DeckImage } from './DeckImage'
+import { QrView } from './QrView'
 import { EXPORT_FORMATS, exportDeck, telegramUrl, whatsappUrl } from '../lib/exportFormats'
 
 interface Props { name: string; entries: DeckEntry[]; cards: Map<string, Card>; shareLink?: string | null }
@@ -7,6 +10,7 @@ interface Props { name: string; entries: DeckEntry[]; cards: Map<string, Card>; 
 export function ExportPanel({ name, entries, cards, shareLink }: Props) {
   const [fmt, setFmt] = useState(() => { try { return localStorage.getItem('gcg:exportFormat') ?? 'exburst' } catch { return 'exburst' } })
   const [msg, setMsg] = useState<string | null>(null)
+  const [qr, setQr] = useState(false)
   const format = EXPORT_FORMATS.find(f => f.id === fmt) ?? EXPORT_FORMATS[0]
   const text = exportDeck(format.id, { name, entries }, cards)
   const message = `${name}\n\n${exportDeck('text', { name, entries }, cards)}${shareLink ? `\n\n${shareLink}` : ''}`
@@ -30,6 +34,9 @@ export function ExportPanel({ name, entries, cards, shareLink }: Props) {
 
   return (
     <section className="flex flex-col gap-3" aria-label="Export deck">
+      <button className="btn-primary min-h-11 self-start" onClick={() => setQr(true)}>Show QR code</button>
+      {qr && <QrView name={name} link={importLink(location.origin, name, entries)} onClose={() => setQr(false)} />}
+      <DeckImage name={name} entries={entries} cards={cards} />
       <div>
         <p className="mb-1.5 text-xs text-muted">Format</p>
         <div className="flex flex-wrap gap-1.5">

@@ -3,10 +3,12 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App'
 import { startOverlayGuard } from './lib/overlayGuard'
+import { applyTextSize } from './lib/settings'
 import { loadCards } from './hooks/useCards'
 import { markAssetsReady, splashProgress } from './lib/splash'
 
 startOverlayGuard()
+applyTextSize()
 loadCards(splashProgress).then(markAssetsReady, () => {})
 
 // iOS ignores user-scalable=no, so block pinch gestures directly

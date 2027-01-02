@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { NavLink, Outlet, Link } from 'react-router-dom'
 import { store } from '../data'
 import { usePullToRefresh } from '../hooks/usePullToRefresh'
@@ -11,6 +11,8 @@ const TABS = [
   { to: '/log', label: 'Log', d: 'M5 4h14v16H5zM9 9h6M9 13h6M9 17h3' },
 ]
 
+const SettingsSheet = lazy(() => import('./SettingsSheet').then(m => ({ default: m.SettingsSheet })))
+
 function Icon({ d }: { d: string }) {
   return <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round"><path d={d} /></svg>
 }
@@ -18,6 +20,7 @@ function Icon({ d }: { d: string }) {
 export function Layout() {
   const tabs = TABS
   const ptr = usePullToRefresh()
+  const [settings, setSettings] = useState(false)
   return (
     <div className="mx-auto flex min-h-full max-w-5xl flex-col">
       {ptr.pull > 0 && (
@@ -26,15 +29,19 @@ export function Layout() {
         </div>
       )}
       <header className="sticky top-0 z-20 flex items-center justify-between border-b border-line bg-base px-4 pb-3" style={{ paddingTop: 'calc(0.75rem + env(safe-area-inset-top))' }}>
-        <Link to="/decks" className="flex items-center gap-2 font-display text-lg font-bold tracking-wider">
+        <Link to="/decks" className="flex shrink-0 items-center gap-2 font-display text-lg font-bold tracking-wider">
           <img src="/logo-96.png" alt="" className="h-8 w-8 rounded-lg" /> Gunbrew
         </Link>
         <nav className="flex items-center gap-1 text-sm">
-          {store.mode === 'local' && <span className="chip" title="Saved in this browser only">Offline mode</span>}
-          {store.mode === 'cloud' && <NavLink to="/friends" className={({ isActive }) => `btn ${isActive ? 'text-fin' : 'text-muted'}`}>Friends</NavLink>}
+          {store.mode === 'local' && <span className="chip" title="Saved in this browser only">Offline</span>}
+          {store.mode === 'cloud' && <NavLink to="/friends" className={({ isActive }) => `btn px-2 ${isActive ? 'text-fin' : 'text-muted'}`}>Friends</NavLink>}
+          <button className="grid h-[44px] w-[44px] shrink-0 place-items-center rounded-full text-muted hover:text-ink" onClick={() => setSettings(true)} aria-label="Settings">
+            <Icon d="M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4" />
+          </button>
           <Avatar />
         </nav>
       </header>
+      {settings && <Suspense fallback={null}><SettingsSheet onClose={() => setSettings(false)} /></Suspense>}
       <main className="flex-1 px-4 pt-4" style={{ paddingBottom: 'calc(6rem + max(env(safe-area-inset-bottom), var(--overlay-bottom, 0px)))' }}>
         <Suspense fallback={null}><Outlet /></Suspense>
         <p className="mt-10 text-center text-xs text-muted">Card data from <a className="underline" href="https://deckodex.com/gundam" target="_blank" rel="noreferrer">Deckodex</a>. Gundam Card Game is a trademark of Bandai.</p>
@@ -43,7 +50,7 @@ export function Layout() {
         <ul className="mx-auto grid max-w-5xl" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
           {tabs.map(t => (
             <li key={t.to}>
-              <NavLink to={t.to} className={({ isActive }) => `flex flex-col items-center gap-0.5 py-2.5 text-[11px] font-medium ${isActive ? 'text-fin' : 'text-muted hover:text-ink'}`}>
+              <NavLink to={t.to} className={({ isActive }) => `flex flex-col items-center gap-0.5 py-2.5 text-[0.6875rem] font-medium ${isActive ? 'text-fin' : 'text-muted hover:text-ink'}`}>
                 <Icon d={t.d} />{t.label}
               </NavLink>
             </li>
@@ -59,7 +66,7 @@ function Avatar() {
   useEffect(() => { store.me().then(p => setName(p?.username ?? '')).catch(() => {}) }, [])
   return (
     <NavLink to="/profile" aria-label="Your profile"
-      className={({ isActive }) => `ml-1 grid h-9 w-9 place-items-center rounded-full font-display text-base font-bold uppercase ${isActive ? 'bg-fin text-fin-ink' : 'bg-raised text-ink'}`}>
+      className={({ isActive }) => `grid h-[44px] w-[44px] shrink-0 place-items-center rounded-full font-display text-base font-bold uppercase ${isActive ? 'bg-fin text-fin-ink' : 'bg-raised text-ink'}`}>
       {store.mode === 'cloud' ? (name || '?')[0] : 'Me'.slice(0, 1)}
     </NavLink>
   )

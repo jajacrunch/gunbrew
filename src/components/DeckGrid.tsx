@@ -45,8 +45,8 @@ function Cards({ list, view, cards, missing, short, onChange, onCardTap, extra }
           <button className={`block w-full ${label ? 'opacity-45 grayscale' : ''}`} onClick={() => onCardTap?.(e.cardId)} aria-label={`Details for ${cards.get(e.cardId)?.name ?? e.cardId}`}>
             <CardImage cardId={e.cardId} card={cards.get(e.cardId)} src={artUrl(cards.get(e.cardId), e.art)} qty={e.qty} />
           </button>
-          {short ? <p className="mt-0.5 min-h-4 text-center text-[11px] font-medium text-muted">{label}</p>
-            : missing?.[e.cardId] ? <p className="mt-0.5 text-center text-[11px] text-bad">need {missing[e.cardId]}</p> : null}
+          {short ? <p className="mt-0.5 min-h-4 text-center text-[0.6875rem] font-medium text-muted">{label}</p>
+            : missing?.[e.cardId] ? <p className="mt-0.5 text-center text-[0.6875rem] text-bad">need {missing[e.cardId]}</p> : null}
           {onChange && <div className="mt-1 flex justify-center"><Steps e={e} onChange={onChange} /></div>}
           {extra?.(e)}
         </li>
@@ -64,7 +64,7 @@ function Cards({ list, view, cards, missing, short, onChange, onCardTap, extra }
             <ColourPip colour={c?.colour ?? null} />
             <button className={`min-w-0 flex-1 text-left ${label ? 'opacity-50' : ''}`} onClick={() => onCardTap?.(e.cardId)}>
               <span className="block truncate text-sm">{c?.name ?? e.cardId}</span>
-              <span className="block text-[11px] text-muted">{e.cardId}{c?.level != null ? `, Lv ${c.level}` : ''}{label ? <b className="font-medium">, {label}</b> : !short && missing?.[e.cardId] ? <b className="font-medium text-bad">, need {missing[e.cardId]}</b> : null}</span>
+              <span className="block text-[0.6875rem] text-muted">{e.cardId}{c?.level != null ? `, Lv ${c.level}` : ''}{label ? <b className="font-medium">, {label}</b> : !short && missing?.[e.cardId] ? <b className="font-medium text-bad">, need {missing[e.cardId]}</b> : null}</span>
             </button>
             <span className="w-7 text-right font-display text-lg font-bold tabular-nums text-fin">{e.qty}</span>
             {onChange && <Steps e={e} onChange={onChange} />}
@@ -137,7 +137,7 @@ export function DeckGrid({ entries, cards, missing, have, onChange, onMove, onCa
           {consider.length === 0
             ? <p className="text-xs text-muted">Cards you're thinking about. They don't count towards the 50. Open a card and choose "Move to Considering".</p>
             : <Cards list={consider} {...shared} extra={onMove ? e => (
-                <button className="btn-ghost mt-1 w-full px-1 py-1 text-[11px]" onClick={() => onMove(e.cardId, 'consider', 'main')} aria-label={`Move ${e.cardId} into the deck`}>Into deck</button>
+                <button className="btn-ghost mt-1 w-full px-1 py-1 text-[0.6875rem]" onClick={() => onMove(e.cardId, 'consider', 'main')} aria-label={`Move ${e.cardId} into the deck`}>Into deck</button>
               ) : undefined} />}
         </section>
       )}

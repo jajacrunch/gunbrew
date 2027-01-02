@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { store } from '../data'
 import { useCards } from '../hooks/useCards'
 import { useLoad } from '../hooks/useLoad'
@@ -9,6 +9,9 @@ import { ErrorNote, PageTitle } from '../components/Layout'
 import { deckColours, validateDeck, zoneCount } from '../lib/rules'
 import { coverCard } from '../lib/deckEdit'
 import { parseDeckInput } from '../lib/exportFormats'
+import { decodeDeck } from '../lib/deckCode'
+import { QrScanner } from '../components/QrScanner'
+import { deckToText } from '../lib/extras'
 import { ownDeckCopies } from '../lib/ownDeck'
 import type { Deck } from '../lib/types'
 
@@ -41,8 +44,13 @@ const LISTS: [List, string][] = [['built', 'My decks'], ['wishlist', 'Want to bu
 
 export function Decks() {
   const { data: decks, error } = useLoad(() => store.listDecks())
-  const [importing, setImporting] = useState(false)
-  const [list, setList] = useState<List>(() => { try { return (sessionStorage.getItem('gcg:list') as List) || 'built' } catch { return 'built' } })
+  const { pathname, hash } = useLocation()
+  const nav = useNavigate()
+  // /import#code comes from a scanned QR; someone else's deck starts in Want to build
+  const linked = pathname === '/import' ? decodeDeck(hash.slice(1)) : null
+  const [importing, setImporting] = useState(pathname === '/import')
+  const [scanning, setScanning] = useState(false)
+  const [list, setList] = useState<List>(() => { if (linked) return 'wishlist'; try { return (sessionStorage.getItem('gcg:list') as List) || 'built' } catch { return 'built' } })
   const pick = (l: List) => { setList(l); try { sessionStorage.setItem('gcg:list', l) } catch { /* ignore */ } }
   const shown = (decks ?? []).filter(d => d.status === list)
   const count = (l: List) => (decks ?? []).filter(d => d.status === l).length
@@ -62,7 +70,13 @@ export function Decks() {
         ))}
       </div>
       <ErrorNote error={error} />
-      {importing && <ImportBox list={list} />}
+      {pathname === '/import' && !linked && <ErrorNote error="That deck link is incomplete or broken. Ask for a new QR code." />}
+      {importing && <ImportBox key={hash} list={list} linked={linked} onScan={() => setScanning(true)} />}
+      {scanning && <QrScanner onClose={() => setScanning(false)} onFound={found => {
+        setScanning(false)
+        // let the sheet tidy its history entry before moving on
+        setTimeout(() => nav(`/import#${found.slice(found.indexOf('#') + 1)}`), 100)
+      }} />}
       {decks && shown.length === 0 && (
         <div className="py-12 text-center">
           <p className="mb-1 font-semibold">{list === 'built' ? 'Decks you already have' : 'Decks you want to build'}</p>
@@ -77,13 +91,15 @@ export function Decks() {
   )
 }
 
-function ImportBox({ list }: { list: List }) {
+function ImportBox({ list, linked, onScan }: { list: List; linked: ReturnType<typeof decodeDeck>; onScan: () => void }) {
   const nav = useNavigate()
-  const [name, setName] = useState('')
-  const [text, setText] = useState('')
+  const prefill = linked ? deckToText(linked.entries) : ''
+  const [name, setName] = useState(linked?.name ?? '')
+  const [text, setText] = useState(prefill)
   const [own, setOwn] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const parsed = parseDeckInput(text)
+  // an untouched scanned deck keeps its alt art
+  const parsed = linked && text === prefill ? linked : parseDeckInput(text)
   const entries = parsed.entries
   const submit = async () => {
     try {
@@ -95,6 +111,7 @@ function ImportBox({ list }: { list: List }) {
   return (
     <div className="panel mb-4 flex flex-col gap-2 p-3">
       <ErrorNote error={error} />
+      <button className="btn-ghost min-h-11 self-start" onClick={onScan}>Scan QR</button>
       <input placeholder="Deck name" value={name} onChange={e => setName(e.target.value)} aria-label="Deck name" />
       <textarea rows={6} value={text} onChange={e => setText(e.target.value)} aria-label="Deck list"
         placeholder={'Paste a list from ExBurst, Limitless, Egman, DeckPlanet or a Gunbrew backup.\n4 x GD05-017\n3 GD05-019'} className="font-mono text-sm" />

@@ -191,7 +191,7 @@ export function Builder() {
       )}
       {msg && <p className="text-sm text-ok" role="status">{msg}</p>}
 
-      <div className="sticky z-10 -mx-4 bg-base px-4 py-2" style={{ top: 'calc(53px + env(safe-area-inset-top))' }}>
+      <div className="sticky z-10 -mx-4 bg-base px-4 py-2" style={{ top: 'calc(3.3125rem + env(safe-area-inset-top))' }}>
         <div className="flex gap-1 rounded-lg bg-panel p-1" role="tablist">
           {tabs.map(([t, label]) => (
             <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
@@ -260,7 +260,7 @@ const SearchTile = memo(function SearchTile({ card: c, rarity, n, onInfo, onAdd,
       <button className="block w-full text-left" onClick={() => onInfo(c.id)} aria-label={`Details for ${c.name}`}>
         <CardImage cardId={c.id} card={c} src={artUrl(c, undefined, rarity)} qty={n || undefined} />
       </button>
-      <p className="mt-1 truncate text-[11px] text-muted">{c.id}</p>
+      <p className="mt-1 truncate text-[0.6875rem] text-muted">{c.id}</p>
       <div className="mt-1 flex items-center justify-between rounded-md bg-panel">
         <button className="h-8 w-9 rounded-md text-lg text-muted hover:bg-raised hover:text-ink disabled:opacity-30" disabled={n === 0}
           onClick={() => onAdd(c.id, zone, -1)} aria-label={`Remove one ${c.id}`}>−</button>

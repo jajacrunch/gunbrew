@@ -1,11 +1,15 @@
 import { useRef, useState } from 'react'
 import type { Card } from '../lib/types'
+import { COLOUR_LETTER, useColourBlind } from '../lib/settings'
 import { banLabel } from '../lib/banlist'
 
 const PIP: Record<string, string> = { blue: 'bg-c-blue', green: 'bg-c-green', red: 'bg-c-red', white: 'bg-c-white', purple: 'bg-c-purple' }
 
 export function ColourPip({ colour, size = 'h-2.5 w-2.5' }: { colour: string | null; size?: string }) {
+  const blind = useColourBlind()
   if (!colour) return null
+  // colour-blind mode: a bigger pip with the colour's letter
+  if (blind) return <span className={`inline-grid h-[0.9375rem] w-[0.9375rem] shrink-0 place-items-center rounded-full font-display text-[0.625rem] font-bold leading-none ${colour === 'green' ? 'text-black' : 'text-white'} ${PIP[colour] ?? 'bg-muted'}`} style={colour === 'white' ? { color: 'var(--color-base)' } : undefined} title={colour} role="img" aria-label={colour}>{COLOUR_LETTER[colour]}</span>
   return <span className={`inline-block rounded-full ${size} ${PIP[colour] ?? 'bg-muted'}`} title={colour} aria-label={colour} />
 }
 
@@ -25,14 +29,14 @@ export function CardImage({ cardId, card, src, qty, dim, className = '' }: Props
       {url && !failed ? (
         <img src={url} alt={card?.name ?? cardId} loading="lazy" decoding="async" onError={() => setFailed(true)} className="h-full w-full object-cover" />
       ) : (
-        <div className="flex h-full flex-col justify-between p-1.5 text-[10px] leading-tight">
+        <div className="flex h-full flex-col justify-between p-1.5 text-[0.625rem] leading-tight">
           <span className="font-display text-muted">{cardId}</span>
           <span className="line-clamp-3">{card?.name ?? 'Unknown card'}</span>
           <ColourPip colour={card?.colour ?? null} />
         </div>
       )}
       {ban && (
-        <span className={`absolute left-1 top-1 rounded px-1.5 text-[10px] font-bold ${ban === 'Banned' ? 'bg-bad text-white' : 'bg-fin text-fin-ink'}`}>{ban}</span>
+        <span className={`absolute left-1 top-1 rounded px-1.5 text-[0.625rem] font-bold ${ban === 'Banned' ? 'bg-bad text-white' : 'bg-fin text-fin-ink'}`}>{ban}</span>
       )}
       {qty != null && (
         <span className="absolute bottom-1 right-1 min-w-6 rounded bg-base/90 px-1.5 text-center font-display text-sm font-bold text-fin">{qty}</span>

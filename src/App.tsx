@@ -81,6 +81,7 @@ export default function App() {
           <Route path="/decks/:id" element={<KeyedBuilder />} />
           <Route element={<Layout />}>
             <Route path="/decks" element={<Decks />} />
+            <Route path="/import" element={<Decks key="import" />} />
             <Route path="/builder" element={<Navigate to="/decks" replace />} />
             <Route path="/builder/:id" element={<OldBuilderLink />} />
             <Route path="/collection" element={<Collection />} />
