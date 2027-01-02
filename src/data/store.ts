@@ -59,7 +59,9 @@ export interface Store {
   roomTakeback(id: string, req: TakebackRequest | null): Promise<void>
   deleteRoom(id: string): Promise<void>
   // live changes to a room, plus whether the other player has the game open
-  watchRoom(id: string, onRoom: (r: Room) => void, onPresence: (othersOnline: number) => void): () => void
+  watchRoom(id: string, onRoom: (r: Room) => void, onPresence: (othersOnline: number) => void, onEmote?: (e: { text: string; uid: string }) => void): () => void
+  // a quick reaction to the other player; nothing is saved
+  roomEmote?(id: string, text: string): void
 }
 
 export interface RoomSettings { takebacks: boolean }

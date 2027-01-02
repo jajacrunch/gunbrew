@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { useBottomSheet } from '../hooks/useBottomSheet'
 import type { Card } from '../lib/types'
 import { Art, Back, Portrait } from './Faces'
+import { sfx, useFeel } from './sfx'
 import type { Action, CardV, Obj, Opt, PlayerV, View, Why } from './eng/types'
 import './battle.css'
 
@@ -210,11 +211,27 @@ function abilityLines(db: CardDb, u: CardV): string[] {
 
 // ---------- effects layer: beams, damage numbers, explosions, shield shards ----------
 type R = { x: number; y: number; w: number; h: number }
-type Fx = { id: number; kind: 'beam'; from: R; to: R; mine: boolean } | { id: number; kind: 'num'; at: R; text: string; good: boolean } | { id: number; kind: 'boom'; at: R } | { id: number; kind: 'shatter'; at: R }
+type Fx = { id: number; kind: 'beam'; from: R; to: R; mine: boolean } | { id: number; kind: 'num'; at: R; text: string; good: boolean } | { id: number; kind: 'boom'; at: R } | { id: number; kind: 'shatter'; at: R } | { id: number; kind: 'link'; at: R }
 let fxId = 1
 const mid = (r: R) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 })
 function FxLayer({ view, root, me, onHurt }: { view: View; root: RefObject<HTMLElement | null>; me: number; onHurt: () => void }) {
   const [fx, setFx] = useState<Fx[]>([])
+  const later = (f: () => void, ms: number) => { setTimeout(f, ms) }
+  // restart a CSS animation on a board element
+  const replay = (el: Element | null | undefined, cls: string, ms: number) => {
+    if (!(el instanceof HTMLElement)) return
+    el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls)
+    setTimeout(() => el.classList.remove(cls), ms)
+  }
+  const shake = (sel: string) => later(() => replay(root.current?.querySelector(sel), 'gb-hit', 450), 200)
+  // the attacker surges a third of the way at its target, then snaps back
+  const lunge = (obj: number, from: R, to: R) => {
+    const el = root.current?.querySelector<HTMLElement>(`[data-uid="${obj}"]`)
+    if (!el) return
+    el.style.setProperty('--lx', `${(to.x + to.w / 2 - from.x - from.w / 2) * 0.32}px`)
+    el.style.setProperty('--ly', `${(to.y + to.h / 2 - from.y - from.h / 2) * 0.32}px`)
+    replay(el, 'gb-lunge', 520)
+  }
   const rects = useRef(new Map<number, R>())
   const prev = useRef<View | null>(null)
   useLayoutEffect(() => {
@@ -225,14 +242,16 @@ function FxLayer({ view, root, me, onHurt }: { view: View; root: RefObject<HTMLE
         const before = p.players[i].battle, now = view.players[i].battle
         for (const u of before) {
           const cur = now.find(x => x.obj === u.obj), at = rects.current.get(u.obj)
-          if (!cur) { if (at) add.push({ id: fxId++, kind: 'boom', at }); continue }
+          if (!cur) { if (at) { add.push({ id: fxId++, kind: 'boom', at }); later(sfx.destroy, 180) } continue }
           const r = rect(`[data-uid="${u.obj}"]`) ?? at
-          if (r && cur.damage > u.damage) add.push({ id: fxId++, kind: 'num', at: r, text: `−${cur.damage - u.damage}`, good: false })
+          if (r && cur.linked && !u.linked) { add.push({ id: fxId++, kind: 'link', at: r }); sfx.link() }
+          if (r && cur.damage > u.damage) { add.push({ id: fxId++, kind: 'num', at: r, text: `−${cur.damage - u.damage}`, good: false }); later(sfx.hit, 200); shake(`[data-uid="${u.obj}"]`) }
           if (r && cur.damage < u.damage) add.push({ id: fxId++, kind: 'num', at: r, text: `+${u.damage - cur.damage}`, good: true })
         }
         const side = view.players[i].side, a0 = p.areas[side], a1 = view.areas[side]
         const def = rect(`[data-fx="def-${side}"]`)
-        if (def && a0 && a1 && (a1.shields < a0.shields || (a0.base.length && !a1.base.length))) add.push({ id: fxId++, kind: 'shatter', at: def })
+        if (now.some(x => !before.some(b => b.obj === x.obj))) sfx.deploy()
+        if (def && a0 && a1 && (a1.shields < a0.shields || (a0.base.length && !a1.base.length))) { add.push({ id: fxId++, kind: 'shatter', at: def }); later(sfx.shield, 220); shake(`[data-fx="def-${side}"]`) }
         const b0 = a0?.base[0], b1 = a1?.base[0]
         if (i === me && a0 && a1 && (a1.shields < a0.shields || (a0.base.length && !a1.base.length) || (b0 && b1 && b0.obj === b1.obj && b1.damage > b0.damage))) onHurt()
         if (def && b0 && b1 && b0.obj === b1.obj && b1.damage > b0.damage) add.push({ id: fxId++, kind: 'num', at: def, text: `−${b1.damage - b0.damage}`, good: false })
@@ -242,7 +261,7 @@ function FxLayer({ view, root, me, onHurt }: { view: View; root: RefObject<HTMLE
         const from = rect(`[data-uid="${atk}"]`)
         const to = 'Unit' in t ? rect(`[data-uid="${t.Unit}"]`) : rect(`[data-fx="def-${t.Side}"]`)
         const mine = view.players[me].battle.some(u => u.obj === atk)
-        if (from && to) add.push({ id: fxId++, kind: 'beam', from, to, mine })
+        if (from && to) { add.push({ id: fxId++, kind: 'beam', from, to, mine }); lunge(atk, from, to); sfx.attack() }
       }
     }
     prev.current = view
@@ -270,7 +289,13 @@ function OneFx({ f }: { f: Fx }) {
   }
   const c = mid(f.at)
   if (f.kind === 'num') return <span className={`gb-float absolute font-display text-2xl font-bold ${f.good ? 'text-ok' : 'text-[#ff6b5a]'}`} style={{ left: c.x, top: f.at.y + 4, textShadow: '0 2px 0 #000, 0 0 12px #000' }}>{f.text}</span>
+  if (f.kind === 'link') return (<>
+    <span className="gb-link-ring absolute block rounded-[9px]" style={{ left: f.at.x - 4, top: f.at.y - 4, width: f.at.w + 8, height: f.at.h + 8 }} />
+    <span className="gb-link-stamp absolute font-display text-lg font-black tracking-[.15em] text-[#ffd24a]" style={{ left: c.x, top: c.y }}>LINK</span>
+  </>)
   if (f.kind === 'boom') return (<>
+    {Array.from({ length: 9 }, (_, i) => { const col = i % 3, row = Math.floor(i / 3), w = f.at.w / 3, h = f.at.h / 3
+      return <span key={`p${i}`} className="gb-frag absolute block rounded-[2px]" style={{ left: f.at.x + col * w, top: f.at.y + row * h, width: w, height: h, background: 'linear-gradient(135deg,#5d6b86,#262f42)', boxShadow: 'inset 0 0 0 1px #ffffff22', ['--dx' as string]: `${(col - 1) * 46 + (i % 2 ? 8 : -8)}px`, ['--dy' as string]: `${(row - 1) * 46 - 20}px`, ['--rot' as string]: `${(i % 2 ? 1 : -1) * (60 + i * 25)}deg` }} /> })}
     <span className="gb-flash absolute block rounded-full" style={{ left: c.x, top: c.y, width: f.at.w * 1.6, height: f.at.w * 1.6, background: 'radial-gradient(circle,#fff 0,#ffd27a 30%,#ff6b3a 55%,transparent 70%)' }} />
     {Array.from({ length: 14 }, (_, i) => { const g = (i / 14) * Math.PI * 2, d = 34 + (i % 4) * 14
       return <span key={i} className="gb-spark absolute block h-1.5 w-1.5 rounded-full" style={{ left: c.x, top: c.y, background: i % 2 ? '#ffd27a' : '#ff7a4a', ['--dx' as string]: `${Math.cos(g) * d}px`, ['--dy' as string]: `${Math.sin(g) * d}px` }} /> })}
@@ -289,6 +314,7 @@ function Spotlight({ db, spots, me, oppLabel }: { db: CardDb; spots: Spot[]; me:
     const fresh = spots.filter(x => x.id > seen.current! && (x.player !== me || x.burst))
     seen.current = Math.max(seen.current, top)
     if (fresh.length) setQueue(q => [...q, ...fresh].slice(-4))
+    if (fresh.some(x => x.burst)) sfx.burst()
   }, [spots, me])
   const cur = queue[0]
   useEffect(() => { if (!cur) return; const t = setTimeout(() => setQueue(q => q.slice(1)), 1500); return () => clearTimeout(t) }, [cur])
@@ -322,6 +348,7 @@ function TurnBanner({ view, mySide }: { view: View; mySide: number }) {
     if (k === last.current) return
     last.current = k
     setShow({ key: view.turn, mine: view.active === mySide })
+    sfx.turn()
     const t = setTimeout(() => setShow(null), 1300)
     return () => clearTimeout(t)
   }, [view.turn, view.active, view.outcome, mySide])
@@ -373,6 +400,23 @@ function AimLine({ drag, snap }: { drag: { x0: number; y0: number; x: number; y:
   )
 }
 
+// what an attack will most likely do, from the numbers on the board (card effects can still change it)
+const hasKw = (u: CardV, k: string) => u.keywords.some(([n]) => n.toLowerCase() === k.toLowerCase())
+function attackPreview(att: CardV, target: CardV | 'player', area: { shields: number; base: CardV[] } | undefined, blockers: number): { text: string; good: boolean } {
+  const block = blockers && target === 'player' ? ' · they can block' : ''
+  if (target === 'player') {
+    const base = area?.base[0]
+    if (base) return base.hp - base.damage <= att.ap ? { text: `Destroys their base${block}`, good: true } : { text: `${att.ap} damage to their base${block}`, good: true }
+    if ((area?.shields ?? 0) > 0) return { text: `Breaks a shield${block}`, good: true }
+    return { text: `Finishing blow${block}`, good: true }
+  }
+  const kills = att.ap >= target.hp - target.damage, dies = target.ap >= att.hp - att.damage
+  if (kills && dies) return { text: 'Trade: both destroyed', good: true }
+  if (kills) return { text: 'Destroys it', good: true }
+  if (dies) return { text: 'Your unit is destroyed', good: false }
+  return { text: `Deals ${att.ap} · takes ${target.ap}`, good: att.ap > 0 }
+}
+
 type SheetState = { kind: 'hand'; obj: Obj; number: string } | { kind: 'unit'; u: CardV; mine: boolean } | { kind: 'card'; number: string } | { kind: 'log' } | { kind: 'menu' } | { kind: 'assist' } | { kind: 'trash'; who: number } | { kind: 'undo' } | null
 
 // ---------- the board ----------
@@ -381,6 +425,7 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
   const [hurt, setHurt] = useState(0)
   const onHurt = useCallback(() => {
     setHurt(h => h + 1)
+    sfx.hurt()
     // restart the shake without remounting the table
     const el = root.current
     if (el) { el.classList.remove('gb-quake'); void el.offsetWidth; el.classList.add('gb-quake') }
@@ -427,8 +472,17 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
 
   // helpers that answer for you when there's nothing to decide
   const [assist, setAssist] = useAssist()
+  const [feel, setFeel] = useFeel()
   const realMoves = live.filter(a => a.act !== 'Pass' && a.act !== 'Done' && a.act !== 'EndMain')
   const nothingToDo = !!myAsk && realMoves.length === 0
+  // enough attackers to break every shield, the base and land the last hit, with no blocker in the way
+  const lethal = (() => {
+    const a = view.areas.find(x => x.side === view.players[1 - me].side)
+    if (!a) return false
+    const attackers = [...idx.attack.values()].filter(ts => ts.some(t => t.target === 'player')).length
+    const blockers = view.players[1 - me].battle.some(u => !u.rested && hasKw(u, 'Blocker'))
+    return !blockers && attackers > a.shields + a.base.length
+  })()
   const autoKey = JSON.stringify([view.turn, ask?.why, ask?.picked, live, !!error])
   // when a helper is about to answer, don't flash its prompt
   const autoPassing = !error && myAsk?.why === 'Action' && !!idx.pass && (assist.skipAllResponses || (assist.skipNoResponse && realMoves.length === 0))
@@ -508,6 +562,7 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
   // point each newly drawn card's fly-in at the deck pile, before it paints
   useLayoutEffect(() => {
     if (!freshRef.current.length) return
+    freshRef.current.forEach((_, k) => setTimeout(sfx.draw, k * 110))
     const deck = root.current?.querySelector(`[data-deck="${view.players[me].side}"]`)?.getBoundingClientRect()
     if (!deck) return
     for (const o of freshRef.current) {
@@ -663,9 +718,15 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
       </div>
     )
     if (actionStep && !sel && autoPassing) return null
+    // say what's happening: who's attacking what
+    const fight = view.battles[0]
+    const unitName = (o: Obj) => name([...my.battle, ...opp.battle].find(u => u.obj === o)?.number ?? '')
+    const respondTitle = fight
+      ? `${unitName(fight[0])} attacks ${'Unit' in fight[1] ? unitName(fight[1].Unit) : fight[1].Side === my.side ? 'you' : oppLabel.split(' · ')[0]}`
+      : 'Your chance to respond'
     if (actionStep && !sel) return (
       <div className="flex items-center gap-3">
-        <p className="flex-1 text-sm"><b>{view.battles.length ? 'Before damage' : 'Your chance to respond'}</b><span className="block text-xs text-muted">Play an 【Action】 card or ability, or continue</span></p>
+        <p className="flex-1 text-sm"><b>{respondTitle}</b><span className="block text-xs text-muted">{realMoves.length ? `You can respond with ${realMoves.length === 1 ? '1 card or ability' : `${realMoves.length} cards or abilities`} (glowing), or continue` : 'Nothing to respond with'}</span></p>
         <button className="btn-primary h-10 px-5" onClick={() => idx.pass && send(idx.pass)}>Continue</button>
       </div>
     )
@@ -728,6 +789,13 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
         const r = el?.getBoundingClientRect()
         return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null
       })()} />}
+      {drag?.moved && drag.over != null && (() => {
+        const att = my.battle.find(u => u.obj === drag.obj)
+        const tgt = drag.over === 'player' ? 'player' as const : opp.battle.find(u => u.obj === drag.over)
+        if (!att || !tgt) return null
+        const pv = attackPreview(att, tgt, oppArea, opp.battle.filter(u => !u.rested && hasKw(u, 'Blocker')).length)
+        return <span key={String(drag.over)} className={`gb-rise gb-plate pointer-events-none fixed left-1/2 top-[46%] z-[47] -translate-x-1/2 px-4 py-1.5 font-display text-sm font-bold shadow-[0_6px_20px_#000b] ${pv.good ? 'bg-fin text-fin-ink' : 'bg-[#d8392f] text-white'}`} aria-live="polite">{pv.text}</span>
+      })()}
       {hurt > 0 && <span key={hurt} className="gb-hurt pointer-events-none fixed inset-0 z-[44]" aria-hidden />}
       <TurnBanner view={view} mySide={my.side} />
       <Spotlight db={db} spots={spots} me={me} oppLabel={oppLabel} />
@@ -814,7 +882,8 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
           {undo && <button className="flex h-11 items-center gap-1.5 rounded-full bg-white/5 px-4 text-sm disabled:opacity-40" disabled={!undo.enabled} onClick={() => (undo.steps && undo.steps.length > 1 && undo.runTo ? setSheet({ kind: 'undo' }) : undo.run())}>
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M9 14 4 9l5-5" /><path d="M4 9h10a6 6 0 0 1 0 12h-3" /></svg>{undo.label}</button>}
           <div className="ml-auto flex flex-col items-end gap-0.5">
-            {free && nothingToDo && <span className="gb-rise text-[10px] font-semibold text-fin">Nothing left to do</span>}
+            {free && lethal && <span className="gb-rise gb-lethal text-[11px] font-black tracking-wide text-[#ff5a45]">Possible lethal: attack!</span>}
+            {free && nothingToDo && !lethal && <span className="gb-rise text-[10px] font-semibold text-fin">Nothing left to do</span>}
             <button className={`btn-primary gb-plate h-12 px-7 font-display text-base font-bold tracking-wide disabled:opacity-40 ${free && nothingToDo ? 'gb-ready' : ''}`} disabled={!idx.end} onClick={() => idx.end && send(idx.end)}>End turn</button>
           </div>
         </div>
@@ -881,6 +950,13 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
           <ol className="flex flex-col gap-1 text-sm">{log.map((l, i) => <li key={i} className="text-[#c9d0e4]">{l}</li>)}</ol>
         )}
         {sheet?.kind === 'assist' && (<>
+          <b className="font-display">Sound and vibration</b>
+          {([['sound', 'Sound effects'], ['haptics', 'Vibration (Android)']] as const).map(([k, label]) => (
+            <label key={k} className="flex items-center gap-3 rounded-xl border border-white/10 px-3 py-2.5">
+              <span className="flex-1 text-sm">{label}</span>
+              <input type="checkbox" checked={feel[k]} onChange={e => { setFeel({ ...feel, [k]: e.target.checked }); if (k === 'sound' && e.target.checked) setTimeout(sfx.tap, 0) }} className="h-6 w-6 accent-[var(--color-fin)]" />
+            </label>
+          ))}
           <b className="font-display">Auto-skip</b>
           <p className="-mt-2 text-xs text-muted">Let the game answer for you when there's nothing to decide.</p>
           {([
@@ -898,7 +974,7 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
         {sheet?.kind === 'menu' && (<>
           <b className="font-display">Menu</b>
           <button className="btn-ghost h-11" onClick={() => setSheet({ kind: 'log' })}>Game log</button>
-          <button className="btn-ghost h-11" onClick={() => setSheet({ kind: 'assist' })}>Auto-skip settings</button>
+          <button className="btn-ghost h-11" onClick={() => setSheet({ kind: 'assist' })}>Sound and auto-skip</button>
           <button className="h-11 rounded-xl bg-bad/15 text-bad" onClick={() => { const c = actions.find(a => a.act === 'Concede'); if (c) send(c); close() }}>Concede</button>
           <button className="btn-ghost h-11" onClick={onLeave}>Leave game</button>
         </>)}

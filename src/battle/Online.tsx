@@ -92,7 +92,12 @@ function OnlineRoom({ db, initial, meId, deck, onExit }: { db: CardDb; initial: 
     if (r.version === cur.version && r.updatedAt === cur.updatedAt && JSON.stringify(r.takeback) === JSON.stringify(cur.takeback) && r.guestName === cur.guestName) return
     setRoom(r)
   }, [])
-  useEffect(() => store.watchRoom(room.id, take, setOnline), [room.id, take])
+  const [theirEmote, setTheirEmote] = useState<{ text: string; at: number } | null>(null)
+  const [myEmote, setMyEmote] = useState<{ text: string; at: number } | null>(null)
+  useEffect(() => store.watchRoom(room.id, take, setOnline, e => setTheirEmote({ text: e.text, at: Date.now() })), [room.id, take])
+  useEffect(() => { if (!theirEmote) return; const t = setTimeout(() => setTheirEmote(null), 2600); return () => clearTimeout(t) }, [theirEmote])
+  useEffect(() => { if (!myEmote) return; const t = setTimeout(() => setMyEmote(null), 2000); return () => clearTimeout(t) }, [myEmote])
+  const emote = (text: string) => { store.roomEmote?.(room.id, text); setMyEmote({ text, at: Date.now() }) }
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t) }, [])
 
   // host starts the game once the guest has joined
@@ -254,6 +259,7 @@ function OnlineRoom({ db, initial, meId, deck, onExit }: { db: CardDb; initial: 
         }
         onLeave={leave} />
       {incoming && <TakebackPrompt name={oppName} text={incoming.text} left={MAX_TAKEBACKS - used[incoming.by] - 1} onAllow={allow} onDecline={decline} />}
+      {!view.outcome && <Emotes onSend={emote} theirs={theirEmote} mine={myEmote} oppName={oppName} />}
       {view.outcome && <GameOverE db={db} view={view} me={me} log={log} deck={deck} eventType="Gunbrew online" oppName={oppName} onDone={onExit} />}
     </>
   )
@@ -280,5 +286,27 @@ function TakebackPrompt({ name, text, left, onAllow, onDecline }: { name: string
       </div>
       <p className="text-center text-[11px] text-muted">{left} left for {name} after this</p>
     </section>
+  )
+}
+
+// quick reactions: a button that opens a few choices, and bubbles for what each side sent
+const EMOTES = ['GG', 'Nice!', 'Oops', 'Hmm…', 'Hurry up', 'Well played']
+function Emotes({ onSend, theirs, mine, oppName }: { onSend: (t: string) => void; theirs: { text: string; at: number } | null; mine: { text: string; at: number } | null; oppName: string }) {
+  const [open, setOpen] = useState(false)
+  const [cool, setCool] = useState(false)
+  const send = (t: string) => { if (cool) return; onSend(t); setOpen(false); setCool(true); setTimeout(() => setCool(false), 2500) }
+  return (
+    <>
+      {theirs && <span key={theirs.at} className="gb-emote pointer-events-none fixed left-1/2 top-[74px] z-[48] -translate-x-1/2 rounded-2xl bg-[#d8392f] px-4 py-2 font-display text-sm font-bold text-white shadow-[0_6px_20px_#000b]" role="status">{oppName}: {theirs.text}</span>}
+      {mine && <span key={mine.at} className="gb-emote pointer-events-none fixed left-1/2 bottom-[210px] z-[48] -translate-x-1/2 rounded-2xl bg-[#2f63e0] px-4 py-2 font-display text-sm font-bold text-white shadow-[0_6px_20px_#000b]">{mine.text}</span>}
+      <div className="fixed right-3 top-[41%] z-[48] flex flex-col items-end gap-1.5">
+        <button className="grid h-11 w-11 place-items-center rounded-full bg-[#262d37]/90 text-lg shadow-lg ring-1 ring-white/10 disabled:opacity-40" aria-label="Send a reaction" aria-expanded={open} disabled={cool} onClick={() => setOpen(o => !o)}>
+          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" /></svg>
+        </button>
+        {open && EMOTES.map((t, i) => (
+          <button key={t} className="gb-rise h-10 rounded-full bg-[#262d37] px-4 text-sm font-semibold shadow-lg ring-1 ring-white/10 active:bg-fin active:text-fin-ink" style={{ animationDelay: `${i * 30}ms` }} onClick={() => send(t)}>{t}</button>
+        ))}
+      </div>
+    </>
   )
 }

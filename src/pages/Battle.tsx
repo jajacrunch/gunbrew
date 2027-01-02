@@ -6,6 +6,7 @@ import { useCards } from '../hooks/useCards'
 import { useLoad } from '../hooks/useLoad'
 import { validateDeck } from '../lib/rules'
 import type { Card, Deck, DeckEntry } from '../lib/types'
+import { sfx } from '../battle/sfx'
 import { Art } from '../battle/Faces'
 import { useEngineMatch } from '../battle/useEngineMatch'
 import { BoardE } from '../battle/BoardE'
@@ -197,7 +198,7 @@ function LocalGame({ db, mine, theirs, deck, level, onExit, onRematch }: { db: C
     <>
       <BoardE db={db} view={v} actions={g.actions} me={0} send={send} log={g.log} error={g.error} clearError={g.clearError} oppLabel={label} oppStatus={theirs.name} thinking={g.thinking} spots={g.spots}
         undo={{ label: 'Undo', enabled: g.canUndo, run: () => { void g.undo() }, steps: g.undoSteps, runTo: i => { void g.undo(i) } }} onLeave={leave} />
-      {v.outcome && <GameOverE db={db} view={v} me={0} log={g.log} deck={deck} eventType="Gunbrew vs AI" oppName="AI" onDone={onExit} next={onRematch} nextLabel="Play again" />}
+      {v.outcome && <GameOverE db={db} view={v} me={0} log={g.log} deck={deck} eventType="Gunbrew vs AI" oppName="AI" onDone={onExit} next={onRematch} nextLabel="Rematch" />}
     </>
   )
 }
@@ -283,6 +284,7 @@ export function GameOverE({ db, view, me, log, deck, eventType, oppName, onDone,
   const won = !!view.outcome?.winners.includes(me)
   const [saved, setSaved] = useState<'no' | 'yes' | 'error'>('no')
   const opp = view.players[1 - me]
+  useEffect(() => { const t = setTimeout(won ? sfx.win : sfx.lose, 350); return () => clearTimeout(t) }, [won])
   useEffect(() => {
     const colours = [...new Set([...opp.trash, ...opp.battle].map(c => db.get(c.number)?.colour).filter((c): c is NonNullable<Card['colour']> => !!c))]
     store.addBattle({ deckId: deck.id, deckName: deck.name, eventType, opponentColours: colours.slice(0, 2), opponentNote: oppName, result: won ? 'W' : 'L', playedOn: new Date().toISOString().slice(0, 10) })
@@ -304,6 +306,14 @@ export function GameOverE({ db, view, me, log, deck, eventType, oppName, onDone,
     return { dx: Math.cos(g) * d, dy: Math.sin(g) * d, rot: (i % 2 ? 1 : -1) * (180 + i * 37), w: 6 + (i % 3) * 5 }
   }), [])
   const accent = won ? '#f2c230' : '#d8392f'
+  // a short recap from the game log
+  const recap = useMemo(() => {
+    const count = (re: RegExp) => log.filter(l => re.test(l)).length
+    const mine = count(/^You played /), theirs = log.filter(l => l.startsWith(`${oppName} played `)).length
+    const destroyed = log.filter(l => l.startsWith('Destroyed: ')).reduce((n, l) => n + l.slice(11).split(', ').length, 0)
+    const moments = log.filter(l => /^Destroyed: |^Shield flipped|blocked with|deployed$|battle damage/.test(l) && !/^EX /.test(l)).slice(-4)
+    return { mine, theirs, destroyed, blocks: count(/blocked with/), moments }
+  }, [log, oppName])
   return (
     <div className="gb-fin-bg fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 overflow-hidden bg-[#0d1117]/92 px-6 text-center text-ink" style={{ paddingBottom: 'calc(1rem + max(env(safe-area-inset-bottom), var(--overlay-bottom, 0px)))' }}>
       {won ? (<>
@@ -331,7 +341,20 @@ export function GameOverE({ db, view, me, log, deck, eventType, oppName, onDone,
       </div>
       <p className="gb-rise-late max-w-xs text-sm text-[#c9d0e4]" style={{ ['--at' as string]: `${done + 0.7}s` }}>{reason}</p>
       <p className="gb-rise-late text-xs text-muted" style={{ ['--at' as string]: `${done + 0.8}s` }}>{view.turn} turns{saved === 'yes' ? ' · Saved to your Log' : saved === 'error' ? " · Couldn't save to your Log" : ''}</p>
-      <div className="gb-rise-late mt-6 grid w-full max-w-xs gap-2" style={{ ['--at' as string]: `${done + 0.95}s` }}>
+      <div className="gb-rise-late w-full max-w-xs" style={{ ['--at' as string]: `${done + 0.9}s` }}>
+        <div className="grid grid-cols-3 gap-2 text-center">
+          {[['Cards played', `${recap.mine}–${recap.theirs}`], ['Units destroyed', String(recap.destroyed)], ['Blocks', String(recap.blocks)]].map(([k, v]) => (
+            <div key={k} className="gb-panel bg-white/5 px-2 py-2"><b className="block font-display text-lg leading-tight">{v}</b><span className="text-[10px] text-muted">{k}</span></div>
+          ))}
+        </div>
+        {recap.moments.length > 0 && (
+          <ol className="mt-3 flex flex-col gap-1 text-left text-xs text-[#c9d0e4]">
+            <li className="text-[10px] font-semibold text-muted">Last big moments</li>
+            {recap.moments.map((m, i) => <li key={i} className="border-l-2 pl-2" style={{ borderColor: accent }}>{m}</li>)}
+          </ol>
+        )}
+      </div>
+      <div className="gb-rise-late mt-3 grid w-full max-w-xs gap-2" style={{ ['--at' as string]: `${done + 1.05}s` }}>
         {next && <button className="gb-plate h-12 bg-fin font-display text-base font-bold text-fin-ink" onClick={next}>{nextLabel}</button>}
         <button className={next ? 'gb-plate h-12 bg-white/5 font-semibold' : 'gb-plate h-12 bg-fin font-display text-base font-bold text-fin-ink'} onClick={onDone}>Back to Battle</button>
       </div>

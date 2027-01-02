@@ -17,6 +17,9 @@ const toBattle = (r: BattleRow): Battle => ({ id: r.id, deckId: r.deck_id, deckN
 interface RoomRow { id: string; code: string; host: string; guest: string | null; host_name: string; guest_name: string | null; host_deck: Room['hostDeck']; guest_deck: Room['guestDeck']; settings: Room['settings']; state: unknown; version: number; takeback: Room['takeback']; status: Room['status']; updated_at: string }
 const toRoom = (r: RoomRow): Room => ({ id: r.id, code: r.code, host: r.host, guest: r.guest, hostName: r.host_name, guestName: r.guest_name, hostDeck: r.host_deck, guestDeck: r.guest_deck, settings: r.settings ?? { takebacks: false }, state: r.state, version: r.version, takeback: r.takeback, status: r.status, updatedAt: r.updated_at })
 const roomCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join('')
+// live room channels, so a reaction can go out on the same connection
+const liveRooms = new Map<string, ReturnType<SupabaseClient['channel']>>()
+let myUid = ''
 
 type Res<T> = { data: T | null; error: { message: string } | null }
 function maybe<T>(res: Res<T>): T | null {
@@ -241,7 +244,11 @@ export function createCloudStore(url: string, anonKey: string): Store {
     },
     async roomTakeback(id, req) { maybe(await sb.rpc('battle_takeback', { p_id: id, p_request: req })) },
     async deleteRoom(id) { maybe(await sb.from('battle_rooms').delete().eq('id', id)) },
-    watchRoom(id, onRoom, onPresence) {
+    roomEmote(id, text) {
+      const c = liveRooms.get(id)
+      void c?.send({ type: 'broadcast', event: 'emote', payload: { text, uid: myUid } })
+    },
+    watchRoom(id, onRoom, onPresence, onEmote) {
       let me = '', stopped = false
       let ch: ReturnType<typeof sb.channel> | null = null
       let rejoin: ReturnType<typeof setTimeout> | null = null
@@ -250,16 +257,19 @@ export function createCloudStore(url: string, anonKey: string): Store {
         if (stopped) return
         const c = sb.channel(`room:${id}:${Date.now()}`, { config: { presence: { key: crypto.randomUUID() } } })
           .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'battle_rooms', filter: `id=eq.${id}` }, p => onRoom(toRoom(p.new as RoomRow)))
+          .on('broadcast', { event: 'emote' }, p => { const e = p.payload as { text: string; uid: string }; if (e?.uid !== me) onEmote?.(e) })
           .on('presence', { event: 'sync' }, () => {
             const st = c.presenceState() as Record<string, { uid: string }[]>
             onPresence(Object.values(st).flat().filter(x => x.uid !== me).length)
           })
         ch = c
+        liveRooms.set(id, c)
         c.subscribe(status => {
           if (status === 'SUBSCRIBED') { void c.track({ uid: me }); void poll() }
           if ((status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') && !stopped && ch === c) {
             // clear first: removing a dead channel fires CLOSED again straight away
             ch = null
+            if (liveRooms.get(id) === c) liveRooms.delete(id)
             void sb.removeChannel(c)
             if (!rejoin) rejoin = setTimeout(() => { rejoin = null; join() }, 2000)
           }
@@ -277,11 +287,12 @@ export function createCloudStore(url: string, anonKey: string): Store {
       const wake = () => { void poll(); if (!ch && !rejoin) join() }
       window.addEventListener('online', wake)
       document.addEventListener('visibilitychange', wake)
-      void uid().then(u => { me = u ?? ''; join() })
+      void uid().then(u => { me = u ?? ''; myUid = me; join() })
       return () => {
         stopped = true
         clearInterval(tick)
         if (rejoin) clearTimeout(rejoin)
+        if (ch && liveRooms.get(id) === ch) liveRooms.delete(id)
         window.removeEventListener('online', wake)
         document.removeEventListener('visibilitychange', wake)
         if (ch) void sb.removeChannel(ch)
