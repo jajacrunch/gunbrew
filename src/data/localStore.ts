@@ -69,6 +69,7 @@ export function createLocalStore(): Store {
       state = { ...state, priceTargets: t.maxYen > 0 ? [...rest, t] : rest }; save()
     },
 
+    listLeagues: cloud, createLeague: cloud, addLeagueMember: cloud, recordGame: cloud, wonRooms: async () => [],
     createRoom: cloud, joinRoom: cloud, getRoom: cloud, myRooms: async () => [], roomMove: cloud, roomTakeback: cloud, deleteRoom: cloud,
     watchRoom: () => () => {},
     listBattles: async () => [...state.battles].sort((a, b) => b.playedOn.localeCompare(a.playedOn)),

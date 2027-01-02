@@ -5,16 +5,20 @@ import type { CardDb } from './BoardE'
 import { BoardE } from './BoardE'
 import { Match, prettyLog, REVEALS, sameMove, spotlightEvents } from './eng/client'
 import type { Action, MatchRecord } from './eng/types'
+import { useTurnAlert } from '../hooks/useTurnAlert'
+import { recordLeagueWin } from '../lib/league'
+import { roomNeedsMe, roomPath } from '../lib/turnAlert'
 import { engineDeck, GameOverE, GoFirst, OpeningHandE, toDeckList } from '../pages/Battle'
 
 // what an online room stores: the match record (seed, decks, every action) plus takebacks used
-type OnlineRecord = MatchRecord & { takebacks: [number, number] }
+// waiting = whose answer the game needs, winner = who won (both 0 host, 1 guest)
+type OnlineRecord = MatchRecord & { takebacks: [number, number]; waiting?: number | null; winner?: number | null }
 
 const MAX_TAKEBACKS = 3
 const DECISION_SECONDS = 120
 
 // ---------- lobby ----------
-export function OnlineSetup({ db, deck, onExit, joinCode = '' }: { db: CardDb; deck: Deck; onExit: () => void; joinCode?: string }) {
+export function OnlineSetup({ db, deck, onExit, joinCode = '', roomId = '' }: { db: CardDb; deck: Deck; onExit: () => void; joinCode?: string; roomId?: string }) {
   const [room, setRoom] = useState<Room | null>(null)
   const [code, setCode] = useState(joinCode)
   const [takebacks, setTakebacks] = useState(true)
@@ -23,7 +27,19 @@ export function OnlineSetup({ db, deck, onExit, joinCode = '' }: { db: CardDb; d
   const [resume, setResume] = useState<Room[]>([])
   const [meId, setMeId] = useState('')
 
-  useEffect(() => { store.myRooms().then(setResume).catch(() => {}); store.me().then(m => setMeId(m?.id ?? '')).catch(() => {}) }, [])
+  useEffect(() => { store.me().then(m => setMeId(m?.id ?? '')).catch(() => {}) }, [])
+  // keep the "Your turn" chips fresh while the list is open
+  const inRoom = !!room
+  useEffect(() => {
+    if (inRoom) return
+    const load = () => { if (document.visibilityState === 'visible') store.myRooms().then(setResume).catch(() => {}) }
+    store.myRooms().then(setResume).catch(() => {})
+    const t = setInterval(load, 10000)
+    document.addEventListener('visibilitychange', load)
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', load) }
+  }, [inRoom])
+  // opened from a notification: go straight back into that game
+  useEffect(() => { if (roomId) store.getRoom(roomId).then(r => { if (r) setRoom(r) }).catch(() => {}) }, [roomId])
 
   const run = async (f: () => Promise<Room>) => {
     setBusy(true); setErr('')
@@ -43,9 +59,7 @@ export function OnlineSetup({ db, deck, onExit, joinCode = '' }: { db: CardDb; d
       </div>
       <p className="text-sm text-muted">Playing with <b className="text-ink">{deck.name}</b>.</p>
 
-      {resume.filter(r => r.status === 'playing').map(r => (
-        <button key={r.id} className="btn-primary h-12" onClick={() => setRoom(r)}>Resume game vs {r.host === meId ? r.guestName : r.hostName}</button>
-      ))}
+      {meId && resume.some(r => r.status === 'playing') && <YourGames rooms={resume} meId={meId} onOpen={setRoom} />}
 
       <section className="flex flex-col gap-3 rounded-2xl bg-panel p-4">
         <b className="font-display text-lg">Make a room</b>
@@ -57,14 +71,30 @@ export function OnlineSetup({ db, deck, onExit, joinCode = '' }: { db: CardDb; d
       </section>
 
       <form className="flex items-end gap-2 rounded-2xl bg-panel p-4" onSubmit={e => { e.preventDefault(); if (code.trim()) void run(() => store.joinRoom(code, list)) }}>
-        <label className="flex flex-1 flex-col gap-1.5 text-sm font-semibold">Got a room code?
+        <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-sm font-semibold">Got a room code?
           <input value={code} onChange={e => setCode(e.target.value.toUpperCase())} maxLength={6} placeholder="e.g. GX4821" autoCapitalize="characters"
-            className="h-11 rounded-lg border border-line bg-base px-3 font-display text-base tracking-widest" />
+            className="h-11 w-full rounded-lg border border-line bg-base px-3 font-display text-base tracking-widest" />
         </label>
         <button className="btn-ghost h-11" disabled={busy || code.trim().length !== 6}>Join</button>
       </form>
       {err && <p role="alert" className="text-sm text-bad">{err}</p>}
     </div>
+  )
+}
+
+export function YourGames({ rooms, meId, onOpen }: { rooms: Room[]; meId: string; onOpen: (r: Room) => void }) {
+  return (
+    <section aria-label="Your games" className="flex flex-col gap-2">
+      <h2 className="text-sm font-semibold text-muted">Your games</h2>
+      {rooms.filter(r => r.status === 'playing').map(r => (
+        <button key={r.id} className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-line bg-panel px-3 py-2 text-left" onClick={() => onOpen(r)}>
+          <span className="min-w-0"><b className="block truncate">vs {r.host === meId ? r.guestName : r.hostName}</b><span className="text-xs text-muted">Room {r.code}</span></span>
+          {roomNeedsMe(r, meId)
+            ? <span className="shrink-0 rounded-full bg-fin px-3 py-1 text-xs font-bold text-fin-ink">Your turn</span>
+            : <span className="shrink-0 text-xs text-muted">Resume</span>}
+        </button>
+      ))}
+    </section>
   )
 }
 
@@ -105,7 +135,9 @@ function OnlineRoom({ db, initial, meId, deck, onExit }: { db: CardDb; initial: 
     if (me !== 0 || room.state || !room.guestDeck) return
     const seed = Math.floor(Math.random() * 2 ** 31)
     const rec: OnlineRecord = { engine: 1, seed, decks: [engineDeck(room.hostDeck), engineDeck(room.guestDeck)], names: [room.hostName, room.guestName ?? 'Friend'], actions: [], takebacks: [0, 0] }
-    void store.roomMove(room.id, room.version, rec, 'playing').then(() => store.getRoom(room.id)).then(r => r && take(r))
+    void Match.create(rec)
+      .then(m => { rec.waiting = m.view(0).ask?.player ?? null; m.free() }, () => {})
+      .then(() => store.roomMove(room.id, room.version, rec, 'playing')).then(() => store.getRoom(room.id)).then(r => r && take(r))
   }, [me, room, take])
 
   const rec = room.state && (room.state as OnlineRecord).engine === 1 ? (room.state as OnlineRecord) : null
@@ -136,11 +168,11 @@ function OnlineRoom({ db, initial, meId, deck, onExit }: { db: CardDb; initial: 
   const sendNow = async (a: Action, r: Room, cur: OnlineRecord, m: Match): Promise<void> => {
     // check it on a copy first, so an illegal move never reaches the room
     const f = m.fork()
-    let over = false, shown = true
+    let over = false, shown = true, waiting: number | null = null, winner: number | null = null
     const n0 = m.log(me).length
-    try { f.apply(a); over = !!f.view(me).outcome; shown = f.log(me, n0).some(l => REVEALS.test(l)) } catch { setError("That move isn't allowed right now"); f.free(); return }
+    try { f.apply(a); const v = f.view(me); over = !!v.outcome; waiting = over ? null : v.ask?.player ?? null; winner = v.outcome?.winners[0] ?? null; shown = f.log(me, n0).some(l => REVEALS.test(l)) } catch { setError("That move isn't allowed right now"); f.free(); return }
     f.free()
-    const next: OnlineRecord = { ...cur, actions: [...cur.actions, a] }
+    const next: OnlineRecord = { ...cur, actions: [...cur.actions, a], waiting, winner }
     const ok = await store.roomMove(r.id, r.version, next, over ? 'over' : 'playing').catch(() => null)
     const mark = () => { lastMine.current = a.player === me && a.act !== 'Concede' ? { count: next.actions.length, shown } : null }
     if (ok) { mark(); take({ ...r, state: next, version: r.version + 1, takeback: null, status: over ? 'over' : 'playing', updatedAt: new Date().toISOString() }); return }
@@ -154,6 +186,25 @@ function OnlineRoom({ db, initial, meId, deck, onExit }: { db: CardDb; initial: 
   }
   // back online: clear the error so any automatic answer runs again
   useEffect(() => { const on = () => setError(''); window.addEventListener('online', on); return () => window.removeEventListener('online', on) }, [])
+
+  // keep the room in the address, so a notification or reload lands back here
+  useEffect(() => {
+    const path = roomPath(room.id)
+    window.history.replaceState(window.history.state, '', path)
+    return () => { if (location.pathname + location.search === path) window.history.replaceState(window.history.state, '', '/battle') }
+  }, [room.id])
+
+  // turn pings
+  const live = rec && match.current ? match.current.view(me) : null
+  const takebackForMe = !!room.takeback && room.takeback.by !== me && room.takeback.version === room.version
+  const myMove = live ? !live.outcome && (live.ask?.player === me || takebackForMe) : null
+  const ping = useTurnAlert(room.id, myMove, oppName, !!live && !live.outcome)
+  const pingPrompt = ping.ask && <PingPrompt onYes={ping.yes} onNo={ping.no} />
+
+  // league: the winner's phone records the result
+  const iWon = room.status === 'over' && !!live?.outcome?.winners.includes(me)
+  const oppId = me === 0 ? room.guest : room.host
+  useEffect(() => { if (iWon && oppId) void recordLeagueWin(store, room.id, meId, oppId).catch(() => {}) }, [iWon, oppId, meId, room.id])
 
   // ---------- waiting room ----------
   if (!rec) {
@@ -213,7 +264,7 @@ function OnlineRoom({ db, initial, meId, deck, onExit }: { db: CardDb; initial: 
     if (!incoming) return
     const t: [number, number] = [...used] as [number, number]
     t[incoming.by]++
-    const back: OnlineRecord = { ...rec, actions: rec.actions.slice(0, incoming.prev as number), takebacks: t }
+    const back: OnlineRecord = { ...rec, actions: rec.actions.slice(0, incoming.prev as number), takebacks: t, waiting: incoming.by, winner: null }
     const ok = await store.roomMove(room.id, room.version, back, 'playing')
     if (!ok) void store.getRoom(room.id).then(r => r && setRoom(r))
   }
@@ -232,16 +283,17 @@ function OnlineRoom({ db, initial, meId, deck, onExit }: { db: CardDb; initial: 
   }
 
   if (view.ask?.why === 'GoFirst') return (
-    <GoFirst actions={actions} send={a => void send(a)} oppName={oppName}
+    <>{pingPrompt}<GoFirst actions={actions} send={a => void send(a)} oppName={oppName}
       extra={<div className="flex w-full flex-col gap-2">
         {oppSlow && <button className="gb-plate h-11 bg-bad/20 text-sm font-semibold" onClick={() => void claim()}>{oppName} hasn't picked for 2 minutes. Claim the win</button>}
         <button className="h-11 text-sm text-muted" onClick={leave}>Leave for now</button>
-      </div>} />
+      </div>} /></>
   )
-  if (mineToAnswer && view.ask?.why === 'Redraw') return <OpeningHandE db={db} view={view} me={me} oppName={oppName} actions={actions} send={a => void send(a)} />
+  if (mineToAnswer && view.ask?.why === 'Redraw') return <>{pingPrompt}<OpeningHandE db={db} view={view} me={me} oppName={oppName} actions={actions} send={a => void send(a)} /></>
 
   return (
     <>
+      {pingPrompt}
       <BoardE db={db} view={view} actions={actions} me={me} send={a => void send(a)} log={log} error={error} clearError={() => setError('')}
         oppLabel={oppName} spots={spots} oppStatus={<><span className={online ? 'text-ok' : 'text-bad'}>{online ? 'Connected' : 'Away'}</span> · Hand {view.players[opp].hand.count}</>}
         timer={waitingOn !== null ? timer : undefined}
@@ -262,6 +314,19 @@ function OnlineRoom({ db, initial, meId, deck, onExit }: { db: CardDb; initial: 
       {!view.outcome && <Emotes onSend={emote} theirs={theirEmote} mine={myEmote} oppName={oppName} />}
       {view.outcome && <GameOverE db={db} view={view} me={me} log={log} deck={deck} eventType="Gunbrew online" oppName={oppName} onDone={onExit} />}
     </>
+  )
+}
+
+export function PingPrompt({ onYes, onNo }: { onYes: () => void; onNo: () => void }) {
+  return (
+    <section role="dialog" aria-label="Turn notifications" className="fixed inset-x-3 z-[60] mx-auto flex max-w-md flex-col gap-2 rounded-2xl border border-fin bg-panel p-3 text-ink shadow-2xl" style={{ top: 'calc(0.75rem + env(safe-area-inset-top))' }}>
+      <b className="font-display">Get a ping when it's your turn?</b>
+      <p className="text-xs text-muted">Works while Gunbrew is still open in the background.</p>
+      <div className="grid grid-cols-2 gap-2">
+        <button className="btn-ghost h-11" onClick={onNo}>Not now</button>
+        <button className="btn-primary h-11" onClick={onYes}>Ping me</button>
+      </div>
+    </section>
   )
 }
 
