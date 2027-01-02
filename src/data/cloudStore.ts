@@ -135,6 +135,8 @@ export function createCloudStore(url: string, anonKey: string): Store {
     },
     async setCollection(cardId, item) {
       const user_id = await requireUid()
+      // can't offer more copies than you own
+      if (item.trade && item.trade > item.owned) item = { ...item, trade: item.owned }
       if (item.owned === 0 && item.ordered === 0 && item.priceYen == null && !item.wanted && !item.trade) { maybe(await sb.from('collection').delete().eq('card_id', cardId).eq('user_id', user_id)); return }
       const row = { user_id, card_id: cardId, owned: item.owned, ordered: item.ordered, price_yen: item.priceYen ?? null, wanted: item.wanted ?? 0 }
       const full: typeof row & { trade?: number } = item.trade != null ? { ...row, trade: item.trade } : row

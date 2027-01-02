@@ -62,6 +62,12 @@ function Face({ db, c, className = '' }: { db: CardDb; c: { number: string }; cl
 
 // hold a card to read it: fires after a short hold if the finger stays put, and cancels the tap that follows
 const HOLD_MS = 420
+// after a hold opens details, eat the click the release would fire so it can't hit the new sheet
+function swallowRelease() {
+  const stop = (e: Event) => { e.stopPropagation(); e.preventDefault() }
+  window.addEventListener('click', stop, { capture: true, once: true })
+  setTimeout(() => window.removeEventListener('click', stop, { capture: true }), 700)
+}
 function useHold(onHold: (() => void) | undefined) {
   const t = useRef<ReturnType<typeof setTimeout> | null>(null)
   const start = useRef<{ x: number; y: number } | null>(null)
@@ -76,7 +82,7 @@ function useHold(onHold: (() => void) | undefined) {
     handlers: onHold ? {
       onPointerDown: (e: RPointerEvent) => {
         fired.current = false; start.current = { x: e.clientX, y: e.clientY }
-        t.current = setTimeout(() => { fired.current = true; setHolding(false); onHold(); try { navigator.vibrate?.(12) } catch { /* no vibration */ } }, HOLD_MS)
+        t.current = setTimeout(() => { fired.current = true; setHolding(false); swallowRelease(); onHold(); try { navigator.vibrate?.(12) } catch { /* no vibration */ } }, HOLD_MS)
         setTimeout(() => { if (t.current) setHolding(true) }, 140)
       },
       onPointerMove: (e: RPointerEvent) => { const s0 = start.current; if (s0 && Math.hypot(e.clientX - s0.x, e.clientY - s0.y) > 10) clear() },
@@ -639,12 +645,17 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
   const holdHand = (obj: Obj, number: string) => ({
     onPointerDown: (e: RPointerEvent) => {
       if (handHold.current) clearTimeout(handHold.current.t)
-      const h = { x: e.clientX, y: e.clientY, fired: false, t: setTimeout(() => { h.fired = true; setSheet({ kind: 'card', number }); try { navigator.vibrate?.(12) } catch { /* no vibration */ } }, HOLD_MS) }
+      const h = { x: e.clientX, y: e.clientY, fired: false, t: setTimeout(() => {
+        if (handDragRef.current?.moved) return
+        h.fired = true; handDragRef.current = null; setHandDrag(null); swallowRelease()
+        setSheet({ kind: 'card', number }); try { navigator.vibrate?.(12) } catch { /* no vibration */ }
+      }, HOLD_MS) }
       handHold.current = h
       void obj
     },
     onPointerMove: (e: RPointerEvent) => { const h = handHold.current; if (h && !h.fired && Math.hypot(e.clientX - h.x, e.clientY - h.y) > 10) { clearTimeout(h.t); handHold.current = null } },
     onPointerUp: () => { const h = handHold.current; if (h && !h.fired) { clearTimeout(h.t); handHold.current = null } },
+    onPointerCancel: () => { const h = handHold.current; if (h) { clearTimeout(h.t); handHold.current = null } },
   })
   // a hold just opened the card: skip the tap that follows
   const handHoldFired = () => { const h = handHold.current; if (h?.fired) { handHold.current = null; return true } return false }
@@ -944,7 +955,7 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
         <div className="max-h-12 min-h-1 flex-1" />
 
         <section aria-label="You" className={`gb-zone gb-zone-me flex flex-col gap-1.5 pb-1.5 pt-2.5 ${handDragging?.over === 'board' ? 'gb-drop' : ''}`}>
-          <Row count={my.battle.length}>{my.battle.map(u => <UnitTile key={u.obj} db={db} u={u} mine state={unitState(u, true)} onTap={() => tapUnit(u, true)} onInspect={() => setSheet({ kind: 'unit', u, mine: true })} attacking={attackerObjs.has(u.obj)} onDragStart={free && idx.attack.has(u.obj) ? startDrag(u) : undefined} />)}</Row>
+          <Row count={my.battle.length}>{my.battle.map(u => <UnitTile key={u.obj} db={db} u={u} mine state={unitState(u, true)} onTap={() => tapUnit(u, true)} onInspect={() => { dragRef.current = null; setDrag(null); setSheet({ kind: 'unit', u, mine: true }) }} attacking={attackerObjs.has(u.obj)} onDragStart={free && idx.attack.has(u.obj) ? startDrag(u) : undefined} />)}</Row>
           <div className="flex items-center justify-between px-2">
             <Defences db={db} shields={myArea?.shields ?? 0} base={myArea?.base[0]} side={my.side} target={false}
               onBase={() => tapBase(myArea?.base[0], true)}
