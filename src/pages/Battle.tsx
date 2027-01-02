@@ -19,10 +19,9 @@ import { OnlineSetup } from '../battle/Online'
 import { Simulator } from './Simulator'
 import { ReplayList, ReplayViewer } from './Replays'
 import { listReplays, type Replay } from '../lib/replays'
-import { hasPlayed, markPlayed, recordGame } from '../battle/recordGame'
+import { markPlayed, recordGame } from '../battle/recordGame'
 import { nextTip, passed } from '../battle/tips'
 import { CoachBubble } from '../battle/Coach'
-import { starterList } from '../battle/starterDeck'
 
 export function toDeckList(name: string, entries: DeckEntry[]): DeckList {
   const expand = (zone: DeckEntry['zone']) => entries.filter(e => e.zone === zone).flatMap(e => Array<string>(e.qty).fill(e.cardId))
@@ -64,7 +63,6 @@ export function Battle() {
   // sub-screens live in the address, so the back button works
   const sim = params.get('sim'), replaysOpen = params.has('replays')
   const [watching, setWatching] = useState<Replay | null>(null)
-  const [learning, setLearning] = useState<number | null>(null)
   // sub-screens open as a new history entry, so Back (and their own Back button) return here
   const loc = useLocation(), nav = useNavigate()
   const openSub = (p: Record<string, string>) => setParams(p, { state: { inApp: true } })
@@ -97,7 +95,6 @@ export function Battle() {
 
   if (error) return <ErrorNote error={error} />
   if (!cards || !decks) return <p className="text-muted">Loading…</p>
-  if (learning !== null) return <LocalGame key={learning} db={cards} mine={starterList('You')} theirs={starterList('Starter deck')} deck={null} level="easy" tutorial onExit={() => setLearning(null)} onRematch={() => setLearning(learning + 1)} />
   if (watching && params.has('watch')) return <ReplayViewer db={cards} replay={watching} onExit={closeSub} />
   if (replaysOpen) return <ReplayList onOpen={openReplay} onExit={closeSub} />
   if (sim !== null) return <Simulator decks={decks} cards={cards} initialDeck={sim || deckId} onExit={closeSub} />
@@ -114,13 +111,6 @@ export function Battle() {
     <>
       <PageTitle>Battle</PageTitle>
       <div className="flex flex-col gap-3">
-        {!hasPlayed() && (
-          <section className="flex flex-col gap-2 rounded-2xl border-2 border-fin bg-fin/10 p-4">
-            <b className="font-display text-lg">New to the game?</b>
-            <p className="text-xs text-muted">Play a guided game with a ready-made deck. A coach explains each move as it comes up.</p>
-            <button className="btn-primary h-12" onClick={() => setLearning(0)}>Learn to play</button>
-          </section>
-        )}
         <section className="flex flex-col gap-3 rounded-2xl border-2 border-fin bg-panel p-4">
           <div>
             <b className="font-display text-lg">Vs AI</b>
@@ -179,10 +169,7 @@ export function Battle() {
           <button className="btn-ghost h-12" onClick={() => openSub({ sim: picked?.d.id ?? '' })}>Run matchup simulator</button>
         </section>
 
-        <div className={hasPlayed() ? 'grid grid-cols-2 gap-2' : 'grid'}>
-          <button className="btn-ghost h-12" onClick={() => openSub({ replays: '' })}>Replays ({listReplays().length})</button>
-          {hasPlayed() && <button className="btn-ghost h-12" onClick={() => setLearning(0)}>Learn to play</button>}
-        </div>
+        <button className="btn-ghost h-12" onClick={() => openSub({ replays: '' })}>Replays ({listReplays().length})</button>
 
         <section id="your-deck" className="scroll-mt-20">
           <h2 className="mb-2 text-sm font-semibold text-muted">Your deck</h2>

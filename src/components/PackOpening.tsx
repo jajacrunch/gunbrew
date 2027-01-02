@@ -56,6 +56,14 @@ const PACK_ARTS: PackArt[] = [
 ]
 const CUT = 5.6 // % of the height where the top seal ends
 let lastArt = -1
+// start downloading every pack art and the card back, so a pack never shows up blank
+let preloaded = false
+export function preloadPackArt() {
+  if (preloaded) return
+  preloaded = true
+  for (const src of [...PACK_ARTS.map(a => a.src), '/card-back.webp', '/logo-96.png']) { const i = new Image(); i.decoding = 'async'; i.src = src }
+}
+
 const pickArt = () => {
   const options = PACK_ARTS.map((_, i) => i).filter(i => i !== lastArt)
   lastArt = options[Math.floor(Math.random() * options.length)]
@@ -66,6 +74,7 @@ const pickArt = () => {
 function SealedPack({ set, onOpen }: { set: CardSet; onOpen: () => void }) {
   const ref = useRef<HTMLDivElement>(null)
   const [art] = useState(pickArt)
+  const [ready, setReady] = useState(false)
   const [cut, setCut] = useState(0) // how far the cut has gone, 0..1
   const [opening, setOpening] = useState(false)
   const drag = useRef<{ x0: number; moved: boolean; top: boolean } | null>(null)
@@ -86,7 +95,7 @@ function SealedPack({ set, onOpen }: { set: CardSet; onOpen: () => void }) {
   const label = `${set.code}${set.name && set.name !== set.code ? ` · ${set.name}` : ''}`
   const face = (
     <>
-      <img src={art.src} alt="" className="gb-fpack-art" draggable={false} />
+      <img src={art.src} alt="" className="gb-fpack-art" draggable={false} onLoad={() => setReady(true)} ref={el => { if (el?.complete && el.naturalWidth) setReady(true) }} />
       {/* the set name, printed on the pack */}
       <span className={`gb-fpack-name ${art.cover ? 'is-cover' : ''}`} style={{ top: `${art.nameY}%` }}>{label}</span>
       {art.logo && <img src="/logo-96.png" alt="" className="gb-fpack-logo" draggable={false} style={{ top: `${art.logo.y}%`, width: `${art.logo.size}%` }} />}
@@ -95,7 +104,7 @@ function SealedPack({ set, onOpen }: { set: CardSet; onOpen: () => void }) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-5">
       <div ref={ref} role="button" tabIndex={0} aria-label={`${label} booster pack. Cut it open`} onKeyDown={e => (e.key === 'Enter' || e.key === ' ') && open()}
-        className={`gb-fpack ${opening ? 'is-open' : ''}`} style={{ ['--cut' as string]: `${CUT}%` }}
+        className={`gb-fpack ${opening ? 'is-open' : ''} ${ready ? 'is-ready' : ''}`} style={{ ['--cut' as string]: `${CUT}%` }}
         onPointerDown={e => {
           const r = ref.current!.getBoundingClientRect()
           drag.current = { x0: e.clientX, moved: false, top: e.clientY - r.top < r.height * 0.3 }
@@ -129,14 +138,14 @@ function CardStack({ pack, onDone }: { pack: Card[]; onDone: () => void }) {
   const [top, setTop] = useState(0)
   const [flipped, setFlipped] = useState<Set<number>>(new Set())
   const [dx, setDx] = useState(0)
-  const [gone, setGone] = useState<{ i: number; dir: number } | null>(null)
+  const [gone, setGone] = useState<{ i: number; dir: number; x: number } | null>(null)
   const drag = useRef<{ x0: number; t0: number; moved: boolean } | null>(null)
   const [dragging, setDragging] = useState(false)
   // rare cards arrive face down and glowing; tap to flip them
   const hidden = (i: number) => isShiny(pack[i]) && !flipped.has(i)
-  const fling = (dir: number) => {
+  const fling = (dir: number, from = 0) => {
     if (gone) return
-    setGone({ i: top, dir }); setDx(0); sfx.draw()
+    setGone({ i: top, dir, x: from }); setDx(0); sfx.draw()
     setTimeout(() => { setGone(null); if (top + 1 >= pack.length) onDone(); else setTop(t => t + 1) }, still() ? 0 : 260)
   }
   const flip = () => { setFlipped(f => new Set(f).add(top)); if (pack[top].rarity === 'LR') { sfx.burst(); sfx.win() } else sfx.link() }
@@ -152,7 +161,7 @@ function CardStack({ pack, onDone }: { pack: Card[]; onDone: () => void }) {
               {hidden(top + k) ? <RareBack /> : <Face card={pack[top + k]} />}
             </div>
           ))}
-          {gone && <div className="gb-stack-card gb-fling absolute inset-0" style={{ zIndex: 20, ['--dir' as string]: gone.dir }}>{hidden(gone.i) ? <RareBack /> : <Face card={pack[gone.i]} />}</div>}
+          {gone && <div className="gb-stack-card gb-fling absolute inset-0" style={{ zIndex: 20, ['--dir' as string]: gone.dir, ['--x' as string]: `${gone.x}px`, ['--r' as string]: `${gone.x / 14}deg` }}>{hidden(gone.i) ? <RareBack /> : <Face card={pack[gone.i]} />}</div>}
           {!gone && card && (
             <div key={top} role="button" tabIndex={0} aria-label={hidden(top) ? 'Flip this card' : `${card.name}. Swipe for the next card`}
               className={`gb-stack-card absolute inset-0 touch-none ${dragging ? '' : 'gb-settle'}`} style={{ zIndex: 20, transform: `translateX(${dx}px) rotate(${dx / 14}deg)` }}
@@ -164,7 +173,7 @@ function CardStack({ pack, onDone }: { pack: Card[]; onDone: () => void }) {
                 if (!d) return
                 const x = e.clientX - d.x0, v = Math.abs(x) / Math.max(1, performance.now() - d.t0)
                 if (!d.moved) act()
-                else if (Math.abs(x) > 80 || v > 0.6) fling(Math.sign(x))
+                else if (Math.abs(x) > 80 || v > 0.6) fling(Math.sign(x), x)
                 else setDx(0)
               }}
               onPointerCancel={() => { drag.current = null; setDragging(false); setDx(0) }}>
@@ -204,13 +213,16 @@ function Screen({ onClose, cards, collection, onAdd }: Props) {
   const pending = useRef<[string, CollectionItem][] | null>(null)
   const box = useRef<HTMLDivElement>(null)
 
-  useEffect(() => { loadSets().then(setSets) }, [])
+  useEffect(() => { loadSets().then(setSets); preloadPackArt() }, [])
   useEffect(() => { box.current?.focus() }, [])
 
   const openable = useMemo(() => (sets ?? []).filter(s => packPool(cards, s.code).length >= PACK_SIZE), [sets, cards])
 
   const start = (s: CardSet) => {
-    setSet(s); setPack(openPack(packPool(cards, s.code), Math.random, s.group === 'extra' ? 'extra' : 'booster')); setSaving('no'); setError(null)
+    const next = openPack(packPool(cards, s.code), Math.random, s.group === 'extra' ? 'extra' : 'booster')
+    // fetch the card pictures while the pack is being cut
+    for (const c of next) { const u = artUrl(c); if (u) { const i = new Image(); i.src = u } }
+    setSet(s); setPack(next); setSaving('no'); setError(null)
     pending.current = null
     setStage('sealed')
   }
