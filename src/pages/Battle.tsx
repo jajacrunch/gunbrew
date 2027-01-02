@@ -127,6 +127,12 @@ export function Battle() {
               <p className="text-[11px] text-muted">{d.name}: {d.result}. <a className="underline" href={d.source} target="_blank" rel="noreferrer">See the list</a></p>
             ) })()}
           </div>
+          {/* the deck you'll play, right where you press Play */}
+          {picked ? (
+            <a href="#your-deck" className="flex h-11 items-center justify-between rounded-xl bg-white/5 px-3 text-sm">
+              <span className="truncate">You play <b>{picked.d.name}</b></span><span className="shrink-0 pl-2 text-fin">Change</span>
+            </a>
+          ) : <p className="text-sm text-bad">{checked.length ? 'None of your decks can battle yet. Fix one below.' : <>No decks yet. <Link to="/decks/new" className="text-fin">Build one</Link> first.</>}</p>}
           <button className="btn-primary h-12" disabled={!picked} onClick={startAi}>Play vs AI</button>
         </section>
 
@@ -138,7 +144,7 @@ export function Battle() {
           </button>
         </section>
 
-        <section>
+        <section id="your-deck" className="scroll-mt-20">
           <h2 className="mb-2 text-sm font-semibold text-muted">Your deck</h2>
           {checked.length === 0 && <p className="text-sm text-muted">No decks yet. <Link to="/decks/new" className="text-fin">Build one</Link> first.</p>}
           <ul className="flex flex-col gap-2">
@@ -315,7 +321,7 @@ export function GameOverE({ db, view, me, log, deck, eventType, oppName, onDone,
     return { mine, theirs, destroyed, blocks: count(/blocked with/), moments }
   }, [log, oppName])
   return (
-    <div className="gb-fin-bg fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 overflow-hidden bg-[#0d1117]/92 px-6 text-center text-ink" style={{ paddingBottom: 'calc(1rem + max(env(safe-area-inset-bottom), var(--overlay-bottom, 0px)))' }}>
+    <div className="gb-fin-bg fixed inset-0 z-50 flex flex-col items-center justify-center-safe gap-4 overflow-y-auto overflow-x-hidden bg-[#0d1117]/92 px-6 pt-6 text-center text-ink" style={{ paddingBottom: 'calc(1rem + max(env(safe-area-inset-bottom), var(--overlay-bottom, 0px)))' }}>
       {won ? (<>
         <span className="gb-fin-flash pointer-events-none absolute inset-0 bg-white" aria-hidden />
         <span className="gb-fin-ring pointer-events-none absolute left-1/2 top-[40%] block h-[90vmin] w-[90vmin] rounded-full border-[3px]" style={{ borderColor: accent, boxShadow: `0 0 40px ${accent}55` }} aria-hidden />

@@ -63,8 +63,10 @@ export function BuyPanel({ deckName, entries, cards, onCardTap, onCollectionChan
         </div>
         <div className="text-right">
           <p className="text-sm text-muted">{list.unpriced ? `${list.unpriced} without a price` : 'Total'}</p>
-          <p className="font-display text-3xl font-bold tabular-nums text-fin">{yen(list.totalYen)}</p>
-          {conv(list.totalYen) && <p className="text-sm tabular-nums text-muted">≈ {conv(list.totalYen)}</p>}
+          {list.totalYen > 0 ? (<>
+            <p className="font-display text-3xl font-bold tabular-nums text-fin">{yen(list.totalYen)}</p>
+            {conv(list.totalYen) && <p className="text-sm tabular-nums text-muted">≈ {conv(list.totalYen)}</p>}
+          </>) : <p className="font-display text-xl font-bold text-muted">No prices yet</p>}
         </div>
       </div>
       <label className="-mt-2 flex items-center justify-end gap-2 text-xs text-muted">Show prices in

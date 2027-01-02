@@ -94,12 +94,12 @@ function Screen({ onClose, cards, collection, onAdd }: Props) {
   const name = set ? (set.name === set.code ? set.code : `${set.code} · ${set.name}`) : ''
 
   return (
-    <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Open a pack" onKeyDown={e => e.key === 'Escape' && onClose()}
+    <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Open a pack" onKeyDown={e => e.key === 'Escape' && saving !== 'busy' && onClose()}
       className="fixed inset-0 z-50 flex flex-col bg-base outline-none"
       style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'max(env(safe-area-inset-bottom), var(--overlay-bottom, 0px))' }}>
       <div className="mx-auto flex w-full max-w-md items-center justify-between gap-3 px-4 py-2">
         <h2 className="truncate text-lg font-bold">{stage === 'pick' ? 'Pick a set' : name}</h2>
-        <button className="btn-ghost h-11 w-11 shrink-0 p-0 text-xl" onClick={onClose} aria-label="Close">×</button>
+        <button className="btn-ghost h-11 w-11 shrink-0 p-0 text-xl disabled:opacity-40" onClick={onClose} disabled={saving === 'busy'} aria-label="Close">×</button>
       </div>
 
       {stage === 'pick' && (

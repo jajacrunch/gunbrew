@@ -253,9 +253,12 @@ export function createCloudStore(url: string, anonKey: string): Store {
       let ch: ReturnType<typeof sb.channel> | null = null
       let rejoin: ReturnType<typeof setTimeout> | null = null
       // live updates, rejoined if the connection drops
-      const join = () => {
+      const join = async () => {
         if (stopped) return
-        const c = sb.channel(`room:${id}:${Date.now()}`, { config: { presence: { key: crypto.randomUUID() } } })
+        // both phones must share one topic for presence and reactions, so clear any leftover copy first
+        await Promise.all(sb.getChannels().filter(x => x.topic === `realtime:room:${id}`).map(x => sb.removeChannel(x)))
+        if (stopped || ch) return
+        const c = sb.channel(`room:${id}`, { config: { presence: { key: crypto.randomUUID() } } })
           .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'battle_rooms', filter: `id=eq.${id}` }, p => onRoom(toRoom(p.new as RoomRow)))
           .on('broadcast', { event: 'emote' }, p => { const e = p.payload as { text: string; uid: string }; if (e?.uid !== me) onEmote?.(e) })
           .on('presence', { event: 'sync' }, () => {
@@ -271,7 +274,8 @@ export function createCloudStore(url: string, anonKey: string): Store {
             ch = null
             if (liveRooms.get(id) === c) liveRooms.delete(id)
             void sb.removeChannel(c)
-            if (!rejoin) rejoin = setTimeout(() => { rejoin = null; join() }, 2000)
+            // wait for the old channel to go before joining the same topic again
+            if (!rejoin) rejoin = setTimeout(() => { rejoin = null; void join() }, 2000)
           }
         })
       }
@@ -284,10 +288,10 @@ export function createCloudStore(url: string, anonKey: string): Store {
         } catch { /* offline: try again next tick */ }
       }
       const tick = setInterval(() => { void poll() }, 4000)
-      const wake = () => { void poll(); if (!ch && !rejoin) join() }
+      const wake = () => { void poll(); if (!ch && !rejoin) void join() }
       window.addEventListener('online', wake)
       document.addEventListener('visibilitychange', wake)
-      void uid().then(u => { me = u ?? ''; myUid = me; join() })
+      void uid().then(u => { me = u ?? ''; myUid = me; void join() })
       return () => {
         stopped = true
         clearInterval(tick)

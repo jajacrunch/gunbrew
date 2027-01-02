@@ -31,6 +31,7 @@ export function Meta() {
       <PageTitle>Meta</PageTitle>
       {/* official results only: top 8 lists from BANDAI TCG+, synced each night */}
       <ErrorNote error={error} />
+      {store.mode === 'local' && <p className="text-sm text-muted">Sign in to see official tournament results.</p>}
       {store.mode !== 'local' && (events?.length ?? 0) > 0 && (
         <>
           <h2 className="mb-1 text-lg font-semibold">Official tournament results</h2>

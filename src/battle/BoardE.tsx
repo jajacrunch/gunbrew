@@ -39,7 +39,7 @@ const cardOpt = (o: Opt | null): Obj | null => (o && typeof o === 'object' && 'C
 
 const TITLE: Partial<Record<Why, string>> = {
   Block: 'Block this attack?', Burst: 'Burst! Use its effect?', Target: 'Choose', May: 'Use this effect?', Look: 'Pick from these cards',
-  OrderCards: 'Put these cards in order', OnTop: 'Which card goes on top?', ExForCost: 'Use EX Resources to pay?', Number: 'Choose a number',
+  OrderCards: 'Put these cards in order', OnTop: 'Which card goes on top?', ExForCost: 'Spend your EX Resource on this?', Number: 'Choose a number',
   Mode: 'Choose an effect', Replace: 'Use this effect instead?', Discard: 'Discard', Development: 'Use Development?', MakeRoom: 'Your board is full: pick a unit to trash',
   OrderEffects: 'Which effect goes first?', GoFirst: 'Who goes first?', Redraw: 'Redraw your hand?', Direction: 'Choose a direction',
 }
@@ -230,7 +230,7 @@ function FxLayer({ view, root, me, onHurt }: { view: View; root: RefObject<HTMLE
     if (!el) return
     el.style.setProperty('--lx', `${(to.x + to.w / 2 - from.x - from.w / 2) * 0.32}px`)
     el.style.setProperty('--ly', `${(to.y + to.h / 2 - from.y - from.h / 2) * 0.32}px`)
-    replay(el, 'gb-lunge', 520)
+    replay(el, 'gb-surge', 520)
   }
   const rects = useRef(new Map<number, R>())
   const prev = useRef<View | null>(null)
@@ -410,7 +410,11 @@ function attackPreview(att: CardV, target: CardV | 'player', area: { shields: nu
     if ((area?.shields ?? 0) > 0) return { text: `Breaks a shield${block}`, good: true }
     return { text: `Finishing blow${block}`, good: true }
   }
-  const kills = att.ap >= target.hp - target.damage, dies = target.ap >= att.hp - att.damage
+  // First Strike deals its damage first, so a unit it destroys never hits back
+  const fs = (u: CardV) => hasKw(u, 'FirstStrike') || hasKw(u, 'First Strike')
+  let kills = att.ap >= target.hp - target.damage, dies = target.ap >= att.hp - att.damage
+  if (kills && fs(att) && !fs(target)) dies = false
+  if (dies && fs(target) && !fs(att)) kills = false
   if (kills && dies) return { text: 'Trade: both destroyed', good: true }
   if (kills) return { text: 'Destroys it', good: true }
   if (dies) return { text: 'Your unit is destroyed', good: false }
@@ -429,7 +433,6 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
     // restart the shake without remounting the table
     const el = root.current
     if (el) { el.classList.remove('gb-quake'); void el.offsetWidth; el.classList.add('gb-quake') }
-    try { navigator.vibrate?.([40, 30, 60]) } catch { /* not supported */ }
   }, [])
   const [sheet, setSheet] = useState<SheetState>(null)
   const [selected, setSelected] = useState<Obj | null>(null) // my unit picked to attack/use
@@ -479,9 +482,13 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
   const lethal = (() => {
     const a = view.areas.find(x => x.side === view.players[1 - me].side)
     if (!a) return false
-    const attackers = [...idx.attack.values()].filter(ts => ts.some(t => t.target === 'player')).length
-    const blockers = view.players[1 - me].battle.some(u => !u.rested && hasKw(u, 'Blocker'))
-    return !blockers && attackers > a.shields + a.base.length
+    const aps = [...idx.attack.entries()].filter(([, ts]) => ts.some(t => t.target === 'player'))
+      .map(([o]) => view.players[me].battle.find(u => u.obj === o)?.ap ?? 0).sort((x, y) => y - x)
+    if (view.players[1 - me].battle.some(u => !u.rested && hasKw(u, 'Blocker'))) return false
+    let i = 0
+    const base = a.base[0]
+    if (base) { let hp = base.hp - base.damage; while (hp > 0 && i < aps.length) hp -= aps[i++]; if (hp > 0) return false }
+    return aps.length - i > a.shields
   })()
   const autoKey = JSON.stringify([view.turn, ask?.why, ask?.picked, live, !!error])
   // when a helper is about to answer, don't flash its prompt
@@ -700,7 +707,7 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
               const c = cardOpt(o)
               return c != null && n
                 ? <button key={JSON.stringify(o)} onClick={() => send(a)} className="flex w-16 shrink-0 flex-col items-center gap-1 text-[10px] leading-tight" aria-label={name(n)}><Face db={db} c={{ number: n }} className="w-16" /><span className="line-clamp-2 text-center">{name(n)}</span></button>
-                : <button key={JSON.stringify(o)} onClick={() => send(a)} className={`h-10 shrink-0 rounded-lg px-4 text-sm font-semibold ${o === 'Yes' ? 'bg-fin text-fin-ink' : 'bg-white/10'}`}>{optLabel(o, n, db, me)}</button>
+                : <button key={JSON.stringify(o)} onClick={() => send(a)} className={`h-11 shrink-0 rounded-lg px-4 text-sm font-semibold ${o === 'Yes' ? 'bg-fin text-fin-ink' : 'bg-white/10'}`}>{ask?.why === 'ExForCost' && typeof o === 'object' && 'Num' in o ? (o.Num === 0 ? 'Keep EX' : `Spend ${o.Num} EX`) : optLabel(o, n, db, me)}</button>
             })}
           </div>
         )}
@@ -801,11 +808,11 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
       <Spotlight db={db} spots={spots} me={me} oppLabel={oppLabel} />
       <div className="gb-mat flex min-h-0 flex-1 flex-col landscape:min-w-0">
         <header className="flex items-center gap-2 px-2" style={{ paddingTop: 'calc(0.4rem + env(safe-area-inset-top))' }}>
-          <button onClick={() => setSheet({ kind: 'menu' })} aria-label="Menu" className="grid h-9 w-9 place-items-center rounded-full bg-white/5 text-[#c9d0e4]">
+          <button onClick={() => setSheet({ kind: 'menu' })} aria-label="Menu" className="grid h-11 w-11 place-items-center rounded-full bg-white/5 text-[#c9d0e4]">
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>
           </button>
           <div className="min-w-0 leading-tight"><b className="block truncate text-sm">{oppLabel}</b><span className="text-[11px] text-muted">{oppStatus ?? `Deck ${opp.deck}`}</span></div>
-          <button className="ml-auto flex items-center" onClick={() => setSheet({ kind: 'trash', who: 1 - me })} aria-label={`${oppLabel} has ${opp.hand.count} cards; see their trash`}>
+          <button className="ml-auto flex items-center" onClick={() => setSheet({ kind: 'trash', who: 1 - me })} aria-label={`${oppLabel} has ${opp.hand.count} cards in hand. Tap to see their trash`}>
             {Array.from({ length: Math.min(opp.hand.count, 8) }, (_, i) => <Back key={i} className={`w-[18px] ${i ? '-ml-3' : ''}`} />)}
             <span className="ml-1.5 font-display text-xs font-bold text-[#c9d0e4]">{opp.hand.count}</span>
           </button>

@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import type { CardSet } from '../lib/cardMap'
 
 let cache: Promise<CardSet[]> | null = null
-export const loadSets = () => (cache ??= fetch('/sets.json').then(r => r.json()).catch(() => []))
+// a failed load isn't remembered, so the next open tries again
+export const loadSets = () => (cache ??= fetch('/sets.json').then(r => r.json()).catch(() => { cache = null; return [] }))
 
 const GROUPS: [CardSet['group'], string][] = [['booster', 'Boosters'], ['starter', 'Starter decks'], ['extra', 'Extra'], ['other', 'Other']]
 

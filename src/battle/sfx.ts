@@ -20,6 +20,11 @@ export function useFeel(): [FeelSettings, (s: FeelSettings) => void] {
 }
 
 let ctx: AudioContext | null = null
+// iPhones only allow sound after a tap, so wake the audio on the first touch
+if (typeof window !== 'undefined') {
+  const unlock = () => { audio(); window.removeEventListener('pointerdown', unlock) }
+  window.addEventListener('pointerdown', unlock)
+}
 function audio(): AudioContext | null {
   if (!getFeel().sound || typeof window === 'undefined') return null
   try {

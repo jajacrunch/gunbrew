@@ -23,8 +23,8 @@ function usePref<T extends string>(key: string, fallback: T): [T, (v: T) => void
 function Steps({ e, onChange }: { e: DeckEntry; onChange: (e: DeckEntry, d: number) => void }) {
   return (
     <div className="flex items-center gap-1">
-      <button className="btn-ghost h-8 w-8 p-0" onClick={() => onChange(e, -1)} aria-label={`Remove one ${e.cardId}`}>−</button>
-      <button className="btn-ghost h-8 w-8 p-0" onClick={() => onChange(e, 1)} aria-label={`Add one ${e.cardId}`}>+</button>
+      <button className="btn-ghost h-11 w-11 p-0" onClick={() => onChange(e, -1)} aria-label={`Remove one ${e.cardId}`}>−</button>
+      <button className="btn-ghost h-11 w-11 p-0" onClick={() => onChange(e, 1)} aria-label={`Add one ${e.cardId}`}>+</button>
     </div>
   )
 }

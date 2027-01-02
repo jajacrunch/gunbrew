@@ -297,15 +297,15 @@ function Emotes({ onSend, theirs, mine, oppName }: { onSend: (t: string) => void
   const send = (t: string) => { if (cool) return; onSend(t); setOpen(false); setCool(true); setTimeout(() => setCool(false), 2500) }
   return (
     <>
-      {theirs && <span key={theirs.at} className="gb-emote pointer-events-none fixed left-1/2 top-[74px] z-[48] -translate-x-1/2 rounded-2xl bg-[#d8392f] px-4 py-2 font-display text-sm font-bold text-white shadow-[0_6px_20px_#000b]" role="status">{oppName}: {theirs.text}</span>}
-      {mine && <span key={mine.at} className="gb-emote pointer-events-none fixed left-1/2 bottom-[210px] z-[48] -translate-x-1/2 rounded-2xl bg-[#2f63e0] px-4 py-2 font-display text-sm font-bold text-white shadow-[0_6px_20px_#000b]">{mine.text}</span>}
-      <div className="fixed right-3 top-[41%] z-[48] flex flex-col items-end gap-1.5">
+      {theirs && <span key={theirs.at} className="gb-emote pointer-events-none fixed inset-x-6 top-[74px] z-[48] mx-auto w-fit max-w-[calc(100%-3rem)] truncate rounded-2xl bg-[#d8392f] px-4 py-2 font-display text-sm font-bold text-white shadow-[0_6px_20px_#000b]" role="status">{oppName}: {theirs.text}</span>}
+      {mine && <span key={mine.at} className="gb-emote pointer-events-none fixed inset-x-6 bottom-[210px] z-[48] mx-auto w-fit rounded-2xl bg-[#2f63e0] px-4 py-2 font-display text-sm font-bold text-white shadow-[0_6px_20px_#000b]">{mine.text}</span>}
+      <div className="fixed right-3 top-[30%] z-[48] flex flex-row-reverse items-start gap-1.5">
         <button className="grid h-11 w-11 place-items-center rounded-full bg-[#262d37]/90 text-lg shadow-lg ring-1 ring-white/10 disabled:opacity-40" aria-label="Send a reaction" aria-expanded={open} disabled={cool} onClick={() => setOpen(o => !o)}>
           <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" /></svg>
         </button>
-        {open && EMOTES.map((t, i) => (
+        {open && <div className="flex max-w-[230px] flex-wrap justify-end gap-1.5">{EMOTES.map((t, i) => (
           <button key={t} className="gb-rise h-10 rounded-full bg-[#262d37] px-4 text-sm font-semibold shadow-lg ring-1 ring-white/10 active:bg-fin active:text-fin-ink" style={{ animationDelay: `${i * 30}ms` }} onClick={() => send(t)}>{t}</button>
-        ))}
+        ))}</div>}
       </div>
     </>
   )

@@ -48,7 +48,9 @@ export function useEngineMatch(decks: [EngineDeck, EngineDeck], level: Difficult
     const t = setTimeout(() => {
       const mm = match.current
       if (!mm) return
-      const a = chooseAction(mm, AI, level)
+      // test hook: the AI gives up at once, to reach the game-over screen quickly
+      const quit = (() => { try { return localStorage.getItem('gcg:testAiConcede') === '1' } catch { return false } })()
+      const a = quit ? mm.actions(AI).find(x => x.act === 'Concede') ?? null : chooseAction(mm, AI, level)
       const n0 = mm.log(ME).length
       if (a) { try { mm.apply(a) } catch { /* engine refused; ask again next render */ } }
       // the AI acting, or its pass settling a fight you've now seen, ends your undo

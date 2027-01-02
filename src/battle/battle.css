@@ -320,7 +320,7 @@
 
 /* attacker surges at its target, target jolts when hit */
 @keyframes gb-lunge-k { 0% { transform: none } 35% { transform: translate(var(--lx), var(--ly)) scale(1.08) } 55% { transform: translate(calc(var(--lx) * .8), calc(var(--ly) * .8)) scale(1.05) } 100% { transform: none } }
-.gb-lunge { animation: gb-lunge-k .5s cubic-bezier(.3,.7,.3,1); z-index: 30; position: relative }
+.gb-surge { animation: gb-lunge-k .5s cubic-bezier(.3,.7,.3,1); z-index: 30; position: relative }
 @keyframes gb-hit-k { 0%, 100% { transform: none } 15% { transform: translate(-5px, 2px) rotate(-2deg); filter: brightness(2) saturate(.3) } 35% { transform: translate(4px, -2px) rotate(1.5deg) } 55% { transform: translate(-3px, 1px) } 75% { transform: translate(2px, 0) } }
 .gb-hit { animation: gb-hit-k .42s ease-out }
 /* a destroyed unit breaks into plates */
@@ -331,12 +331,12 @@
 .gb-link-ring { animation: gb-link-ring-k 1.1s ease-out forwards }
 @keyframes gb-link-stamp-k { 0% { transform: translate(-50%, -50%) scale(2.4); opacity: 0 } 25% { transform: translate(-50%, -50%) scale(.95); opacity: 1 } 35% { transform: translate(-50%, -50%) scale(1.05) } 80% { opacity: 1 } 100% { transform: translate(-50%, -80%) scale(1); opacity: 0 } }
 .gb-link-stamp { animation: gb-link-stamp-k 1.2s cubic-bezier(.2,.9,.3,1) forwards; text-shadow: 0 2px 0 #5a3d00, 0 0 18px #ffb300 }
-@media (prefers-reduced-motion: reduce) { .gb-lunge, .gb-hit, .gb-frag, .gb-link-stamp { animation: none } }
+@media (prefers-reduced-motion: reduce) { .gb-surge, .gb-hit { animation: none } .gb-frag, .gb-link-ring, .gb-link-stamp { display: none } }
 
 @keyframes gb-lethal-k { 0%, 100% { opacity: 1 } 50% { opacity: .55 } }
 .gb-lethal { animation: gb-lethal-k 1s ease-in-out infinite; text-shadow: 0 0 10px #ff3b2a99 }
 @media (prefers-reduced-motion: reduce) { .gb-lethal { animation: none } }
 
-@keyframes gb-emote-k { 0% { transform: translate(-50%, 10px) scale(.6); opacity: 0 } 15% { transform: translate(-50%, 0) scale(1.08); opacity: 1 } 25% { transform: translate(-50%, 0) scale(1) } 85% { opacity: 1 } 100% { transform: translate(-50%, -12px); opacity: 0 } }
+@keyframes gb-emote-k { 0% { transform: translateY(10px) scale(.6); opacity: 0 } 15% { transform: scale(1.08); opacity: 1 } 25% { transform: none } 85% { opacity: 1 } 100% { transform: translateY(-12px); opacity: 0 } }
 .gb-emote { animation: gb-emote-k 2.4s ease-out forwards }
 @media (prefers-reduced-motion: reduce) { .gb-emote { animation: none } }
