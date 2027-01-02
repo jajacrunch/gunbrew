@@ -7,7 +7,6 @@ import { ColourPip, ColourPips } from '../components/CardImage'
 import { DeckGrid } from '../components/DeckGrid'
 import { ExportPanel } from '../components/ExportPanel'
 import { BuyPanel } from '../components/BuyPanel'
-import { BuildList } from '../components/BuildList'
 import { useCardSheet } from '../hooks/useCardSheet'
 import { ErrorNote, PageTitle } from '../components/Layout'
 import { missingCards } from '../lib/stats'
@@ -65,7 +64,6 @@ export function Meta() {
               ))}
             </div>
           )}
-          <BuildList events={shown} rankLabel={RANK} />
           {events && shown.length === 0 && <p className="py-6 text-sm text-muted">No decks match those filters.</p>}
           <div className="flex flex-col gap-4">
             {shown.map(ev => (
