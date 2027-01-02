@@ -91,5 +91,8 @@ export function useEngineMatch(decks: [EngineDeck, EngineDeck], level: Difficult
     refresh()
   }, [refresh])
 
-  return { view, actions, log, spots, error, clearError: () => setError(''), failed, thinking, send, undo, undoSteps: thinking ? [] : undoable.current.map(u => u.label), canUndo: undoable.current.length > 0 && !thinking }
+  // the game so far, read straight from the engine (for saving replays)
+  const snapshot = useCallback(() => (match.current ? { record: match.current.record, view: match.current.view(ME) } : null), [])
+
+  return { snapshot, view, actions, log, spots, error, clearError: () => setError(''), failed, thinking, send, undo, undoSteps: thinking ? [] : undoable.current.map(u => u.label), canUndo: undoable.current.length > 0 && !thinking }
 }

@@ -26,6 +26,8 @@ interface Props {
   thinking?: boolean
   spots?: Spot[] // played cards and Bursts, for the spotlight
   onLeave: () => void
+  readOnly?: boolean // replays: look, don't touch
+  controls?: ReactNode // shown instead of the action bar when read-only
 }
 export type Spot = { id: number; player: number; number: string; burst: boolean }
 
@@ -499,7 +501,7 @@ function attackPreview(att: CardV, target: CardV | 'player', area: { shields: nu
 type SheetState = { kind: 'hand'; obj: Obj; number: string } | { kind: 'unit'; u: CardV; mine: boolean } | { kind: 'card'; number: string } | { kind: 'log' } | { kind: 'menu' } | { kind: 'assist' } | { kind: 'trash'; who: number } | { kind: 'undo' } | null
 
 // ---------- the board ----------
-export function BoardE({ db, view, actions, me, send, log, error, clearError, undo, oppLabel, oppStatus, timer, extra, thinking, spots = [], onLeave }: Props) {
+export function BoardE({ db, view, actions, me, send, log, error, clearError, undo, oppLabel, oppStatus, timer, extra, thinking, spots = [], onLeave, readOnly, controls }: Props) {
   const root = useRef<HTMLDivElement>(null)
   const [hurt, setHurt] = useState(0)
   const onHurt = useCallback(() => {
@@ -517,7 +519,7 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
   const my = view.players[me], opp = view.players[1 - me]
   const myArea = view.areas.find(a => a.side === my.side), oppArea = view.areas.find(a => a.side === opp.side)
   const ask = view.ask
-  const live = actions.filter(a => a.act !== 'Concede')
+  const live = readOnly ? [] : actions.filter(a => a.act !== 'Concede')
   const myAsk = ask && live.length > 0 ? ask : null
   const free = myAsk?.why === 'Main'
   const actionStep = myAsk?.why === 'Action'
@@ -640,7 +642,8 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
   const [drag, setDrag] = useState<Drag | null>(null)
   const dragRef = useRef<Drag | null>(null)
   const swallowClick = useRef(false)
-  const seenHand = useRef<Set<Obj>>(new Set())
+  // a replay jumps around, so its opening hand doesn't fly in
+  const seenHand = useRef<Set<Obj>>(new Set(readOnly ? view.players[me].hand.own.map(([o]) => o) : []))
   const handHold = useRef<{ t: ReturnType<typeof setTimeout>; x: number; y: number; fired: boolean } | null>(null)
   const holdHand = (obj: Obj, number: string) => ({
     onPointerDown: (e: RPointerEvent) => {
@@ -784,7 +787,7 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
   const name = (n: string) => db.get(n)?.name ?? n
   const sel = selected != null ? my.battle.find(u => u.obj === selected) : undefined
 
-  const status = view.outcome ? 'Game over' : myAsk ? (free ? 'Your turn' : actionStep ? 'Respond?' : 'Your choice') : thinking ? `${oppLabel} is thinking…` : myTurn ? 'Waiting…' : `${oppLabel}'s turn`
+  const status = view.outcome ? 'Game over' : readOnly ? `Turn ${view.turn} · ${myTurn ? 'Your turn' : `${oppLabel}'s turn`}` : myAsk ? (free ? 'Your turn' : actionStep ? 'Respond?' : 'Your choice') : thinking ? `${oppLabel} is thinking…` : myTurn ? 'Waiting…' : `${oppLabel}'s turn`
   const lastLine = log.at(-1)
 
   // choice tray for any engine question
@@ -923,8 +926,9 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
       <Spotlight db={db} spots={spots} me={me} oppLabel={oppLabel} />
       <div className="gb-mat flex min-h-0 flex-1 flex-col landscape:min-w-0">
         <header className="flex items-center gap-2 px-2" style={{ paddingTop: 'calc(0.4rem + env(safe-area-inset-top))' }}>
-          <button onClick={() => setSheet({ kind: 'menu' })} aria-label="Menu" className="grid h-11 w-11 place-items-center rounded-full bg-white/5 text-[#c9d0e4]">
-            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>
+          <button onClick={() => (readOnly ? onLeave() : setSheet({ kind: 'menu' }))} aria-label={readOnly ? 'Close replay' : 'Menu'} className="grid h-11 w-11 place-items-center rounded-full bg-white/5 text-[#c9d0e4]">
+            {readOnly ? <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="m15 6-6 6 6 6" /></svg>
+              : <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>}
           </button>
           <div className="min-w-0 leading-tight"><b className="block truncate text-sm">{oppLabel}</b><span className="text-[11px] text-muted">{oppStatus ?? `Deck ${opp.deck}`}</span></div>
           <button className="ml-auto flex items-center" onClick={() => setSheet({ kind: 'trash', who: 1 - me })} aria-label={`${oppLabel} has ${opp.hand.count} cards in hand. Tap to see their trash`}>
@@ -984,7 +988,7 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
               const pickable = picking && idx.picks.has(obj)
               const n = hand.length, mid = (n - 1) / 2, rot = (i - mid) * Math.min(6, 30 / n), lift = Math.min(12, Math.abs(i - mid) * (n > 7 ? 1.5 : 3))
               return (
-                <button key={obj} type="button" onClick={() => { if (swallowClick.current || handHoldFired()) return; if (pickable) send(idx.picks.get(obj)!); else setSheet({ kind: 'hand', obj, number }) }}
+                <button key={obj} type="button" onClick={() => { if (swallowClick.current || handHoldFired()) return; if (readOnly) setSheet({ kind: 'card', number }); else if (pickable) send(idx.picks.get(obj)!); else setSheet({ kind: 'hand', obj, number }) }}
                   {...holdHand(obj, number)} onContextMenu={e => e.preventDefault()}
                   onPointerDown={e => { holdHand(obj, number).onPointerDown(e); if (free && ok) startHandDrag(obj, number)(e) }}
                   aria-label={`${c?.name ?? number}${ok ? ', can play. Drag it up to play' : ''}`}
@@ -999,7 +1003,7 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
             })}
           </div>
         </section>
-        <div className="flex items-center gap-2 px-3 pt-1" style={{ paddingBottom: 'calc(0.5rem + max(env(safe-area-inset-bottom), var(--overlay-bottom, 0px)))' }}>
+        {readOnly ? controls : <div className="flex items-center gap-2 px-3 pt-1" style={{ paddingBottom: 'calc(0.5rem + max(env(safe-area-inset-bottom), var(--overlay-bottom, 0px)))' }}>
           <button className="grid h-11 w-11 place-items-center rounded-full bg-white/5" onClick={() => setSheet({ kind: 'log' })} aria-label="Game log">
             <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h10" /></svg></button>
           {undo && <button className="flex h-11 items-center gap-1.5 rounded-full bg-white/5 px-4 text-sm disabled:opacity-40" disabled={!undo.enabled} onClick={() => (undo.steps && undo.steps.length > 1 && undo.runTo ? setSheet({ kind: 'undo' }) : undo.run())}>
@@ -1010,7 +1014,7 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
             {free && nothingToDo && !lethal && !confirmEnd && <span className="gb-rise text-[10px] font-semibold text-fin">Nothing left to do</span>}
             <button className={`btn-primary gb-plate h-12 px-7 font-display text-base font-bold tracking-wide disabled:opacity-40 ${free && nothingToDo ? 'gb-ready' : ''}`} disabled={!idx.end} onClick={endTurn}>{confirmEnd ? 'Tap again to end' : 'End turn'}</button>
           </div>
-        </div>
+        </div>}
       </div>
 
       {error && <div role="alert" className="gb-rise fixed inset-x-4 top-[calc(3.5rem+env(safe-area-inset-top))] z-50 rounded-xl bg-bad px-4 py-3 text-sm font-semibold text-white shadow-xl" onClick={clearError}>{error}</div>}
