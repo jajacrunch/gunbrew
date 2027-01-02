@@ -11,10 +11,10 @@ export function QrView({ name, link, onClose }: { name: string; link: string; on
   useBottomSheet(true, onClose) // freezes the page behind, and the back gesture closes it
   useEffect(() => { if (!ref.current?.open) ref.current?.showModal?.() }, [])
   useEffect(() => {
-    let url = ''
-    makeQrCard(link, name).then(b => { setBlob(b); url = URL.createObjectURL(b); setSrc(url) },
-      () => setMsg('This deck is too big for a QR code. Use Copy link instead.'))
-    return () => { if (url) URL.revokeObjectURL(url) }
+    let url = '', off = false
+    makeQrCard(link, name).then(b => { if (off) return; setBlob(b); url = URL.createObjectURL(b); setSrc(url) },
+      () => { if (!off) setMsg('This deck is too big for a QR code. Use Copy link instead.') })
+    return () => { off = true; if (url) URL.revokeObjectURL(url) }
   }, [link, name])
 
   const file = `${name.replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'deck'} QR.png`

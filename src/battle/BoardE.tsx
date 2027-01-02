@@ -993,7 +993,7 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
       </div>
 
       <div className="relative flex flex-col landscape:w-[300px] landscape:justify-end">
-        {tray && <div className="gb-rise gb-panel absolute inset-x-2 bottom-full z-[48] mb-1 border-l-[3px] border-fin bg-[#262d37] p-3 shadow-[0_-8px_30px_#000a] landscape:relative landscape:inset-auto landscape:bottom-auto landscape:mx-2 landscape:mb-2 landscape:max-h-[60dvh] landscape:overflow-y-auto">{tray}</div>}
+        {tray && !sheet && <div className="gb-rise gb-panel absolute inset-x-2 bottom-full z-[48] mb-1 border-l-[3px] border-fin bg-[#262d37] p-3 shadow-[0_-8px_30px_#000a] landscape:relative landscape:inset-auto landscape:bottom-auto landscape:mx-2 landscape:mb-2 landscape:max-h-[60dvh] landscape:overflow-y-auto">{tray}</div>}
         <section ref={handRef} aria-label={`Your hand, ${hand.length} cards`} className={`gb-noscroll relative h-[126px] px-3 pt-3 landscape:h-[112px] ${handFits ? 'overflow-visible' : 'overflow-x-auto'}`}>
           <div className="mx-auto flex w-max items-end pb-1">
             {hand.map(([obj, number], i) => {

@@ -31,9 +31,9 @@ export function Layout() {
           <span className={`rounded-full px-3 py-1.5 text-xs font-semibold shadow ${ptr.ready ? 'bg-fin text-fin-ink' : 'bg-raised text-ink'}`}>{ptr.ready ? 'Release to refresh' : 'Pull to refresh'}</span>
         </div>
       )}
-      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-line bg-base px-4 pb-3" style={{ paddingTop: 'calc(0.75rem + env(safe-area-inset-top))' }}>
+      <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-line bg-base px-4 pb-3" style={{ paddingTop: 'calc(0.75rem + env(safe-area-inset-top))' }}>
         <Link to="/decks" className="flex shrink-0 items-center gap-2 font-display text-lg font-bold tracking-wider">
-          <img src="/logo-96.png" alt="" className="h-8 w-8 rounded-lg" /> Gunbrew
+          <img src="/logo-96.png" alt="" className="h-8 w-8 rounded-lg" /> <span className="gb-wordmark">Gunbrew</span>
         </Link>
         <nav className="flex items-center gap-1 text-sm">
           {store.mode === 'local' && <span className="chip" title="Saved in this browser only">Offline</span>}

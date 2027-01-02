@@ -103,18 +103,20 @@ export function Collection() {
   const [hidden, setHidden] = useState<Record<string, number>>(() => { try { return JSON.parse(localStorage.getItem('gcg:buyHidden') ?? '{}') } catch { return {} } })
   const saveHidden = (h: Record<string, number>) => { setHidden(h); try { localStorage.setItem('gcg:buyHidden', JSON.stringify(h)) } catch { /* ignore */ } }
   const [showHidden, setShowHidden] = useState(false)
-  const [undo, setUndo] = useState<{ label: string; run: () => void } | null>(null)
+  const [undo, setUndo] = useState<{ id: number; label: string; run: () => void } | null>(null)
   const visibleBuy = toBuy.filter(r => showHidden || !(hidden[r.cardId] >= r.toBuy))
   const hiddenCount = toBuy.length - toBuy.filter(r => !(hidden[r.cardId] >= r.toBuy)).length
   const totalToBuy = toBuy.filter(r => !(hidden[r.cardId] >= r.toBuy)).reduce((n, r) => n + r.toBuy, 0)
-  const flash = (label: string, run: () => void) => { setUndo({ label, run }); window.setTimeout(() => setUndo(u => (u?.label === label ? null : u)), 5000) }
+  const flash = (label: string, run: () => void) => { const id = Date.now() + Math.random(); setUndo({ id, label, run }); window.setTimeout(() => setUndo(u => (u?.id === id ? null : u)), 5000) }
   const removeBuy = (r: (typeof toBuy)[number]) => {
     const item = c[r.cardId]
     const name = cards?.get(r.cardId)?.name ?? r.cardId
-    if ((item?.wanted ?? 0) >= r.need) {
-      // only on the list because you added it: clear it
+    if ((item?.wanted ?? 0) > 0) {
+      // clear your own want, and hide it too in case a deck still needs it
+      const before = hidden
       void set(r.cardId, { ...item, wanted: 0 })
-      flash(`Removed ${name}`, () => void set(r.cardId, item))
+      saveHidden({ ...hidden, [r.cardId]: r.toBuy })
+      flash(`Removed ${name}`, () => { void set(r.cardId, item); saveHidden(before) })
     } else {
       const before = hidden
       saveHidden({ ...hidden, [r.cardId]: r.toBuy })
@@ -129,7 +131,7 @@ export function Collection() {
   // share what you're looking for, e.g. in a trade chat
   const [wantMsg, setWantMsg] = useState<string | null>(null)
   const copyWants = async () => {
-    const text = listText('Cards I want', toBuy.map(r => ({ cardId: r.cardId, qty: r.toBuy })), cards ?? new Map())
+    const text = listText('Cards I want', toBuy.filter(r => !(hidden[r.cardId] >= r.toBuy)).map(r => ({ cardId: r.cardId, qty: r.toBuy })), cards ?? new Map())
     try { await navigator.clipboard.writeText(text); setWantMsg('List copied') } catch { setWantMsg(`Copy blocked. Here it is:\n${text}`) }
   }
   const decksUse = useMemo(() => {

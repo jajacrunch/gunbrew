@@ -73,7 +73,7 @@ export function CardSheet({ cardId, card, qtyInDeck, onClose, onAdd, onRemove, a
           {versions.length > 0 && (
             <div className="mt-4">
               <p className="mb-1.5 text-xs text-muted">{versions.length} versions</p>
-              <ul data-no-swipe className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" aria-label="Card versions">
+              <ul data-no-swipe className="-mx-1 flex min-h-24 gap-2 overflow-x-auto px-1 pb-1" aria-label="Card versions">
                 {versions.map(v => (
                   <li key={v.id || 'base'} className="w-16 shrink-0">
                     <button className={`block w-full rounded-md ring-2 ${shown === v.id ? 'ring-fin' : 'ring-transparent'}`} onClick={() => setShown(v.id)} aria-label={`Show ${v.rarity || 'normal'} version`} aria-pressed={shown === v.id}>

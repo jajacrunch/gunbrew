@@ -95,7 +95,7 @@ function SealedPack({ set, onOpen }: { set: CardSet; onOpen: () => void }) {
   const label = `${set.code}${set.name && set.name !== set.code ? ` · ${set.name}` : ''}`
   const face = (
     <>
-      <img src={art.src} alt="" className="gb-fpack-art" draggable={false} onLoad={() => setReady(true)} ref={el => { if (el?.complete && el.naturalWidth) setReady(true) }} />
+      <img src={art.src} alt="" className="gb-fpack-art" draggable={false} onLoad={() => setReady(true)} onError={() => setReady(true)} ref={el => { if (el?.complete && el.naturalWidth) setReady(true) }} />
       {/* the set name, printed on the pack */}
       <span className={`gb-fpack-name ${art.cover ? 'is-cover' : ''}`} style={{ top: `${art.nameY}%` }}>{label}</span>
       {art.logo && <img src="/logo-96.png" alt="" className="gb-fpack-logo" draggable={false} style={{ top: `${art.logo.y}%`, width: `${art.logo.size}%` }} />}

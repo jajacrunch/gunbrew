@@ -14,8 +14,9 @@ export function useCardSheet(cards: Map<string, Card> | null, edit?: { entries: 
   const considering = inZone('consider')
   const entry = id && edit ? edit.entries.find(e => e.cardId === id && e.qty > 0) : undefined
   const move = id && edit && zone === 'main' ? (
-    considering
-      ? <button className="btn-ghost" onClick={() => edit.set(moveZone(edit.entries, id, 'consider', 'main'))}>Move {considering} into deck</button>
+    // only as many as fit under the 4-copy limit
+    considering && (qty ?? 0) < 4
+      ? <button className="btn-ghost" onClick={() => { const n = Math.min(considering, 4 - (qty ?? 0)); edit.set(changeQty(changeQty(edit.entries, id, 'consider', -n), id, 'main', n)) }}>Move {Math.min(considering, 4 - (qty ?? 0))} into deck</button>
       : qty
         ? <button className="btn-ghost" onClick={() => edit.set(moveZone(edit.entries, id, 'main', 'consider'))}>Move to Considering</button>
         : <button className="btn-ghost" onClick={() => edit.set(changeQty(edit.entries, id, 'consider', 1))}>Add to Considering</button>

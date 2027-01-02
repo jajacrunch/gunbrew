@@ -129,6 +129,7 @@ export function saveBlob(blob: Blob, fileName: string) {
 type Detector = { detect(s: CanvasImageSource): Promise<{ rawValue: string }[]> }
 const Native = () => (window as unknown as { BarcodeDetector?: new (o: { formats: string[] }) => Detector }).BarcodeDetector
 let native: Detector | null | undefined
+let scan: HTMLCanvasElement | undefined
 
 export async function readQr(source: HTMLVideoElement | HTMLImageElement | ImageBitmap): Promise<string | null> {
   if (native === undefined) { const N = Native(); native = N ? new N({ formats: ['qr_code'] }) : null }
@@ -141,7 +142,10 @@ export async function readQr(source: HTMLVideoElement | HTMLImageElement | Image
   // big photos are scaled down: faster, and jsQR copes better
   const k = Math.min(1, 1200 / Math.max(w, h))
   const cw = Math.round(w * k), ch = Math.round(h * k)
-  const c = document.createElement('canvas'); c.width = cw; c.height = ch
+  // one canvas reused for every camera frame (phones limit canvas memory)
+  scan ??= document.createElement('canvas')
+  const c = scan
+  if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch }
   const g = c.getContext('2d', { willReadFrequently: true })!
   g.drawImage(source, 0, 0, cw, ch)
   const { default: jsQR } = await import('jsqr')

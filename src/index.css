@@ -156,3 +156,5 @@ dialog.is-closing::backdrop { animation: fade-out .2s ease-in forwards; }
 .gb-qr-in { animation: pop-in .35s var(--ease-out); }
 .gb-toast { animation: toast-in .3s var(--ease-out); }
 @keyframes toast-in { from { opacity: 0; transform: translateY(12px); } }
+/* extra-large text on a narrow phone: the cup alone is enough in the header */
+@media (max-width: 400px) { .text-xl-size .gb-wordmark { display: none; } }

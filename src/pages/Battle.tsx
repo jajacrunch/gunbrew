@@ -245,7 +245,9 @@ function LocalGame({ db, mine, theirs, deck, level, tutorial, onExit, onRematch 
     liveGames++
     if (!window.history.state?.game) window.history.pushState({ ...window.history.state, game: true }, '')
     let gone = false
-    const onPop = () => {
+    const onPop = (e: PopStateEvent) => {
+      // a sheet closing lands back on our guard entry: that's not leaving the game
+      if ((e.state as { game?: boolean } | null)?.game) return
       const before = gone
       gone = true
       leaveRef.current()
