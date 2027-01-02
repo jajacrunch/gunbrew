@@ -16,6 +16,13 @@ import { AI_DECKS, expand } from '../battle/aiDecks'
 import type { CardDb } from '../battle/BoardE'
 import type { Difficulty } from '../battle/eng/ai'
 import { OnlineSetup } from '../battle/Online'
+import { Simulator } from './Simulator'
+import { ReplayList, ReplayViewer } from './Replays'
+import { listReplays, type Replay } from '../lib/replays'
+import { hasPlayed, markPlayed, recordGame } from '../battle/recordGame'
+import { nextTip, passed } from '../battle/tips'
+import { CoachBubble } from '../battle/Coach'
+import { starterList } from '../battle/starterDeck'
 
 export function toDeckList(name: string, entries: DeckEntry[]): DeckList {
   const expand = (zone: DeckEntry['zone']) => entries.filter(e => e.zone === zone).flatMap(e => Array<string>(e.qty).fill(e.cardId))
@@ -53,6 +60,10 @@ export function Battle() {
   const [params, setParams] = useSearchParams()
   const joinCode = (params.get('join') ?? '').toUpperCase().slice(0, 6)
   const [online, setOnline] = useState(!!joinCode)
+  // sub-screens live in the address, so the back button works
+  const sim = params.get('sim'), replaysOpen = params.has('replays')
+  const [watching, setWatching] = useState<Replay | null>(null)
+  const [learning, setLearning] = useState<number | null>(null)
 
   const built = useMemo(() => (decks ?? []).filter(d => d.status === 'built'), [decks])
   // the battle engine checks each deck too: it refuses cards it doesn't know yet (newest sets)
@@ -79,6 +90,10 @@ export function Battle() {
 
   if (error) return <ErrorNote error={error} />
   if (!cards || !decks) return <p className="text-muted">Loading…</p>
+  if (learning !== null) return <LocalGame key={learning} db={cards} mine={starterList('You')} theirs={starterList('Starter deck')} deck={null} level="easy" tutorial onExit={() => setLearning(null)} onRematch={() => setLearning(learning + 1)} />
+  if (watching) return <ReplayViewer db={cards} replay={watching} onExit={() => setWatching(null)} />
+  if (replaysOpen) return <ReplayList onOpen={setWatching} onExit={() => setParams({})} />
+  if (sim !== null) return <Simulator decks={decks} cards={cards} initialDeck={sim || deckId} onExit={() => setParams({})} />
   if (game) return <LocalGame key={game.round} db={cards} {...game} level={level} onExit={() => setGame(null)} onRematch={() => setGame({ ...game, theirs: aiDeck(aiPick, game.deck), round: game.round + 1 })} />
   if (online && picked) return <OnlineSetup db={cards} deck={picked.d} joinCode={joinCode} onExit={() => { setOnline(false); if (joinCode) setParams({}) }} />
 
@@ -92,6 +107,13 @@ export function Battle() {
     <>
       <PageTitle>Battle</PageTitle>
       <div className="flex flex-col gap-3">
+        {!hasPlayed() && (
+          <section className="flex flex-col gap-2 rounded-2xl border-2 border-fin bg-fin/10 p-4">
+            <b className="font-display text-lg">New to the game?</b>
+            <p className="text-xs text-muted">Play a guided game with a ready-made deck. A coach explains each move as it comes up.</p>
+            <button className="btn-primary h-12" onClick={() => setLearning(0)}>Learn to play</button>
+          </section>
+        )}
         <section className="flex flex-col gap-3 rounded-2xl border-2 border-fin bg-panel p-4">
           <div>
             <b className="font-display text-lg">Vs AI</b>
@@ -144,6 +166,17 @@ export function Battle() {
           </button>
         </section>
 
+        <section className="flex flex-col gap-2 rounded-2xl border border-line bg-panel p-4">
+          <b className="font-display text-lg">Test your deck</b>
+          <p className="text-xs text-muted">Let the AI play your deck against every tournament list and see your win rate for each.</p>
+          <button className="btn-ghost h-12" onClick={() => setParams({ sim: picked?.d.id ?? '' })}>Run matchup simulator</button>
+        </section>
+
+        <div className={hasPlayed() ? 'grid grid-cols-2 gap-2' : 'grid'}>
+          <button className="btn-ghost h-12" onClick={() => setParams({ replays: '' })}>Replays ({listReplays().length})</button>
+          {hasPlayed() && <button className="btn-ghost h-12" onClick={() => setLearning(0)}>Learn to play</button>}
+        </div>
+
         <section id="your-deck" className="scroll-mt-20">
           <h2 className="mb-2 text-sm font-semibold text-muted">Your deck</h2>
           {checked.length === 0 && <p className="text-sm text-muted">No decks yet. <Link to="/decks/new" className="text-fin">Build one</Link> first.</p>}
@@ -186,7 +219,8 @@ export function engineDeck(d: DeckList): EngineDeck {
   return { main: d.main, resources }
 }
 
-function LocalGame({ db, mine, theirs, deck, level, onExit, onRematch }: { db: CardDb; mine: DeckList; theirs: DeckList; deck: Deck; level: Difficulty; onExit: () => void; onRematch: () => void }) {
+// deck is null in the guided game, which stays out of your Log
+function LocalGame({ db, mine, theirs, deck, level, tutorial, onExit, onRematch }: { db: CardDb; mine: DeckList; theirs: DeckList; deck: Deck | null; level: Difficulty; tutorial?: boolean; onExit: () => void; onRematch: () => void }) {
   const decks = useMemo<[EngineDeck, EngineDeck]>(() => [engineDeck(mine), engineDeck(theirs)], [mine, theirs])
   const [seed] = useState(() => Math.floor(Math.random() * 2 ** 31))
   const names = useCallback((n: string) => db.get(n)?.name ?? n, [db])
@@ -194,17 +228,40 @@ function LocalGame({ db, mine, theirs, deck, level, onExit, onRematch }: { db: C
   const label = `AI · ${level[0].toUpperCase()}${level.slice(1)}`
   const send = g.send
   const concede = () => { const c = g.actions.find(a => a.act === 'Concede'); if (c) send(c) }
-  const leave = () => { if (g.view?.outcome || confirm('Leave this game? It counts as a loss if you leave.')) { if (!g.view?.outcome) concede(); onExit() } }
+  const save = useCallback(() => {
+    const s = g.snapshot()
+    if (s) recordGame({ id: `ai-${seed}`, mode: 'ai', side: 0, record: s.record, view: s.view, deckNames: [deck?.name ?? 'Starter deck', theirs.name] })
+  }, [g.snapshot, seed, deck, theirs]) // eslint-disable-line react-hooks/exhaustive-deps
+  const over = !!g.view?.outcome
+  useEffect(() => { if (over) save() }, [over, save])
+  const leave = () => { if (g.view?.outcome || confirm('Leave this game? It counts as a loss if you leave.')) { if (!g.view?.outcome) { concede(); save() } onExit() } }
+
+  // the coach: one bubble at a time, gone once read or once its moment has passed
+  const [coaching, setCoaching] = useState(!!tutorial)
+  const [seen, setSeen] = useState<Set<string>>(() => new Set())
+  const [shown, setShown] = useState<string | null>(null)
+  const state = coaching && g.view ? { view: g.view, actions: g.actions, me: 0 } : null
+  const tip = state ? nextTip(state, seen) : undefined
+  if (state && shown !== (tip?.id ?? null)) {
+    if (shown && passed(shown, state)) setSeen(new Set(seen).add(shown))
+    setShown(tip?.id ?? null)
+  }
+  const ok = () => { if (tip) setSeen(new Set(seen).add(tip.id)) }
+  const skip = () => { setCoaching(false); markPlayed() }
+  const bubble = tip && <CoachBubble key={tip.id} title={tip.title} text={tip.text} onOk={ok} onSkip={g.view?.outcome ? undefined : skip} />
   if (g.failed) return <EngineFailed message={g.failed} onExit={onExit} />
   if (!g.view) return <Loading />
   const v = g.view
-  if (v.ask?.why === 'GoFirst') return <GoFirst actions={g.actions} send={send} oppName="AI" />
-  if (v.ask?.why === 'Redraw' && g.actions.some(a => a.act !== 'Concede')) return <OpeningHandE db={db} view={v} me={0} oppName={`AI (${level})`} actions={g.actions} send={send} />
+  if (v.ask?.why === 'GoFirst') return <><GoFirst actions={g.actions} send={send} oppName="AI" />{bubble}</>
+  if (v.ask?.why === 'Redraw' && g.actions.some(a => a.act !== 'Concede')) return <><OpeningHandE db={db} view={v} me={0} oppName={`AI (${level})`} actions={g.actions} send={send} />{bubble}</>
+  // in the guided game the coach has the last word before the result screen
+  const endTip = !!v.outcome && (tip?.id === 'win' || tip?.id === 'lose')
   return (
     <>
       <BoardE db={db} view={v} actions={g.actions} me={0} send={send} log={g.log} error={g.error} clearError={g.clearError} oppLabel={label} oppStatus={theirs.name} thinking={g.thinking} spots={g.spots}
         undo={{ label: 'Undo', enabled: g.canUndo, run: () => { void g.undo() }, steps: g.undoSteps, runTo: i => { void g.undo(i) } }} onLeave={leave} />
-      {v.outcome && <GameOverE db={db} view={v} me={0} log={g.log} deck={deck} eventType="Gunbrew vs AI" oppName="AI" onDone={onExit} next={onRematch} nextLabel="Rematch" />}
+      {bubble}
+      {v.outcome && !endTip && <GameOverE db={db} view={v} me={0} log={g.log} deck={deck} eventType="Gunbrew vs AI" oppName="AI" onDone={onExit} next={onRematch} nextLabel="Rematch" />}
     </>
   )
 }
@@ -286,7 +343,7 @@ export function OpeningHandE({ db, view, me, oppName, actions, send }: { db: Car
   )
 }
 
-export function GameOverE({ db, view, me, log, deck, eventType, oppName, onDone, next, nextLabel = 'Next game' }: { db: CardDb; view: View; me: number; log: string[]; deck: Deck; eventType: string; oppName: string; onDone: () => void; next?: () => void; nextLabel?: string }) {
+export function GameOverE({ db, view, me, log, deck, eventType, oppName, onDone, next, nextLabel = 'Next game' }: { db: CardDb; view: View; me: number; log: string[]; deck: Deck | null; eventType: string; oppName: string; onDone: () => void; next?: () => void; nextLabel?: string }) {
   const won = !!view.outcome?.winners.includes(me)
   const [saved, setSaved] = useState<'no' | 'yes' | 'error'>('no')
   const opp = view.players[1 - me]
@@ -302,6 +359,7 @@ export function GameOverE({ db, view, me, log, deck, eventType, oppName, onDone,
   }, [shown])
   useEffect(() => { if (!shown) return; const t = setTimeout(won ? sfx.win : sfx.lose, 350); return () => clearTimeout(t) }, [won, shown])
   useEffect(() => {
+    if (!deck) return
     const colours = [...new Set([...opp.trash, ...opp.battle].map(c => db.get(c.number)?.colour).filter((c): c is NonNullable<Card['colour']> => !!c))]
     store.addBattle({ deckId: deck.id, deckName: deck.name, eventType, opponentColours: colours.slice(0, 2), opponentNote: oppName, result: won ? 'W' : 'L', playedOn: new Date().toISOString().slice(0, 10) })
       .then(() => setSaved('yes')).catch(() => setSaved('error'))

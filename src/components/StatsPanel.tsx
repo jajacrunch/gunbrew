@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
 import type { Card, DeckEntry } from '../lib/types'
 import { colourSplit, costCurve, drawHand, openingOdds, typeBreakdown } from '../lib/stats'
 import { CardImage, ColourPip } from './CardImage'
@@ -71,6 +72,7 @@ export function StatsPanel({ entries, cards }: { entries: DeckEntry[]; cards: Ma
   const [hand, setHand] = useState<string[]>([])
   const [draws, setDraws] = useState(0) // new key each draw so the deal replays
   const [practice, setPractice] = useState(false)
+  const { id } = useParams() // the saved deck on screen, if there is one
   const draw = () => { setHand(drawHand(entries, 5)); setDraws(d => d + 1) }
   return (
     <div className="grid gap-x-6 gap-y-5 md:grid-cols-2">
@@ -94,6 +96,7 @@ export function StatsPanel({ entries, cards }: { entries: DeckEntry[]; cards: Ma
           <ul className="grid grid-cols-5 gap-2">{hand.map((id, i) => <li key={`${draws}-${i}`} className="deal-in" style={{ animationDelay: `${i * 70}ms` }}><CardImage cardId={id} card={cards.get(id)} /></li>)}</ul>
         ) : <p className="text-sm text-muted">Draw an opening hand from the main deck.</p>}
         <Odds entries={entries} cards={cards} />
+        {id && id !== 'new' && <Link to={`/battle?sim=${id}`} className="btn-ghost mt-5 min-h-11 w-full">Test against tournament decks</Link>}
         <Practice open={practice} onClose={() => setPractice(false)} entries={entries} cards={cards} />
       </section>
     </div>

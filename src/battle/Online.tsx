@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { store, type Room } from '../data'
 import type { Deck } from '../lib/types'
 import type { CardDb } from './BoardE'
+import { recordGame } from './recordGame'
 import { BoardE } from './BoardE'
 import { Match, prettyLog, REVEALS, sameMove, spotlightEvents } from './eng/client'
 import type { Action, MatchRecord } from './eng/types'
@@ -154,6 +155,14 @@ function OnlineRoom({ db, initial, meId, deck, onExit }: { db: CardDb; initial: 
   }
   // back online: clear the error so any automatic answer runs again
   useEffect(() => { const on = () => setError(''); window.addEventListener('online', on); return () => window.removeEventListener('online', on) }, [])
+
+  // keep a replay of the finished game
+  useEffect(() => {
+    const m = match.current
+    if (!m) return
+    const v = m.view(me)
+    if (v.outcome) recordGame({ id: `online-${room.id}`, mode: 'online', side: me, record: m.record, view: v, deckNames: [room.hostDeck.name, room.guestDeck?.name ?? 'Deck'] })
+  }, [tick]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---------- waiting room ----------
   if (!rec) {
