@@ -60,15 +60,42 @@ function Face({ db, c, className = '' }: { db: CardDb; c: { number: string }; cl
   return <span className={`relative block aspect-[63/88] rounded-[6px] ${className}`} style={{ boxShadow: `0 0 0 1.5px ${FRAME[card?.colour ?? 'white']}, 0 4px 10px #0008` }}><Art card={card} cardId={c.number} /></span>
 }
 
-function UnitTile({ db, u, state, onTap, attacking, mine, onDragStart }: { db: CardDb; u: CardV; state?: 'ready' | 'target' | 'selected' | 'dim'; onTap: () => void; attacking: boolean; mine: boolean; onDragStart?: (e: RPointerEvent) => void }) {
+// hold a card to read it: fires after a short hold if the finger stays put, and cancels the tap that follows
+const HOLD_MS = 420
+function useHold(onHold: (() => void) | undefined) {
+  const t = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const start = useRef<{ x: number; y: number } | null>(null)
+  const fired = useRef(false)
+  const [holding, setHolding] = useState(false)
+  const clear = () => { if (t.current) clearTimeout(t.current); t.current = null; start.current = null; setHolding(false) }
+  useEffect(() => () => { if (t.current) clearTimeout(t.current) }, [])
+  return {
+    holding,
+    // true if the click should be ignored because a hold just fired
+    consumed: () => { const f = fired.current; fired.current = false; return f },
+    handlers: onHold ? {
+      onPointerDown: (e: RPointerEvent) => {
+        fired.current = false; start.current = { x: e.clientX, y: e.clientY }
+        t.current = setTimeout(() => { fired.current = true; setHolding(false); onHold(); try { navigator.vibrate?.(12) } catch { /* no vibration */ } }, HOLD_MS)
+        setTimeout(() => { if (t.current) setHolding(true) }, 140)
+      },
+      onPointerMove: (e: RPointerEvent) => { const s0 = start.current; if (s0 && Math.hypot(e.clientX - s0.x, e.clientY - s0.y) > 10) clear() },
+      onPointerUp: clear, onPointerCancel: clear, onPointerLeave: clear, onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
+    } : {},
+  }
+}
+
+function UnitTile({ db, u, state, onTap, attacking, mine, onDragStart, onInspect }: { db: CardDb; u: CardV; state?: 'ready' | 'target' | 'selected' | 'dim'; onTap: () => void; attacking: boolean; mine: boolean; onDragStart?: (e: RPointerEvent) => void; onInspect?: () => void }) {
   const card = db.get(u.number)
+  const hold = useHold(onInspect)
   const left = u.hp - u.damage
   const ring = state === 'ready' ? 'gb-ready' : state === 'target' ? 'gb-target' : state === 'selected' ? 'ring-[3px] ring-fin' : ''
   const blocker = u.keywords.some(k => k[0] === 'Blocker')
   return (
-    <button type="button" onClick={onTap} data-uid={u.obj} onPointerDown={onDragStart}
+    <button type="button" onClick={() => { if (!hold.consumed()) onTap() }} data-uid={u.obj} {...hold.handlers}
+      onPointerDown={e => { hold.handlers.onPointerDown?.(e); onDragStart?.(e) }}
       aria-label={`${card?.name ?? u.number}, AP ${u.ap}, HP ${left}${u.rested ? ', rested' : ''}${u.pilot ? `, pilot ${db.get(u.pilot.number)?.name}` : ''}`}
-      className={`relative block aspect-[63/88] w-full transition-transform duration-200 ${onDragStart ? 'gb-draggable' : ''} ${u.rested ? 'rotate-[10deg] scale-[.88] brightness-75' : ''} ${state === 'selected' ? '-translate-y-2' : ''} ${state === 'dim' ? 'opacity-40' : ''}`}>
+      className={`relative block aspect-[63/88] w-full transition-transform duration-200 ${onDragStart ? 'gb-draggable' : ''} ${u.rested ? 'rotate-[10deg] scale-[.88] brightness-75' : ''} ${state === 'selected' ? '-translate-y-2' : ''} ${state === 'dim' ? 'opacity-40' : ''} ${hold.holding ? 'gb-holding' : ''}`}>
       <span className={`${mine ? 'gb-arrive-me' : 'gb-arrive-opp'} relative block h-full w-full`}>
         <span className="gb-land pointer-events-none absolute left-1/2 top-1/2 block aspect-square w-[130%] rounded-full border-2 border-fin/70 shadow-[0_0_16px_#f2c23088]" aria-hidden />
         <span key={u.damage} className={`relative block h-full w-full rounded-[6px] ${u.damage ? 'gb-shake' : ''} ${attacking ? 'gb-lunge' : ''} ${ring}`}
@@ -146,15 +173,16 @@ function DeckPile({ count, side, label = 'Deck', onTap }: { count: number; side:
   )
 }
 
-function Gems({ p }: { p: PlayerV }) {
+function Gems({ p, charge = -1 }: { p: PlayerV; charge?: number }) {
   const ready = p.resources.filter(r => !r.rested).length
+  let n = 0
   return (
     <div className="flex items-center gap-1.5" aria-label={`Level ${p.level}, ${ready} resources ready${p.resources.some(r => r.number.startsWith('EXR')) ? ', including EX Resources' : ''}`}>
       <span className="font-display text-lg font-bold leading-none text-fin">{p.level}</span>
       <span className="flex flex-wrap items-center gap-[4px]" style={{ maxWidth: 96 }}>
         {p.resources.map(r => r.number.startsWith('EXR')
           ? <span key={r.obj} title="EX Resource (used once)" className={`gb-exr grid h-3.5 w-3.5 rotate-45 place-items-center rounded-[2px] ${r.rested ? 'opacity-30' : ''}`}><span className="-rotate-45 text-[6px] font-black leading-none text-[#04222c]">EX</span></span>
-          : <span key={r.obj} className={`h-2.5 w-2.5 rotate-45 rounded-[2px] ${!r.rested ? 'bg-fin shadow-[0_0_6px_#f2c230]' : 'bg-fin/20'}`} />)}
+          : <span key={`${r.obj}-${r.rested ? 'r' : charge}`} className={`h-2.5 w-2.5 rotate-45 rounded-[2px] ${!r.rested ? 'bg-fin shadow-[0_0_6px_#f2c230]' : 'bg-fin/20'} ${!r.rested && charge >= 0 ? 'gb-charge' : ''}`} style={!r.rested && charge >= 0 ? { animationDelay: `${n++ * 70}ms` } : undefined} />)}
       </span>
     </div>
   )
@@ -211,10 +239,10 @@ function abilityLines(db: CardDb, u: CardV): string[] {
 
 // ---------- effects layer: beams, damage numbers, explosions, shield shards ----------
 type R = { x: number; y: number; w: number; h: number }
-type Fx = { id: number; kind: 'beam'; from: R; to: R; mine: boolean } | { id: number; kind: 'num'; at: R; text: string; good: boolean } | { id: number; kind: 'boom'; at: R } | { id: number; kind: 'shatter'; at: R } | { id: number; kind: 'link'; at: R }
+type Fx = { id: number; kind: 'beam'; from: R; to: R; mine: boolean } | { id: number; kind: 'num'; at: R; text: string; good: boolean } | { id: number; kind: 'boom'; at: R } | { id: number; kind: 'shatter'; at: R } | { id: number; kind: 'link'; at: R } | { id: number; kind: 'hero'; number: string; mine: boolean }
 let fxId = 1
 const mid = (r: R) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 })
-function FxLayer({ view, root, me, onHurt }: { view: View; root: RefObject<HTMLElement | null>; me: number; onHurt: () => void }) {
+function FxLayer({ view, root, me, onHurt, db }: { view: View; root: RefObject<HTMLElement | null>; me: number; onHurt: () => void; db: CardDb }) {
   const [fx, setFx] = useState<Fx[]>([])
   const later = (f: () => void, ms: number) => { setTimeout(f, ms) }
   // restart a CSS animation on a board element
@@ -228,8 +256,8 @@ function FxLayer({ view, root, me, onHurt }: { view: View; root: RefObject<HTMLE
   const lunge = (obj: number, from: R, to: R) => {
     const el = root.current?.querySelector<HTMLElement>(`[data-uid="${obj}"]`)
     if (!el) return
-    el.style.setProperty('--lx', `${(to.x + to.w / 2 - from.x - from.w / 2) * 0.32}px`)
-    el.style.setProperty('--ly', `${(to.y + to.h / 2 - from.y - from.h / 2) * 0.32}px`)
+    el.style.setProperty('--lx', `${(to.x + to.w / 2 - from.x - from.w / 2) * 0.62}px`)
+    el.style.setProperty('--ly', `${(to.y + to.h / 2 - from.y - from.h / 2) * 0.62}px`)
     replay(el, 'gb-surge', 520)
   }
   const rects = useRef(new Map<number, R>())
@@ -250,7 +278,12 @@ function FxLayer({ view, root, me, onHurt }: { view: View; root: RefObject<HTMLE
         }
         const side = view.players[i].side, a0 = p.areas[side], a1 = view.areas[side]
         const def = rect(`[data-fx="def-${side}"]`)
-        if (now.some(x => !before.some(b => b.obj === x.obj))) sfx.deploy()
+        const arrived = now.filter(x => !before.some(b => b.obj === x.obj))
+        if (arrived.length) sfx.deploy()
+        // a big unit (Lv.7+) gets a short full-art entrance
+        const big = arrived.find(x => (db.get(x.number)?.level ?? 0) >= 7)
+        if (big) { add.push({ id: fxId++, kind: 'hero', number: big.number, mine: i === me }); later(sfx.burst, 60) }
+        if (i === me && view.players[i].level > p.players[i].level) later(sfx.link, 300)
         if (def && a0 && a1 && (a1.shields < a0.shields || (a0.base.length && !a1.base.length))) { add.push({ id: fxId++, kind: 'shatter', at: def }); later(sfx.shield, 220); shake(`[data-fx="def-${side}"]`) }
         const b0 = a0?.base[0], b1 = a1?.base[0]
         if (i === me && a0 && a1 && (a1.shields < a0.shields || (a0.base.length && !a1.base.length) || (b0 && b1 && b0.obj === b1.obj && b1.damage > b0.damage))) onHurt()
@@ -274,9 +307,20 @@ function FxLayer({ view, root, me, onHurt }: { view: View; root: RefObject<HTMLE
       setTimeout(() => setFx(f => f.filter(x => !ids.has(x.id))), 1300)
     }
   }, [view, me, root, onHurt])
-  return <div className="pointer-events-none fixed inset-0 z-[45] overflow-hidden" aria-hidden>{fx.map(f => <OneFx key={f.id} f={f} />)}</div>
+  return <div className="pointer-events-none fixed inset-0 z-[45] overflow-hidden" aria-hidden>{fx.map(f => <OneFx key={f.id} f={f} db={db} />)}</div>
 }
-function OneFx({ f }: { f: Fx }) {
+function OneFx({ f, db }: { f: Fx; db: CardDb }) {
+  if (f.kind === 'hero') {
+    const col = f.mine ? '#5b8cff' : '#ff4a3d'
+    return (
+      <div className="gb-hero absolute inset-0 grid place-items-center">
+        <span className="gb-hero-streak absolute inset-x-0 top-1/2 block h-24 -translate-y-1/2" style={{ background: `linear-gradient(90deg, transparent, ${col}cc 30%, #fff 50%, ${col}cc 70%, transparent)` }} />
+        <span className="gb-hero-card relative block aspect-[63/88] w-[46vw] max-w-[220px] overflow-hidden rounded-[10px]" style={{ boxShadow: `0 0 0 3px ${col}, 0 0 60px 10px ${col}99` }}>
+          <Art card={db.get(f.number)} cardId={f.number} />
+        </span>
+      </div>
+    )
+  }
   if (f.kind === 'beam') {
     const a = mid(f.from), b = mid(f.to), len = Math.hypot(b.x - a.x, b.y - a.y), col = f.mine ? '#5b8cff' : '#ff4a3d'
     return (<>
@@ -302,6 +346,31 @@ function OneFx({ f }: { f: Fx }) {
   </>)
   return <>{Array.from({ length: 10 }, (_, i) => { const g = (i / 10) * Math.PI * 2, d = 30 + (i % 3) * 18
     return <span key={i} className="gb-shard absolute block h-3 w-2" style={{ left: c.x, top: c.y, background: 'linear-gradient(135deg,#9fb2ff,#3b4780)', clipPath: 'polygon(50% 0,100% 100%,0 70%)', ['--dx' as string]: `${Math.cos(g) * d}px`, ['--dy' as string]: `${Math.sin(g) * d}px`, ['--rot' as string]: `${(i % 2 ? 1 : -1) * (120 + i * 20)}deg` }} /> })}</>
+}
+
+// when a keyword like <Blocker> or <Breach> kicks in, a tag flashes on the card that used it
+function KeywordPops({ log, root, view, db }: { log: string[]; root: RefObject<HTMLElement | null>; view: View; db: CardDb }) {
+  const seen = useRef<number | null>(null)
+  const [pops, setPops] = useState<{ id: number; x: number; y: number; text: string }[]>([])
+  useEffect(() => {
+    if (seen.current === null) { seen.current = log.length; return }
+    const fresh = log.slice(seen.current); seen.current = log.length
+    const add: typeof pops = []
+    for (const l of fresh) {
+      const m = l.match(/^(.+): <([^>]+)>$/)
+      if (!m) continue
+      const units = [...view.players[0].battle, ...view.players[1].battle]
+      const u = units.find(x => (db.get(x.number)?.name ?? x.number) === m[1])
+      const el = u && root.current?.querySelector(`[data-uid="${u.obj}"]`)
+      const r = el?.getBoundingClientRect()
+      if (r) add.push({ id: fxId++, x: r.left + r.width / 2, y: r.top + 6, text: m[2] })
+    }
+    if (!add.length) return
+    setPops(p => [...p, ...add].slice(-6))
+    const ids = new Set(add.map(a => a.id))
+    setTimeout(() => setPops(p => p.filter(x => !ids.has(x.id))), 1500)
+  }, [log, view, db, root])
+  return <>{pops.map(p => <span key={p.id} className="gb-kwpop pointer-events-none fixed z-[46] whitespace-nowrap rounded-md bg-fin px-2 py-0.5 font-display text-[11px] font-bold text-fin-ink shadow-[0_4px_14px_#000c]" style={{ left: p.x, top: p.y }} aria-hidden>{p.text}</span>)}</>
 }
 
 // a played card or flipped Burst, shown big in the middle for a moment
@@ -478,6 +547,16 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
   const [feel, setFeel] = useFeel()
   const realMoves = live.filter(a => a.act !== 'Pass' && a.act !== 'Done' && a.act !== 'EndMain')
   const nothingToDo = !!myAsk && realMoves.length === 0
+  // ending the turn with units that could still attack asks once more
+  const readyAttackers = idx.attack.size
+  const [confirmEnd, setConfirmEnd] = useState(false)
+  useEffect(() => { if (!confirmEnd) return; const t = setTimeout(() => setConfirmEnd(false), 2500); return () => clearTimeout(t) }, [confirmEnd])
+  useEffect(() => { setConfirmEnd(false) }, [view.turn])
+  const endTurn = () => {
+    if (!idx.end) return
+    if (readyAttackers > 0 && !confirmEnd) { setConfirmEnd(true); try { navigator.vibrate?.(20) } catch { /* no vibration */ } return }
+    setConfirmEnd(false); send(idx.end)
+  }
   // enough attackers to break every shield, the base and land the last hit, with no blocker in the way
   const lethal = (() => {
     const a = view.areas.find(x => x.side === view.players[1 - me].side)
@@ -556,6 +635,19 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
   const dragRef = useRef<Drag | null>(null)
   const swallowClick = useRef(false)
   const seenHand = useRef<Set<Obj>>(new Set())
+  const handHold = useRef<{ t: ReturnType<typeof setTimeout>; x: number; y: number; fired: boolean } | null>(null)
+  const holdHand = (obj: Obj, number: string) => ({
+    onPointerDown: (e: RPointerEvent) => {
+      if (handHold.current) clearTimeout(handHold.current.t)
+      const h = { x: e.clientX, y: e.clientY, fired: false, t: setTimeout(() => { h.fired = true; setSheet({ kind: 'card', number }); try { navigator.vibrate?.(12) } catch { /* no vibration */ } }, HOLD_MS) }
+      handHold.current = h
+      void obj
+    },
+    onPointerMove: (e: RPointerEvent) => { const h = handHold.current; if (h && !h.fired && Math.hypot(e.clientX - h.x, e.clientY - h.y) > 10) { clearTimeout(h.t); handHold.current = null } },
+    onPointerUp: () => { const h = handHold.current; if (h && !h.fired) { clearTimeout(h.t); handHold.current = null } },
+  })
+  // a hold just opened the card: skip the tap that follows
+  const handHoldFired = () => { const h = handHold.current; if (h?.fired) { handHold.current = null; return true } return false }
   const [handW, setHandW] = useState(360)
   useEffect(() => {
     const el = handRef.current
@@ -776,8 +868,9 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
   seenHand.current = new Set(hand.map(([o]) => o))
   freshRef.current = fresh
   return (
-    <div ref={root} className="gb-table fixed inset-0 z-30 flex flex-col overflow-hidden text-ink landscape:flex-row">
-      <FxLayer view={view} root={root} me={me} onHurt={onHurt} />
+    <div ref={root} data-turn={view.outcome ? 'over' : view.active === my.side ? 'mine' : 'theirs'} className="gb-table fixed inset-0 z-30 flex flex-col overflow-hidden text-ink landscape:flex-row">
+      <FxLayer view={view} root={root} me={me} onHurt={onHurt} db={db} />
+      <KeywordPops log={log} root={root} view={view} db={db} />
       {handDragging && (
         <>
           <span className="gb-ghost pointer-events-none fixed z-[60] block aspect-[63/88] w-[84px] rounded-[7px]"
@@ -796,6 +889,17 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
         const r = el?.getBoundingClientRect()
         return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null
       })()} />}
+      {drag?.moved && (() => {
+        const att = my.battle.find(u => u.obj === drag.obj)
+        if (!att) return null
+        const tilt = Math.max(-18, Math.min(18, (drag.x - drag.x0) / 8))
+        return (
+          <span className="pointer-events-none fixed z-[47] block aspect-[63/88] w-[64px] rounded-[6px]" aria-hidden
+            style={{ left: Math.min(innerWidth - 68, Math.max(4, drag.x - 32)), top: Math.max(4, drag.y - 118), transform: `rotate(${tilt}deg) scale(${drag.over != null ? 1.12 : 1})`, transition: 'transform .12s', boxShadow: `0 0 0 2px ${drag.over != null ? '#ff4a3d' : '#f2c230'}, 0 16px 26px #000c` }}>
+            <Art card={db.get(att.number)} cardId={att.number} />
+          </span>
+        )
+      })()}
       {drag?.moved && drag.over != null && (() => {
         const att = my.battle.find(u => u.obj === drag.obj)
         const tgt = drag.over === 'player' ? 'player' as const : opp.battle.find(u => u.obj === drag.over)
@@ -823,9 +927,9 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
             <Defences db={db} shields={oppArea?.shields ?? 0} base={oppArea?.base[0]} side={opp.side} target={!!attackPlayer || (!!drag?.moved && dragTargets.some(t => t.target === 'player'))}
               onTarget={() => { if (attackPlayer) { send(attackPlayer.action); setAiming(false); setSelected(null) } }}
               onBase={() => tapBase(oppArea?.base[0], false)} baseState={oppArea?.base[0] && boardPickable.has(oppArea.base[0].obj) ? 'target' : undefined} />
-            <div className="flex items-center gap-3"><DeckPile count={opp.deck} side={opp.side} label="Their deck" /><Gems p={opp} /></div>
+            <div className="flex items-center gap-3"><DeckPile count={opp.deck} side={opp.side} label="Their deck" /><Gems p={opp} charge={view.active === opp.side ? view.turn : -1} /></div>
           </div>
-          <Row count={opp.battle.length}>{opp.battle.map(u => <UnitTile key={u.obj} db={db} u={u} mine={false} state={unitState(u, false)} onTap={() => tapUnit(u, false)} attacking={attackerObjs.has(u.obj)} />)}</Row>
+          <Row count={opp.battle.length}>{opp.battle.map(u => <UnitTile key={u.obj} db={db} u={u} mine={false} state={unitState(u, false)} onTap={() => tapUnit(u, false)} onInspect={() => setSheet({ kind: 'unit', u, mine: false })} attacking={attackerObjs.has(u.obj)} />)}</Row>
         </section>
 
         <div className="max-h-12 min-h-1 flex-1" />
@@ -840,7 +944,7 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
         <div className="max-h-12 min-h-1 flex-1" />
 
         <section aria-label="You" className={`gb-zone gb-zone-me flex flex-col gap-1.5 pb-1.5 pt-2.5 ${handDragging?.over === 'board' ? 'gb-drop' : ''}`}>
-          <Row count={my.battle.length}>{my.battle.map(u => <UnitTile key={u.obj} db={db} u={u} mine state={unitState(u, true)} onTap={() => tapUnit(u, true)} attacking={attackerObjs.has(u.obj)} onDragStart={free && idx.attack.has(u.obj) ? startDrag(u) : undefined} />)}</Row>
+          <Row count={my.battle.length}>{my.battle.map(u => <UnitTile key={u.obj} db={db} u={u} mine state={unitState(u, true)} onTap={() => tapUnit(u, true)} onInspect={() => setSheet({ kind: 'unit', u, mine: true })} attacking={attackerObjs.has(u.obj)} onDragStart={free && idx.attack.has(u.obj) ? startDrag(u) : undefined} />)}</Row>
           <div className="flex items-center justify-between px-2">
             <Defences db={db} shields={myArea?.shields ?? 0} base={myArea?.base[0]} side={my.side} target={false}
               onBase={() => tapBase(myArea?.base[0], true)}
@@ -851,7 +955,7 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
                 <span className="relative block h-[34px] w-[26px]">{my.trash.length ? <Face db={db} c={my.trash[my.trash.length - 1]} className="w-[26px] opacity-80" /> : <span className="block aspect-[63/88] w-[26px] rounded-[5px] border border-dashed border-white/15" />}</span>
                 <span className="text-[10px]">Trash {my.trash.length}</span>
               </button>
-              <Gems p={my} />
+              <Gems p={my} charge={view.active === my.side ? view.turn : -1} />
             </div>
           </div>
         </section>
@@ -869,8 +973,9 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
               const pickable = picking && idx.picks.has(obj)
               const n = hand.length, mid = (n - 1) / 2, rot = (i - mid) * Math.min(6, 30 / n), lift = Math.min(12, Math.abs(i - mid) * (n > 7 ? 1.5 : 3))
               return (
-                <button key={obj} type="button" onClick={() => { if (swallowClick.current) return; if (pickable) send(idx.picks.get(obj)!); else setSheet({ kind: 'hand', obj, number }) }}
-                  onPointerDown={free && ok ? startHandDrag(obj, number) : undefined}
+                <button key={obj} type="button" onClick={() => { if (swallowClick.current || handHoldFired()) return; if (pickable) send(idx.picks.get(obj)!); else setSheet({ kind: 'hand', obj, number }) }}
+                  {...holdHand(obj, number)} onContextMenu={e => e.preventDefault()}
+                  onPointerDown={e => { holdHand(obj, number).onPointerDown(e); if (free && ok) startHandDrag(obj, number)(e) }}
                   aria-label={`${c?.name ?? number}${ok ? ', can play. Drag it up to play' : ''}`}
                   className={`relative w-[66px] shrink-0 transition-[transform,opacity,margin] duration-200 active:-translate-y-3 landscape:w-[58px] ${free && ok ? 'gb-handdrag' : ''} ${handDragging?.obj === obj ? 'opacity-25' : ''}`}
                   style={{ transform: `rotate(${rot}deg) translateY(${lift}px)`, zIndex: i, marginLeft: i ? -handOverlap : 0 }}>
@@ -889,9 +994,10 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
           {undo && <button className="flex h-11 items-center gap-1.5 rounded-full bg-white/5 px-4 text-sm disabled:opacity-40" disabled={!undo.enabled} onClick={() => (undo.steps && undo.steps.length > 1 && undo.runTo ? setSheet({ kind: 'undo' }) : undo.run())}>
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M9 14 4 9l5-5" /><path d="M4 9h10a6 6 0 0 1 0 12h-3" /></svg>{undo.label}</button>}
           <div className="ml-auto flex flex-col items-end gap-0.5">
-            {free && lethal && <span className="gb-rise gb-lethal text-[11px] font-black tracking-wide text-[#ff5a45]">Possible lethal: attack!</span>}
-            {free && nothingToDo && !lethal && <span className="gb-rise text-[10px] font-semibold text-fin">Nothing left to do</span>}
-            <button className={`btn-primary gb-plate h-12 px-7 font-display text-base font-bold tracking-wide disabled:opacity-40 ${free && nothingToDo ? 'gb-ready' : ''}`} disabled={!idx.end} onClick={() => idx.end && send(idx.end)}>End turn</button>
+            {confirmEnd && <span className="gb-rise text-[11px] font-bold text-[#ff8a5a]">{readyAttackers} unit{readyAttackers === 1 ? '' : 's'} can still attack</span>}
+            {free && lethal && !confirmEnd && <span className="gb-rise gb-lethal text-[11px] font-black tracking-wide text-[#ff5a45]">Possible lethal: attack!</span>}
+            {free && nothingToDo && !lethal && !confirmEnd && <span className="gb-rise text-[10px] font-semibold text-fin">Nothing left to do</span>}
+            <button className={`btn-primary gb-plate h-12 px-7 font-display text-base font-bold tracking-wide disabled:opacity-40 ${free && nothingToDo ? 'gb-ready' : ''}`} disabled={!idx.end} onClick={endTurn}>{confirmEnd ? 'Tap again to end' : 'End turn'}</button>
           </div>
         </div>
       </div>

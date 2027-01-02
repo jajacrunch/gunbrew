@@ -340,3 +340,34 @@
 @keyframes gb-emote-k { 0% { transform: translateY(10px) scale(.6); opacity: 0 } 15% { transform: scale(1.08); opacity: 1 } 25% { transform: none } 85% { opacity: 1 } 100% { transform: translateY(-12px); opacity: 0 } }
 .gb-emote { animation: gb-emote-k 2.4s ease-out forwards }
 @media (prefers-reduced-motion: reduce) { .gb-emote { animation: none } }
+
+/* holding a card to inspect it: it swells a little until the details open */
+@keyframes gb-hold-k { from { transform: scale(1) } to { transform: scale(1.07) } }
+.gb-holding > span { animation: gb-hold-k .3s ease-out forwards; filter: brightness(1.15) }
+
+@keyframes gb-kwpop-k { 0% { transform: translate(-50%, 6px) scale(.6); opacity: 0 } 18% { transform: translate(-50%, -8px) scale(1.1); opacity: 1 } 30% { transform: translate(-50%, -8px) scale(1) } 80% { opacity: 1 } 100% { transform: translate(-50%, -22px); opacity: 0 } }
+.gb-kwpop { animation: gb-kwpop-k 1.4s ease-out forwards }
+@media (prefers-reduced-motion: reduce) { .gb-kwpop { animation: none; transform: translateX(-50%) } }
+
+/* hangar lights: your side glows blue on your turn, theirs red on theirs */
+.gb-table::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: -1; opacity: 0; transition: opacity .8s ease, background .8s ease }
+.gb-table[data-turn='mine']::after { opacity: 1; background: radial-gradient(120% 45% at 50% 100%, #2f63e02e, transparent 70%) }
+.gb-table[data-turn='theirs']::after { opacity: 1; background: radial-gradient(120% 45% at 50% 0%, #d8392f2e, transparent 70%) }
+/* resources light up one after another at the start of a turn */
+@keyframes gb-charge-k { 0% { scale: .3; filter: brightness(3); opacity: .2 } 60% { scale: 1.4; filter: brightness(2) } 100% { scale: 1 } }
+.gb-charge { animation: gb-charge-k .45s cubic-bezier(.2,.9,.3,1.3) both }
+/* big unit entrance */
+.gb-hero { animation: gb-hero-bg 1.25s ease forwards; background: radial-gradient(circle, #0009, #000c) }
+@keyframes gb-hero-bg { 0% { opacity: 0 } 12%, 75% { opacity: 1 } 100% { opacity: 0 } }
+.gb-hero-streak { animation: gb-hero-streak-k .9s cubic-bezier(.2,.8,.3,1) both; filter: blur(2px) }
+@keyframes gb-hero-streak-k { 0% { transform: translateY(-50%) scaleX(0); opacity: 0 } 30% { transform: translateY(-50%) scaleX(1.2); opacity: 1 } 100% { transform: translateY(-50%) scaleX(1) scaleY(.05); opacity: 0 } }
+.gb-hero-card { animation: gb-hero-card-k 1.2s cubic-bezier(.2,.9,.3,1.1) both }
+@keyframes gb-hero-card-k { 0% { transform: translateX(-60vw) skewX(-12deg) scale(.8); opacity: 0 } 25% { transform: translateX(0) skewX(0) scale(1.05); opacity: 1 } 35% { transform: scale(1) } 80% { transform: scale(1.03); opacity: 1 } 100% { transform: translateX(50vw) scale(.9); opacity: 0 } }
+@media (prefers-reduced-motion: reduce) { .gb-charge { animation: none } .gb-hero { display: none } }
+
+/* the finishing blow: the table freezes and pushes in, a flash, then the result */
+.gb-finisher { animation: gb-fin-k .95s ease-out forwards; background: radial-gradient(circle at 50% 40%, #fff 0, #fff0 60%) }
+@keyframes gb-fin-k { 0% { opacity: 0 } 55% { opacity: 0 } 70% { opacity: .9 } 100% { opacity: 0 } }
+.gb-table.gb-slowmo > * { animation: gb-slowmo-k .95s cubic-bezier(.3,0,.2,1) forwards }
+@keyframes gb-slowmo-k { 0% { transform: none; filter: none } 60% { transform: scale(1.06); filter: saturate(.4) contrast(1.2) } 100% { transform: scale(1.08); filter: saturate(.2) brightness(.7) } }
+@media (prefers-reduced-motion: reduce) { .gb-finisher, .gb-table.gb-slowmo > * { animation: none } }

@@ -290,7 +290,17 @@ export function GameOverE({ db, view, me, log, deck, eventType, oppName, onDone,
   const won = !!view.outcome?.winners.includes(me)
   const [saved, setSaved] = useState<'no' | 'yes' | 'error'>('no')
   const opp = view.players[1 - me]
-  useEffect(() => { const t = setTimeout(won ? sfx.win : sfx.lose, 350); return () => clearTimeout(t) }, [won])
+  // a beat of slow motion on the final hit before the result lands
+  const still = typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  const [shown, setShown] = useState(still)
+  useEffect(() => {
+    if (shown) return
+    const table = document.querySelector('.gb-table')
+    table?.classList.add('gb-slowmo')
+    const t = setTimeout(() => { table?.classList.remove('gb-slowmo'); setShown(true) }, 950)
+    return () => { clearTimeout(t); table?.classList.remove('gb-slowmo') }
+  }, [shown])
+  useEffect(() => { if (!shown) return; const t = setTimeout(won ? sfx.win : sfx.lose, 350); return () => clearTimeout(t) }, [won, shown])
   useEffect(() => {
     const colours = [...new Set([...opp.trash, ...opp.battle].map(c => db.get(c.number)?.colour).filter((c): c is NonNullable<Card['colour']> => !!c))]
     store.addBattle({ deckId: deck.id, deckName: deck.name, eventType, opponentColours: colours.slice(0, 2), opponentNote: oppName, result: won ? 'W' : 'L', playedOn: new Date().toISOString().slice(0, 10) })
@@ -320,6 +330,7 @@ export function GameOverE({ db, view, me, log, deck, eventType, oppName, onDone,
     const moments = log.filter(l => /^Destroyed: |^Shield flipped|blocked with|deployed$|battle damage/.test(l) && !/^EX /.test(l)).slice(-4)
     return { mine, theirs, destroyed, blocks: count(/blocked with/), moments }
   }, [log, oppName])
+  if (!shown) return <div className="gb-finisher pointer-events-none fixed inset-0 z-50" aria-hidden />
   return (
     <div className="gb-fin-bg fixed inset-0 z-50 flex flex-col items-center justify-center-safe gap-4 overflow-y-auto overflow-x-hidden bg-[#0d1117]/92 px-6 pt-6 text-center text-ink" style={{ paddingBottom: 'calc(1rem + max(env(safe-area-inset-bottom), var(--overlay-bottom, 0px)))' }}>
       {won ? (<>
