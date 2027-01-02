@@ -44,7 +44,7 @@ export function CardSheet({ cardId, card, qtyInDeck, onClose, onAdd, onRemove, a
     <dialog ref={ref} onClose={onClose} onClick={e => { if (e.target === ref.current) onClose() }}
       className="m-0 mt-auto w-full max-w-none bg-transparent p-0 backdrop:bg-black/60 sm:m-auto sm:max-w-lg" aria-label={card?.name ?? cardId ?? 'Card'}>
       {cardId && (
-        <div ref={panel} className="max-h-[88vh] overflow-y-auto overscroll-contain rounded-t-2xl border-t border-line bg-panel p-4 pb-[calc(1rem+env(safe-area-inset-bottom)+var(--overlay-bottom,0px))] text-ink sm:rounded-2xl sm:border">
+        <div ref={panel} className="gb-sheet max-h-[88vh] overflow-y-auto overscroll-contain rounded-t-2xl border-t border-line bg-panel p-4 pb-[calc(1rem+env(safe-area-inset-bottom)+var(--overlay-bottom,0px))] text-ink sm:rounded-2xl sm:border">
           <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-line sm:hidden" />
           <div className="flex gap-4">
             <div className="w-36 shrink-0 sm:w-44"><ZoomCard key={shown} cardId={cardId} card={card} src={shownArt?.imageUrl} /></div>

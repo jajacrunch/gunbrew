@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { NavLink, Outlet, Link } from 'react-router-dom'
+import { NavLink, Outlet, Link, useLocation } from 'react-router-dom'
+import { useSlidingPill } from '../hooks/useSlidingPill'
 import { store } from '../data'
 import { usePullToRefresh } from '../hooks/usePullToRefresh'
 
@@ -21,6 +22,8 @@ export function Layout() {
   const tabs = TABS
   const ptr = usePullToRefresh()
   const [settings, setSettings] = useState(false)
+  const { pathname } = useLocation()
+  const [navRef, bar] = useSlidingPill<HTMLUListElement>()
   return (
     <div className="mx-auto flex min-h-full max-w-5xl flex-col">
       {ptr.pull > 0 && (
@@ -43,11 +46,12 @@ export function Layout() {
       </header>
       {settings && <Suspense fallback={null}><SettingsSheet onClose={() => setSettings(false)} /></Suspense>}
       <main className="flex-1 px-4 pt-4" style={{ paddingBottom: 'calc(6rem + max(env(safe-area-inset-bottom), var(--overlay-bottom, 0px)))' }}>
-        <Suspense fallback={null}><Outlet /></Suspense>
+        <Suspense fallback={null}><div key={pathname} className="gb-page"><Outlet /></div></Suspense>
         <p className="mt-10 text-center text-xs text-muted">Card data from <a className="underline" href="https://deckodex.com/gundam" target="_blank" rel="noreferrer">Deckodex</a>. Gundam Card Game is a trademark of Bandai.</p>
       </main>
-      <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-panel" style={{ paddingBottom: 'max(env(safe-area-inset-bottom), var(--overlay-bottom, 0px))' }} aria-label="Main">
-        <ul className="mx-auto grid max-w-5xl" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
+      <nav className="gb-nav fixed inset-x-0 bottom-0 z-20 border-t border-line bg-panel" style={{ paddingBottom: 'max(env(safe-area-inset-bottom), var(--overlay-bottom, 0px))' }} aria-label="Main">
+        <ul ref={navRef} className="relative mx-auto grid max-w-5xl" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
+          <span aria-hidden className="gb-navbar" style={bar} />
           {tabs.map(t => (
             <li key={t.to}>
               <NavLink to={t.to} className={({ isActive }) => `flex flex-col items-center gap-0.5 py-2.5 text-[0.6875rem] font-medium ${isActive ? 'text-fin' : 'text-muted hover:text-ink'}`}>

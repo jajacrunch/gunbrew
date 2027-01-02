@@ -1,3 +1,4 @@
+import { useSlidingPill } from '../hooks/useSlidingPill'
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { store } from '../data'
@@ -24,7 +25,7 @@ export function DeckCard({ deck, to }: { deck: Deck; to: string }) {
   const ok = validateDeck(deck.entries, cards).length === 0
   return (
     <li>
-      <Link to={to} className="group block rounded-xl outline-offset-2 active:opacity-80">
+      <Link to={to} className="gb-press group block rounded-xl outline-offset-2">
         <DeckBanner card={cover ? cards.get(cover) : undefined} className="h-32">
           <p className="truncate font-display text-xl font-bold group-hover:text-fin">{deck.name}</p>
           <p className="mt-1 flex items-center gap-3 text-xs text-muted">
@@ -46,6 +47,7 @@ export function Decks() {
   const { data: decks, error } = useLoad(() => store.listDecks())
   const { pathname, hash } = useLocation()
   const nav = useNavigate()
+  const [pillRef, pill] = useSlidingPill<HTMLDivElement>()
   // /import#code comes from a scanned QR; someone else's deck starts in Want to build
   const linked = pathname === '/import' ? decodeDeck(hash.slice(1)) : null
   const [importing, setImporting] = useState(pathname === '/import')
@@ -61,10 +63,11 @@ export function Decks() {
       <PageTitle action={<div className="flex gap-2"><button className="btn-ghost" onClick={() => setImporting(v => !v)}>Import</button><Link to={newLink} className="btn-primary">New deck</Link></div>}>
         Decks
       </PageTitle>
-      <div className="mb-4 grid grid-cols-2 gap-1 rounded-lg bg-panel p-1" role="tablist">
+      <div ref={pillRef} className="gb-tabs mb-4 grid grid-cols-2 gap-1 rounded-lg bg-panel p-1" role="tablist">
+        <span aria-hidden className="gb-pill" style={pill} />
         {LISTS.map(([l, label]) => (
           <button key={l} role="tab" aria-selected={list === l} onClick={() => pick(l)}
-            className={`rounded-md py-2 text-sm font-semibold ${list === l ? 'bg-raised text-ink' : 'text-muted'}`}>
+            className={`rounded-md py-2 text-sm font-semibold ${list === l ? 'text-ink' : 'text-muted'}`}>
             {label} <span className="font-display tabular-nums text-muted">{count(l)}</span>
           </button>
         ))}

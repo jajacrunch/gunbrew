@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { useFreezePage } from '../hooks/useBottomSheet'
+import { useBottomSheet } from '../hooks/useBottomSheet'
 
 // full screen QR on white so phone cameras read it easily
 export function QrView({ name, link, onClose }: { name: string; link: string; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
   const [src, setSrc] = useState<string | null>(null)
   const [msg, setMsg] = useState<string | null>(null)
-  useFreezePage(true)
+  useBottomSheet(true, onClose) // freezes the page behind, and the back gesture closes it
   useEffect(() => { if (!ref.current?.open) ref.current?.showModal?.() }, [])
   useEffect(() => {
     import('qrcode').then(q => q.toDataURL(link, { errorCorrectionLevel: 'M', margin: 2, width: 1024 }))

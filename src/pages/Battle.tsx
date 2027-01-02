@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { store } from '../data'
 import { ErrorNote, PageTitle } from '../components/Layout'
 import { useCards } from '../hooks/useCards'
@@ -65,6 +65,12 @@ export function Battle() {
   const sim = params.get('sim'), replaysOpen = params.has('replays')
   const [watching, setWatching] = useState<Replay | null>(null)
   const [learning, setLearning] = useState<number | null>(null)
+  // sub-screens open as a new history entry, so Back (and their own Back button) return here
+  const loc = useLocation(), nav = useNavigate()
+  const openSub = (p: Record<string, string>) => setParams(p, { state: { inApp: true } })
+  const closeSub = () => { if ((loc.state as { inApp?: boolean } | null)?.inApp) nav(-1); else setParams({}, { replace: true }) }
+  const openReplay = (r: Replay) => { setWatching(r); openSub({ replays: '', watch: '1' }) }
+  useEffect(() => { if (watching && !params.has('watch')) setWatching(null) }, [params, watching])
 
   const built = useMemo(() => (decks ?? []).filter(d => d.status === 'built'), [decks])
   // the battle engine checks each deck too: it refuses cards it doesn't know yet (newest sets)
@@ -92,9 +98,9 @@ export function Battle() {
   if (error) return <ErrorNote error={error} />
   if (!cards || !decks) return <p className="text-muted">Loading…</p>
   if (learning !== null) return <LocalGame key={learning} db={cards} mine={starterList('You')} theirs={starterList('Starter deck')} deck={null} level="easy" tutorial onExit={() => setLearning(null)} onRematch={() => setLearning(learning + 1)} />
-  if (watching) return <ReplayViewer db={cards} replay={watching} onExit={() => setWatching(null)} />
-  if (replaysOpen) return <ReplayList onOpen={setWatching} onExit={() => setParams({})} />
-  if (sim !== null) return <Simulator decks={decks} cards={cards} initialDeck={sim || deckId} onExit={() => setParams({})} />
+  if (watching && params.has('watch')) return <ReplayViewer db={cards} replay={watching} onExit={closeSub} />
+  if (replaysOpen) return <ReplayList onOpen={openReplay} onExit={closeSub} />
+  if (sim !== null) return <Simulator decks={decks} cards={cards} initialDeck={sim || deckId} onExit={closeSub} />
   if (game) return <LocalGame key={game.round} db={cards} {...game} level={level} onExit={() => setGame(null)} onRematch={() => setGame({ ...game, theirs: aiDeck(aiPick, game.deck), round: game.round + 1 })} />
   if (online && picked) return <OnlineSetup db={cards} deck={picked.d} joinCode={joinCode} roomId={roomId} onExit={() => { setOnline(false); if (joinCode || roomId) setParams({}) }} />
 
@@ -170,11 +176,11 @@ export function Battle() {
         <section className="flex flex-col gap-2 rounded-2xl border border-line bg-panel p-4">
           <b className="font-display text-lg">Test your deck</b>
           <p className="text-xs text-muted">Let the AI play your deck against every tournament list and see your win rate for each.</p>
-          <button className="btn-ghost h-12" onClick={() => setParams({ sim: picked?.d.id ?? '' })}>Run matchup simulator</button>
+          <button className="btn-ghost h-12" onClick={() => openSub({ sim: picked?.d.id ?? '' })}>Run matchup simulator</button>
         </section>
 
         <div className={hasPlayed() ? 'grid grid-cols-2 gap-2' : 'grid'}>
-          <button className="btn-ghost h-12" onClick={() => setParams({ replays: '' })}>Replays ({listReplays().length})</button>
+          <button className="btn-ghost h-12" onClick={() => openSub({ replays: '' })}>Replays ({listReplays().length})</button>
           {hasPlayed() && <button className="btn-ghost h-12" onClick={() => setLearning(0)}>Learn to play</button>}
         </div>
 

@@ -77,7 +77,7 @@ begin
   return lid;
 end $$;
 
--- a player records their own game; returns false if that online game is already in
+-- online: the winner's phone records it; manual: the loser records it; returns false if that online game is already in
 create or replace function public.record_game(p_league uuid, p_winner uuid, p_loser uuid, p_source text, p_room uuid default null) returns boolean
 language plpgsql security definer set search_path = public as $$
 declare l leagues; n int;
@@ -94,6 +94,9 @@ begin
     ) then raise exception 'That online game can''t be recorded'; end if;
   elsif p_source <> 'manual' or p_room is not null then
     raise exception 'bad game';
+  elsif auth.uid() <> p_loser then
+    -- the loser records a manual game, so nobody can log wins for themselves
+    raise exception 'The player who lost records the game';
   end if;
   insert into league_games (league_id, winner, loser, source, room_id)
     values (p_league, p_winner, p_loser, p_source, p_room) on conflict (league_id, room_id) do nothing;
@@ -101,6 +104,22 @@ begin
   return n = 1;
 end $$;
 
+-- undo a wrong entry: the league owner can remove any game, the loser can remove a manual game
+create or replace function public.delete_league_game(p_game uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare g league_games;
+begin
+  select * into g from league_games where id = p_game;
+  if g.id is null then return; end if;
+  if auth.uid() is null or not (
+    auth.uid() = (select owner from leagues where id = g.league_id)
+    or (g.source = 'manual' and auth.uid() = g.loser)
+  ) then raise exception 'You can''t remove this game'; end if;
+  delete from league_games where id = p_game;
+end $$;
+
+revoke all on function public.delete_league_game(uuid) from public, anon;
+grant execute on function public.delete_league_game(uuid) to authenticated;
 revoke all on function public.is_league_member(uuid, uuid) from public, anon;
 revoke all on function public.add_league_member(uuid, uuid) from public, anon;
 revoke all on function public.create_league(text, uuid[], date) from public, anon;

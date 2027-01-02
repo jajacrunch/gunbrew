@@ -1,3 +1,4 @@
+import { useSlidingPill } from '../hooks/useSlidingPill'
 import { useState } from 'react'
 import { store } from '../data'
 import { ErrorNote } from '../components/Layout'
@@ -30,6 +31,7 @@ function PasswordField({ value, onChange, autoComplete }: { value: string; onCha
 
 export function Login() {
   const [mode, setMode] = useState<Mode>('signin')
+  const [pillRef, pill] = useSlidingPill<HTMLDivElement>()
   const [id, setId] = useState('')
   const [email, setEmail] = useState('')
   const [username, setUsername] = useState('')
@@ -52,10 +54,11 @@ export function Login() {
   return (
     <Shell>
       {mode !== 'forgot' && (
-        <div className="mb-5 grid grid-cols-2 gap-1 rounded-lg bg-panel p-1" role="tablist">
+        <div ref={pillRef} className="gb-tabs mb-5 grid grid-cols-2 gap-1 rounded-lg bg-panel p-1" role="tablist">
+          <span aria-hidden className="gb-pill" style={pill} />
           {(['signin', 'signup'] as Mode[]).map(m => (
             <button key={m} role="tab" aria-selected={mode === m} onClick={() => go(m)}
-              className={`rounded-md py-2 text-sm font-semibold ${mode === m ? 'bg-raised text-ink' : 'text-muted'}`}>
+              className={`rounded-md py-2 text-sm font-semibold ${mode === m ? 'text-ink' : 'text-muted'}`}>
               {m === 'signin' ? 'Sign in' : 'Create account'}
             </button>
           ))}

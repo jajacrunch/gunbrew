@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { store, type League, type Profile } from '../data'
+import type { LeagueGame } from '../data/store'
 import { useLoad } from '../hooks/useLoad'
 import { ErrorNote } from './Layout'
 import { seasonOver, standings, syncLeagueWins } from '../lib/league'
@@ -84,7 +85,9 @@ function LeagueCard({ league, me, friends, reload }: { league: League; me: Profi
     setBusy(true); setError(null)
     try { await f(); setOpen(null); setOpp(''); reload() } catch (e) { setError(friendly((e as Error).message)) } finally { setBusy(false) }
   }
-  const record = (won: boolean) => run(() => store.recordGame(league.id, won ? me.id : opp, won ? opp : me.id, 'manual'))
+  // the loser records a manual game, so nobody can log wins for themselves
+  const recordLoss = () => run(() => store.recordGame(league.id, opp, me.id, 'manual'))
+  const canRemove = (g: LeagueGame) => league.owner === me.id || (g.source === 'manual' && g.loser === me.id)
 
   return (
     <article className="flex flex-col gap-3 rounded-2xl bg-panel p-4">
@@ -115,9 +118,12 @@ function LeagueCard({ league, me, friends, reload }: { league: League; me: Profi
           <h3 className="text-xs text-muted">Recent games</h3>
           <ul className="divide-y divide-line text-sm">
             {recent.map(g => (
-              <li key={g.id} className="flex justify-between gap-3 py-1.5">
+              <li key={g.id} className="flex items-center justify-between gap-3 py-1">
                 <span className="min-w-0 truncate"><b>{name(g.winner)}</b> beat {name(g.loser)}</span>
-                <span className="shrink-0 text-xs text-muted">{g.source === 'online' ? 'Online · ' : ''}{day(g.playedAt)}</span>
+                <span className="flex shrink-0 items-center gap-1 text-xs text-muted">{g.source === 'online' ? 'Online, ' : ''}{day(g.playedAt)}
+                  {canRemove(g) && <button className="grid h-11 w-11 place-items-center rounded-lg text-muted hover:text-bad" disabled={busy} aria-label={`Remove ${name(g.winner)} beat ${name(g.loser)}`}
+                    onClick={() => { if (confirm('Remove this game from the league?')) void run(() => store.deleteLeagueGame(g.id)) }}>✕</button>}
+                </span>
               </li>
             ))}
           </ul>
@@ -128,14 +134,11 @@ function LeagueCard({ league, me, friends, reload }: { league: League; me: Profi
       {open === 'record' && (
         <div className="flex flex-col gap-2 rounded-xl bg-base p-3">
           <select aria-label="Opponent" value={opp} onChange={e => setOpp(e.target.value)} className="h-11">
-            <option value="">Who did you play?</option>
+            <option value="">Who beat you?</option>
             {others.map(m => <option key={m.userId} value={m.userId}>{m.username}</option>)}
           </select>
-          <div className="grid grid-cols-2 gap-2">
-            <button className="btn-primary h-11" disabled={!opp || busy} onClick={() => record(true)}>I won</button>
-            <button className="btn-ghost h-11" disabled={!opp || busy} onClick={() => record(false)}>I lost</button>
-          </div>
-          <p className="text-xs text-muted">Online games between league players are added for you.</p>
+          <button className="btn-primary h-11" disabled={!opp || busy} onClick={recordLoss}>Record my loss</button>
+          <p className="text-xs text-muted">The player who lost records the game, so results stay fair. Online games between league players are added for you.</p>
         </div>
       )}
       {open === 'add' && (
@@ -145,7 +148,7 @@ function LeagueCard({ league, me, friends, reload }: { league: League; me: Profi
       )}
       {!over && (
         <div className="flex gap-2">
-          {others.length > 0 && <button className="btn-primary h-11 flex-1" aria-expanded={open === 'record'} onClick={() => setOpen(o => (o === 'record' ? null : 'record'))}>Record a game</button>}
+          {others.length > 0 && <button className="btn-primary h-11 flex-1" aria-expanded={open === 'record'} onClick={() => setOpen(o => (o === 'record' ? null : 'record'))}>Record a loss</button>}
           {league.owner === me.id && addable.length > 0 && <button className="btn-ghost h-11" aria-expanded={open === 'add'} onClick={() => setOpen(o => (o === 'add' ? null : 'add'))}>Add friend</button>}
         </div>
       )}

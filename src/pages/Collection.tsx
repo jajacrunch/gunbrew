@@ -1,3 +1,4 @@
+import { useSlidingPill } from '../hooks/useSlidingPill'
 import { useMemo, useState } from 'react'
 import { store } from '../data'
 import { useCards } from '../hooks/useCards'
@@ -70,6 +71,7 @@ export function Collection() {
   const col = useLoad(() => store.getCollection())
   const [error, setError] = useState<string | null>(null)
   const [tab, setTab] = useState<Tab | null>(null)
+  const [pillRef, pill] = useSlidingPill<HTMLDivElement>()
   const [open, setOpen] = useState<string | null>(null)
   const [mineFind, setMineFind] = useState('')
   const [packs, setPacks] = useState(false)
@@ -127,10 +129,11 @@ export function Collection() {
       <PageTitle action={<button className="btn-primary min-h-11" onClick={() => setPacks(true)}>Open a pack</button>}>Collection</PageTitle>
       <ErrorNote error={error ?? col.error ?? decks.error} />
 
-      <div className="mb-4 flex gap-1 rounded-xl bg-panel p-1" role="tablist">
+      <div ref={pillRef} className="gb-tabs mb-4 flex gap-1 rounded-xl bg-panel p-1" role="tablist">
+        <span aria-hidden className="gb-pill" style={pill} />
         {tabs.map(([t, label]) => (
           <button key={t} role="tab" aria-selected={current === t} onClick={() => setTab(t)}
-            className={`min-h-11 flex-auto whitespace-nowrap rounded-lg px-1 text-[13px] font-semibold ${current === t ? 'bg-raised text-ink' : 'text-muted'}`}>{label}</button>
+            className={`min-h-11 flex-auto whitespace-nowrap rounded-lg px-1 text-[13px] font-semibold ${current === t ? 'text-ink' : 'text-muted'}`}>{label}</button>
         ))}
       </div>
 

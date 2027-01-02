@@ -20,3 +20,13 @@ describe('measureOverlay', () => {
   it('ignores fixed things at the top of the screen', () => { addFixed(0, 60); expect(measureOverlay()).toBe(0) })
   it('caps a full-screen overlay', () => { addFixed(0, 800); expect(measureOverlay()).toBe(0) })
 })
+
+describe('netlify badge', () => {
+  it('counts the badge iframe wherever it sits', () => {
+    const wrap = document.createElement('div'); document.body.appendChild(wrap)
+    const f = document.createElement('iframe'); f.id = 'nl-badge-frame'; wrap.appendChild(f)
+    f.getBoundingClientRect = () => ({ top: innerHeight - 56, bottom: innerHeight - 10, height: 46, width: 200, left: 0, right: 200, x: 0, y: 0, toJSON() {} }) as DOMRect
+    expect(measureOverlay()).toBeGreaterThanOrEqual(56)
+    wrap.remove()
+  })
+})

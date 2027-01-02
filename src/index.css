@@ -39,7 +39,7 @@ input:focus, select:focus, textarea:focus { @apply border-fin outline-none; }
 input[type=checkbox] { padding: 0; width: 1.25rem; height: 1.25rem; flex-shrink: 0; }
 }
 
-@utility btn { @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors disabled:opacity-40 disabled:pointer-events-none; }
+@utility btn { @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold transition-[color,background-color,transform,filter,opacity] duration-150 ease-out active:scale-[.97] disabled:opacity-40 disabled:pointer-events-none; }
 @utility btn-primary { @apply btn bg-fin text-fin-ink hover:brightness-110; }
 @utility btn-ghost { @apply btn bg-raised text-ink hover:bg-line; }
 @utility btn-danger { @apply btn bg-transparent text-bad hover:bg-bad/10; }
@@ -110,3 +110,43 @@ input[type=checkbox] { padding: 0; width: 1.25rem; height: 1.25rem; flex-shrink:
 /* practice: a played card drops onto the board */
 .drop-in { animation: drop-in .28s cubic-bezier(.2, .9, .3, 1.2) both; }
 @keyframes drop-in { from { opacity: 0; transform: translateY(40px) scale(1.15); } }
+
+/* motion: one easing family across the app */
+:root { --ease-out: cubic-bezier(.22, 1, .36, 1); --ease-spring: cubic-bezier(.34, 1.5, .64, 1); }
+/* opacity only: a transform here would trap the battle table and other full-screen layers */
+.gb-page { animation: page-in .26s ease-out backwards; }
+@keyframes page-in { from { opacity: 0; } }
+
+/* sheets slide up, and slide away when closed */
+dialog[open] > .gb-sheet { animation: sheet-up .38s var(--ease-out); }
+dialog[open]::backdrop { animation: fade-in .25s ease-out; }
+dialog.is-closing > .gb-sheet { animation: sheet-down .2s cubic-bezier(.4, 0, 1, 1) forwards; }
+dialog.is-closing::backdrop { animation: fade-out .2s ease-in forwards; }
+@media (min-width: 640px) {
+  dialog[open] > .gb-sheet { animation-name: pop-in; animation-duration: .28s; }
+  dialog.is-closing > .gb-sheet { animation-name: pop-out; }
+}
+@keyframes sheet-up { from { transform: translateY(100%); } }
+@keyframes sheet-down { to { transform: translateY(100%); } }
+@keyframes pop-in { from { opacity: 0; transform: scale(.96) translateY(8px); } }
+@keyframes pop-out { to { opacity: 0; transform: scale(.97); } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
+
+/* tabs: a pill slides behind the selected one */
+.gb-tabs { position: relative; isolation: isolate; }
+.gb-tabs > [role=tab] { transition: color .2s ease; }
+.gb-pill { position: absolute; left: 0; top: 0; z-index: -1; border-radius: .375rem; background: var(--color-raised); box-shadow: 0 1px 2px #0006;
+  transition: transform .34s var(--ease-out), width .34s var(--ease-out), opacity .2s; pointer-events: none; }
+
+/* bottom nav: a bar slides to the open tab, its icon pops */
+.gb-navbar { position: absolute; left: 0; top: -1px; z-index: 1; height: 2px !important; border-radius: 2px; background: var(--color-fin); box-shadow: 0 0 10px #f2c23088;
+  transition: transform .38s var(--ease-out), width .38s var(--ease-out); pointer-events: none; }
+.gb-nav a { transition: color .2s ease; }
+.gb-nav a[aria-current=page] svg { animation: nav-pop .45s var(--ease-spring); }
+@keyframes nav-pop { 40% { transform: translateY(-3px) scale(1.15); } }
+
+/* small press feedback on tappable tiles */
+.gb-press { transition: transform .15s var(--ease-out); }
+.gb-press:active { transform: scale(.97); }
+.chip { transition: color .15s, border-color .15s, background-color .15s; }

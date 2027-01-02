@@ -1,3 +1,4 @@
+import { useSlidingPill } from '../hooks/useSlidingPill'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAutosave } from '../hooks/useAutosave'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -43,6 +44,7 @@ export function Builder() {
   const colRef = useRef(col)
   const [ownRev, setOwnRev] = useState(0)
   const [tab, setTab] = useState<Tab>(isNew ? 'add' : 'deck')
+  const [pillRef, pill] = useSlidingPill<HTMLDivElement>()
   const [msg, setMsg] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const auto = useAutosave(isNew ? undefined : routeId, d => {
@@ -192,10 +194,11 @@ export function Builder() {
       {msg && <p className="text-sm text-ok" role="status">{msg}</p>}
 
       <div className="sticky z-10 -mx-4 bg-base px-4 py-2" style={{ top: 'calc(3.3125rem + env(safe-area-inset-top))' }}>
-        <div className="flex gap-1 rounded-lg bg-panel p-1" role="tablist">
+        <div ref={pillRef} className="gb-tabs flex gap-1 rounded-lg bg-panel p-1" role="tablist">
+        <span aria-hidden className="gb-pill" style={pill} />
           {tabs.map(([t, label]) => (
             <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
-              className={`flex-1 rounded-md py-2 text-sm font-semibold ${tab === t ? 'bg-raised text-ink' : 'text-muted'}`}>
+              className={`flex-1 rounded-md py-2 text-sm font-semibold ${tab === t ? 'text-ink' : 'text-muted'}`}>
               {label}{t === 'buy' && missingTotal > 0 ? <span className="ml-1 text-fin">{missingTotal}</span> : null}
             </button>
           ))}

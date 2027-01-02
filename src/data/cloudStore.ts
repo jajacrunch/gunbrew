@@ -237,6 +237,7 @@ export function createCloudStore(url: string, anonKey: string): Store {
     },
     async createLeague(name, memberIds, seasonEnd) { return check(await sb.rpc('create_league', { p_name: name, p_members: memberIds, p_end: seasonEnd })) as string },
     async addLeagueMember(leagueId, userId) { maybe(await sb.rpc('add_league_member', { p_league: leagueId, p_user: userId })) },
+    async deleteLeagueGame(gameId) { maybe(await sb.rpc('delete_league_game', { p_game: gameId })) },
     async recordGame(leagueId, winner, loser, source, roomId) {
       return check(await sb.rpc('record_game', { p_league: leagueId, p_winner: winner, p_loser: loser, p_source: source, p_room: roomId ?? null })) as boolean
     },

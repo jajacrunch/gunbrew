@@ -57,6 +57,7 @@ export interface Store {
   createLeague(name: string, memberIds: string[], seasonEnd: string): Promise<string>
   addLeagueMember(leagueId: string, userId: string): Promise<void>
   recordGame(leagueId: string, winner: string, loser: string, source: LeagueGame['source'], roomId?: string): Promise<boolean> // false: already in
+  deleteLeagueGame(gameId: string): Promise<void>
 
   // online battles
   createRoom(deck: Room['hostDeck'], settings: RoomSettings): Promise<Room>

@@ -42,7 +42,7 @@ function Cards({ list, view, cards, missing, short, onChange, onCardTap, extra }
     <ul className="grid grid-cols-4 gap-x-2 gap-y-3 sm:grid-cols-6 lg:grid-cols-8">
       {list.map(e => { const label = short?.(e); return (
         <li key={e.cardId + e.zone}>
-          <button className={`block w-full ${label ? 'opacity-45 grayscale' : ''}`} onClick={() => onCardTap?.(e.cardId)} aria-label={`Details for ${cards.get(e.cardId)?.name ?? e.cardId}`}>
+          <button className={`gb-press block w-full ${label ? 'opacity-45 grayscale' : ''}`} onClick={() => onCardTap?.(e.cardId)} aria-label={`Details for ${cards.get(e.cardId)?.name ?? e.cardId}`}>
             <CardImage cardId={e.cardId} card={cards.get(e.cardId)} src={artUrl(cards.get(e.cardId), e.art)} qty={e.qty} />
           </button>
           {short ? <p className="mt-0.5 min-h-4 text-center text-[0.6875rem] font-medium text-muted">{label}</p>
