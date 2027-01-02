@@ -40,7 +40,7 @@ export function Practice({ open, onClose, entries, cards }: { open: boolean; onC
 
           <dl className="grid grid-cols-4 gap-1 rounded-xl bg-panel py-2 text-center">
             {[['Turn', s.turn], ['Lv', level(s)], ['Resources', `${available(s)}/${level(s)}`], ['Deck', s.deck.length]].map(([k, v]) => (
-              <div key={k}><dt className="text-[11px] text-muted">{k}</dt><dd className="font-display text-xl font-bold tabular-nums">{v}</dd></div>
+              <div key={k}><dt className="text-[0.6875rem] text-muted">{k}</dt><dd className="font-display text-xl font-bold tabular-nums">{v}</dd></div>
             ))}
           </dl>
           {s.turn === 0 ? (
@@ -75,7 +75,7 @@ export function Practice({ open, onClose, entries, cards }: { open: boolean; onC
                       className={`block w-full rounded-md transition-transform active:scale-95 ${sure === h.uid ? '-translate-y-1.5 ring-2 ring-fin' : ''}`}>
                       <CardImage cardId={h.cardId} card={c} dim={s.turn > 0 && !ok} />
                     </button>
-                    <p className="mt-0.5 text-center text-[11px] tabular-nums text-muted">Lv{c?.level ?? '–'} · C{c?.cost ?? '–'}</p>
+                    <p className="mt-0.5 text-center text-[0.6875rem] tabular-nums text-muted">Lv{c?.level ?? '–'} · C{c?.cost ?? '–'}</p>
                   </li>
                 )
               })}

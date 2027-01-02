@@ -7,6 +7,12 @@
   node_bundler = "esbuild"
   included_files = ["public/cards.json"]
 
+# card art through our own address, used when saving a deck picture
+[[redirects]]
+  from = "/card-art/*"
+  to = "https://img.deckodex.com/:splat"
+  status = 200
+
 [[redirects]]
   from = "/*"
   to = "/index.html"

@@ -56,7 +56,7 @@ export function CardSheet({ cardId, card, qtyInDeck, onClose, onAdd, onRemove, a
               {card?.series && <p className="mt-0.5 text-xs text-muted">{card.series}</p>}
               <dl className="mt-3 grid grid-cols-4 gap-1 text-center">
                 {stats.filter(([, v]) => v != null).map(([k, v]) => (
-                  <div key={k}><dt className="text-[10px] text-muted">{k}</dt><dd className="font-display text-lg font-bold">{v}</dd></div>
+                  <div key={k}><dt className="text-[0.625rem] text-muted">{k}</dt><dd className="font-display text-lg font-bold">{v}</dd></div>
                 ))}
               </dl>
             </div>
@@ -70,7 +70,7 @@ export function CardSheet({ cardId, card, qtyInDeck, onClose, onAdd, onRemove, a
                     <button className={`block w-full rounded-md ring-2 ${shown === v.id ? 'ring-fin' : 'ring-transparent'}`} onClick={() => setShown(v.id)} aria-label={`Show ${v.rarity || 'normal'} version`} aria-pressed={shown === v.id}>
                       <CardImage cardId={v.id || cardId} card={card} src={v.imageUrl} />
                     </button>
-                    <p className="mt-0.5 text-center text-[11px] text-muted">{v.rarity}{art === v.id || (!art && !v.id && onPickArt) ? ' ✓' : ''}</p>
+                    <p className="mt-0.5 text-center text-[0.6875rem] text-muted">{v.rarity}{art === v.id || (!art && !v.id && onPickArt) ? ' ✓' : ''}</p>
                   </li>
                 ))}
               </ul>

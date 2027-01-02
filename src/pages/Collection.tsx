@@ -53,7 +53,7 @@ function OwnTile({ card, rarity, item, onOpen, onSet }: { card: Card; rarity?: s
       <button className="block w-full text-left" onClick={onOpen} aria-label={`Details for ${card.name}`}>
         <CardImage cardId={card.id} card={card} src={artUrl(card, undefined, rarity)} qty={item.owned || undefined} dim={!item.owned && !item.ordered} />
       </button>
-      <p className="mt-1 truncate text-[11px] text-muted">{card.id}{item.ordered ? ` · ${item.ordered} on the way` : ''}</p>
+      <p className="mt-1 truncate text-[0.6875rem] text-muted">{card.id}{item.ordered ? ` · ${item.ordered} on the way` : ''}</p>
       <div className="mt-1 flex items-center justify-between rounded-md bg-panel">
         <button className="h-9 w-10 rounded-md text-lg text-muted hover:bg-raised hover:text-ink disabled:opacity-30" disabled={!item.owned}
           onClick={() => onSet({ ...item, owned: item.owned - 1 })} aria-label={`Own one fewer ${card.id}`}>−</button>

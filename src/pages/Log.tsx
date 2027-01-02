@@ -2,11 +2,13 @@ import { useMemo, useState } from 'react'
 import { store, type Battle, type Result } from '../data'
 import { useLoad } from '../hooks/useLoad'
 import { ColourPip, ColourPips } from '../components/CardImage'
+import { QuickLog } from '../components/QuickLog'
 import { ErrorNote, PageTitle } from '../components/Layout'
 import { EVENT_TYPES, winRates, type Record3 } from '../lib/extras'
 import { groupEvents } from '../lib/events'
 import { COLOURS, type Colour } from '../lib/types'
 
+const lastDeck = () => { try { return localStorage.getItem('gcg:lastDeck') } catch { return null } }
 const today = () => new Date().toLocaleDateString('en-CA')
 
 function RateTable({ title, rows, colourKeys }: { title: string; rows: [string, Record3][]; colourKeys?: boolean }) {
@@ -35,6 +37,9 @@ export function Log() {
   const decks = useLoad(() => store.listDecks())
   const [view, setView] = useState<string>('')
   const [error, setError] = useState<string | null>(null)
+  const [quick, setQuick] = useState(false)
+  const [quickMsg, setQuickMsg] = useState<string | null>(null)
+  const logDecks = (decks.data ?? []).map(d => ({ id: d.id, name: d.name, version: d.versions?.at(-1)?.label ?? null }))
 
   const types = useMemo(() => [...new Set([...EVENT_TYPES, ...(battles.data ?? []).map(b => b.eventType)])], [battles.data])
   const usedTypes = useMemo(() => [...new Set((battles.data ?? []).map(b => b.eventType))], [battles.data])
@@ -48,9 +53,14 @@ export function Log() {
 
   return (
     <>
-      <PageTitle>Battle log</PageTitle>
+      <PageTitle action={<button className="btn-primary min-h-11" onClick={() => { setQuickMsg(null); setQuick(true) }}>Log a game</button>}>Battle log</PageTitle>
       <ErrorNote error={error ?? battles.error} />
-      <AddBattle decks={(decks.data ?? []).map(d => ({ id: d.id, name: d.name, version: d.versions?.at(-1)?.label ?? null }))} types={types} battles={battles.data ?? []} onAdded={battles.reload} />
+      {quickMsg && <p className="mb-2 text-sm text-ok" role="status">{quickMsg}</p>}
+      {quick && decks.data && battles.data && <QuickLog decks={logDecks} battles={battles.data} onClose={() => setQuick(false)} onSaved={m => { setQuick(false); setQuickMsg(m); battles.reload() }} />}
+      <details>
+        <summary className="flex min-h-11 cursor-pointer items-center text-sm text-muted">Detailed entry: date, opponent colours, draw</summary>
+        <AddBattle decks={logDecks} types={types} battles={battles.data ?? []} onAdded={battles.reload} />
+      </details>
 
       {usedTypes.length > 0 && (
         <div className="mb-3 mt-6 flex flex-wrap gap-1.5" role="tablist" aria-label="Event type">
@@ -63,7 +73,7 @@ export function Log() {
         <RateTable title={`By opponent colours${view ? ` at ${view}` : ''}`} rows={sortRows(rates.byMatchup)} colourKeys />
       </div>
 
-      {battles.data && battles.data.length === 0 && <p className="mt-6 text-sm text-muted">No matches logged yet. Record your first one above after your next round.</p>}
+      {battles.data && battles.data.length === 0 && <p className="mt-6 text-sm text-muted">No matches logged yet. Tap Log a game after your next round.</p>}
       {events.length > 0 && (
         <section className="mt-8">
           <h2 className="mb-1 text-lg font-semibold">Events</h2>
@@ -105,7 +115,7 @@ function AddBattle({ decks, types, battles, onAdded }: { decks: { id: string; na
   const [date, setDate] = useState(today())
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState<string | null>(null)
-  const deck = decks.find(d => d.id === deckId) ?? decks[0]
+  const deck = decks.find(d => d.id === deckId) ?? decks.find(d => d.id === lastDeck()) ?? decks[0]
   const typeNow = eventType === '__custom' ? custom.trim() : eventType
   const round = battles.filter(b => b.playedOn === date && b.eventType === typeNow && b.deckName === deck?.name).length + 1
 
@@ -116,7 +126,7 @@ function AddBattle({ decks, types, battles, onAdded }: { decks: { id: string; na
     if (!type) { setError('Enter a name for the event type.'); return }
     try {
       await store.addBattle({ deckId: deck.id, deckName: deck.name, deckVersion: deck.version, eventType: type, opponentColours: opp, opponentNote: note.trim(), result, playedOn: date })
-      try { localStorage.setItem('gcg:lastEvent', type) } catch { /* ignore */ }
+      try { localStorage.setItem('gcg:lastEvent', type); localStorage.setItem('gcg:lastDeck', deck.id) } catch { /* ignore */ }
       if (eventType === '__custom') { setEventType(type); setCustom('') }
       setOpp([]); setNote(''); setSaved(result === 'W' ? 'Win logged' : result === 'L' ? 'Loss logged' : 'Draw logged')
       onAdded()

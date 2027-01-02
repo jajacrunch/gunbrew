@@ -1,6 +1,7 @@
 import type { Card, DeckEntry } from './types'
 import { deckToText, parseDeckText } from './extras'
 import { sortEntries } from './deckEdit'
+import { decodeDeck } from './deckCode'
 
 export interface ExportFormat { id: string; label: string; hint: string; ext: 'txt' | 'csv' | 'json'; importable: boolean }
 
@@ -31,9 +32,11 @@ export function exportDeck(formatId: string, deck: { name: string; entries: Deck
   }
 }
 
-// accepts a Gunbrew backup (or one from before the rename) or any text list
+// accepts a Gunbrew backup (or one from before the rename) a QR deck link, or any text list
 export function parseDeckInput(input: string): { name?: string; entries: DeckEntry[] } {
   const t = input.trim()
+  const code = decodeDeck(t)
+  if (code) return code
   if (t.startsWith('{')) {
     try {
       const j = JSON.parse(t) as { app?: string; name?: string; entries?: DeckEntry[] }
