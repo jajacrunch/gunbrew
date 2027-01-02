@@ -11,6 +11,7 @@ import { ErrorNote, PageTitle } from '../components/Layout'
 import { artUrl } from '../lib/deckEdit'
 import { cardMatchScore } from '../lib/cardSearch'
 import { toBuyList, yuyuteiSearchUrl, type CollectionItem } from '../lib/extras'
+import { listText } from '../lib/lists'
 import type { Card } from '../lib/types'
 
 type Tab = 'mine' | 'buy' | 'lists' | 'all'
@@ -92,6 +93,12 @@ export function Collection() {
   const toBuy = useMemo(() => toBuyList(built, wish, c), [built, wish, c])
   const onTheWay = useMemo(() => Object.entries(c).filter(([, v]) => v.ordered > 0), [c])
   const totalToBuy = toBuy.reduce((n, r) => n + r.toBuy, 0)
+  // share what you're looking for, e.g. in a trade chat
+  const [wantMsg, setWantMsg] = useState<string | null>(null)
+  const copyWants = async () => {
+    const text = listText('Cards I want', toBuy.map(r => ({ cardId: r.cardId, qty: r.toBuy })), cards ?? new Map())
+    try { await navigator.clipboard.writeText(text); setWantMsg('List copied') } catch { setWantMsg(`Copy blocked. Here it is:\n${text}`) }
+  }
   const decksUse = useMemo(() => {
     const m = new Map<string, number>()
     for (const d of built) for (const e of d) if (e.zone === 'main') m.set(e.cardId, (m.get(e.cardId) ?? 0) + e.qty)
@@ -113,7 +120,7 @@ export function Collection() {
   // pick the starting tab once, so adding your first card doesn't switch tabs on you
   if (tab === null) { setTab(ownedKinds || onTheWay.length ? 'mine' : 'all'); return null }
   const current: Tab = tab
-  const tabs: [Tab, string][] = [['mine', `My cards${ownedKinds ? ` (${ownedKinds})` : ''}`], ['buy', `To buy${totalToBuy ? ` (${totalToBuy})` : ''}`], ['lists', 'Want / Trade'], ['all', 'All cards']]
+  const tabs: [Tab, string][] = [['mine', `My cards${ownedKinds ? ` (${ownedKinds})` : ''}`], ['buy', `To buy${totalToBuy ? ` (${totalToBuy})` : ''}`], ['lists', 'Trade'], ['all', 'All cards']]
 
   return (
     <>
@@ -149,7 +156,11 @@ export function Collection() {
 
       {current === 'buy' && <>
         <section className="mb-6">
-          <p className="mb-3 text-sm text-muted">Cards your decks still need, cards marked missing, and single cards you added to the buy list.</p>
+          <div className="mb-3 flex items-start gap-3">
+            <p className="flex-1 text-sm text-muted">Everything you want: cards your decks still need, cards marked missing, and cards you added yourself.</p>
+            {toBuy.length > 0 && <button className="btn-ghost min-h-11 shrink-0" onClick={copyWants}>Copy list</button>}
+          </div>
+          {wantMsg && <p className="mb-2 whitespace-pre-line text-sm text-ok" role="status">{wantMsg}</p>}
           {toBuy.length === 0 ? <p className="py-6 text-sm text-muted">Nothing to buy. Tap any card and choose Add to buy list, or plan a deck in Want to build.</p> : (
             <ul className="grid divide-y divide-line border-y border-line sm:grid-cols-2 sm:gap-x-6 sm:divide-y-0">
               {toBuy.map(r => (

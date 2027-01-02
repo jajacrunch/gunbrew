@@ -138,7 +138,7 @@ function ListControls({ cardId, own }: { cardId: string; own?: Ownership }) {
   )
   return (
     <div className="mt-4 flex flex-col gap-1 rounded-xl bg-raised/60 px-3 py-2">
-      {row(want ? <>Want <b className="text-fin">{want}</b> <span className="text-xs text-muted">on your buy list</span></> : <span className="text-muted">Want more copies?</span>,
+      {row(want ? <>On your buy list <b className="text-fin">{want}</b></> : <span className="text-muted">Want more copies?</span>,
         want, 'Add to buy list', 99 - item.owned - item.ordered, n => change(i => setWant(i, n)), ['Want one fewer', 'Want one more'])}
       {row(trade ? <>For trade <b className="text-fin">{trade}</b> <span className="text-xs text-muted">of {item.owned}</span></> : <span className="text-muted">{item.owned ? 'Spare to swap?' : 'Own a copy to trade it'}</span>,
         trade, 'Add to trade list', item.owned, n => change(i => setTrade(i, n)), ['Trade one fewer', 'Trade one more'])}
