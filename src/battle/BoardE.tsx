@@ -826,12 +826,12 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
               const n = names.get(JSON.stringify(o)) ?? null
               const c = cardOpt(o)
               return c != null && n
-                ? <button key={JSON.stringify(o)} onClick={() => send(a)} className="flex w-16 shrink-0 flex-col items-center gap-1 text-[10px] leading-tight" aria-label={name(n)}><Face db={db} c={{ number: n }} className="w-16" /><span className="line-clamp-2 text-center">{name(n)}</span></button>
+                ? <button key={JSON.stringify(o)} onClick={() => send(a)} className="flex w-16 shrink-0 flex-col items-center gap-1 text-[10px] leading-tight landscape:w-12" aria-label={name(n)}><Face db={db} c={{ number: n }} className="w-16 landscape:w-12" /><span className="line-clamp-2 text-center">{name(n)}</span></button>
                 : <button key={JSON.stringify(o)} onClick={() => send(a)} className={`h-11 shrink-0 rounded-lg px-4 text-sm font-semibold ${o === 'Yes' ? 'bg-fin text-fin-ink' : 'bg-white/10'}`}>{ask?.why === 'ExForCost' && typeof o === 'object' && 'Num' in o ? (o.Num === 0 ? 'Keep EX' : `Spend ${o.Num} EX`) : optLabel(o, n, db, me)}</button>
             })}
           </div>
         )}
-        {idx.done && <button className="btn-ghost h-10" onClick={() => send(idx.done!)}>{doneLabel}</button>}
+        {idx.done && <button className="btn-ghost sticky bottom-0 min-h-11 bg-[#262d37]" onClick={() => send(idx.done!)}>{doneLabel}</button>}
       </div>
     )
   })()
@@ -895,6 +895,9 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
   const drawDelay = (o: Obj) => drawDelays.current.get(o) ?? 0
   seenHand.current = new Set(hand.map(([o]) => o))
   freshRef.current = fresh
+  // the drag hint, and about half its width so it can be kept on screen
+  const hintLabel = handDragging ? (handDragging.over === 'board' ? `Release to ${db.get(handDragging.number)?.type === 'command' ? 'play' : 'deploy'}` : handDragging.over != null ? `Pair with ${name(my.battle.find(u => u.obj === handDragging.over)?.number ?? '')}` : idx.play.has(handDragging.obj) ? 'Drag onto the table' : 'Drag onto a unit') : ''
+  const pillHalf = Math.min(innerWidth / 2, hintLabel.length * 4.6 + 16)
   return (
     <div ref={root} data-turn={view.outcome ? 'over' : view.active === my.side ? 'mine' : 'theirs'} className="gb-table fixed inset-0 z-30 flex flex-col overflow-hidden text-ink landscape:flex-row">
       <FxLayer view={view} root={root} me={me} onHurt={onHurt} db={db} />
@@ -906,8 +909,8 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
               boxShadow: handDragging.over != null ? '0 0 0 2px #f2c230, 0 0 28px #f2c230aa, 0 18px 30px #000c' : '0 18px 30px #000c' }} aria-hidden>
             <Art card={db.get(handDragging.number)} cardId={handDragging.number} />
           </span>
-          <span className="pointer-events-none fixed z-[61] -translate-x-1/2 whitespace-nowrap rounded-full bg-[#0b0f1d]/90 px-3 py-1 font-display text-sm font-bold tracking-wide text-fin shadow-[0_4px_14px_#000a]" style={{ left: Math.max(90, Math.min(innerWidth - 90, handDragging.x)), top: Math.max(8, handDragging.y - 116) }} aria-hidden>
-            {handDragging.over === 'board' ? `Release to ${db.get(handDragging.number)?.type === 'command' ? 'play' : 'deploy'}` : handDragging.over != null ? `Pair with ${name(my.battle.find(u => u.obj === handDragging.over)?.number ?? '')}` : idx.play.has(handDragging.obj) ? 'Drag onto the table' : 'Drag onto a unit'}
+          <span className="pointer-events-none fixed z-[61] -translate-x-1/2 whitespace-nowrap rounded-full bg-[#0b0f1d]/90 px-3 py-1 font-display text-sm font-bold tracking-wide text-fin shadow-[0_4px_14px_#000a]" style={{ left: Math.max(pillHalf, Math.min(innerWidth - pillHalf, handDragging.x)), top: Math.max(8, handDragging.y - 116), maxWidth: 'calc(100vw - 16px)' }} aria-hidden>
+            {hintLabel}
           </span>
         </>
       )}
@@ -968,7 +971,7 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
             {status}{timer && <span className="font-normal tabular-nums text-white/70">{timer}</span>}
           </span>
         </div>
-        {lastLine && !lastLine.startsWith('—') && <p key={log.length} className="gb-tick -mt-1 truncate px-6 text-center text-[11px] text-[#c9d0e4]">{lastLine}</p>}
+        {lastLine && !lastLine.startsWith('—') && <p key={log.length} className="gb-tick -mt-1 truncate px-6 text-center text-[13px] text-[#e3e8f7]">{lastLine}</p>}
         {view.limbo.length > 0 && <div className="mx-auto mt-1 flex gap-1">{view.limbo.map(c => <button key={c.obj} onClick={() => setSheet({ kind: 'card', number: c.number })} className="w-9"><Face db={db} c={c} className="gb-flip w-9" /></button>)}</div>}
         <div className="max-h-12 min-h-1 flex-1" />
 
@@ -994,7 +997,7 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
 
       <div className="relative flex flex-col landscape:w-[300px] landscape:justify-end">
         {tray && !sheet && <div className="gb-rise gb-panel absolute inset-x-2 bottom-full z-[48] mb-1 border-l-[3px] border-fin bg-[#262d37] p-3 shadow-[0_-8px_30px_#000a] landscape:relative landscape:inset-auto landscape:bottom-auto landscape:mx-2 landscape:mb-2 landscape:max-h-[60dvh] landscape:overflow-y-auto">{tray}</div>}
-        <section ref={handRef} aria-label={`Your hand, ${hand.length} cards`} className={`gb-noscroll relative h-[126px] px-3 pt-3 landscape:h-[112px] ${handFits ? 'overflow-visible' : 'overflow-x-auto'}`}>
+        <section ref={handRef} aria-label={`Your hand, ${hand.length} cards`} className={`gb-noscroll relative h-[126px] px-3 pt-3 landscape:h-[112px] ${handFits ? 'gb-handfit overflow-visible' : 'overflow-x-auto'}`}>
           <div className="mx-auto flex w-max items-end pb-1">
             {hand.map(([obj, number], i) => {
               const c = db.get(number)

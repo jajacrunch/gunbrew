@@ -267,6 +267,8 @@
 
 /* hand: drag up to play (sideways still scrolls) */
 .gb-handdrag { touch-action: pan-x; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none }
+/* landscape with the whole hand on screen: sideways drags go to the board, not the browser */
+@media (orientation: landscape) { .gb-handfit .gb-handdrag { touch-action: none } }
 .gb-ghost { transition: transform .12s ease-out, box-shadow .15s }
 .gb-drop { box-shadow: inset 0 0 0 2px #f2c230aa, inset 0 0 40px #f2c23033 }
 

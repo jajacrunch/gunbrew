@@ -243,23 +243,35 @@ function LocalGame({ db, mine, theirs, deck, level, tutorial, onExit, onRematch 
   leaveRef.current = leave
   useEffect(() => {
     liveGames++
-    if (!window.history.state?.game) window.history.pushState({ ...window.history.state, game: true }, '')
+    // one guard entry per game table, tagged so an old one from an earlier game isn't mistaken for it
+    type Guard = { game?: boolean; gbg?: string; sheet?: boolean }
+    const here = () => window.history.state as Guard | null
+    let token = here()?.gbg
+    const guard = () => { token = Math.random().toString(36).slice(2); window.history.pushState({ ...window.history.state, game: true, gbg: token }, '') }
+    if (!token) guard()
+    // a sheet entry left behind by the last game (no sheet is open yet): step back onto the guard
+    else if (here()?.sheet) window.history.back()
     let gone = false
     const onPop = (e: PopStateEvent) => {
-      // a sheet closing lands back on our guard entry: that's not leaving the game
-      if ((e.state as { game?: boolean } | null)?.game) return
+      // a sheet closing lands back on our own guard entry: that's not leaving the game
+      const st = e.state as Guard | null
+      if (st?.gbg === token) {
+        // landed on a leftover sheet entry with nothing open: skip past it
+        if (st?.sheet && !document.querySelector('.gb-table [role=dialog], dialog[open]')) window.history.back()
+        return
+      }
       const before = gone
       gone = true
       leaveRef.current()
       // still here (they cancelled): put the guard back
-      window.setTimeout(() => { if (!before && document.querySelector('.gb-table')) { gone = false; window.history.pushState({ ...window.history.state, game: true }, '') } }, 0)
+      window.setTimeout(() => { if (!before && document.querySelector('.gb-table')) { gone = false; guard() } }, 0)
     }
     window.addEventListener('popstate', onPop)
     return () => {
       window.removeEventListener('popstate', onPop)
       liveGames--
       // a rematch mounts a new game straight away and keeps the same guard
-      window.setTimeout(() => { if (liveGames === 0 && !gone && window.history.state?.game) window.history.back() }, 0)
+      window.setTimeout(() => { if (liveGames === 0 && !gone && (window.history.state as Guard | null)?.gbg) window.history.back() }, 0)
     }
   }, [])
 
@@ -446,7 +458,7 @@ export function GameOverE({ db, view, me, log, deck, eventType, oppName, onDone,
       <p className="gb-rise-late text-xs text-muted" style={{ ['--at' as string]: `${done + 0.8}s` }}>{view.turn} {view.turn === 1 ? 'turn' : 'turns'}{saved === 'yes' ? ' · Saved to your Log' : saved === 'error' ? " · Couldn't save to your Log" : ''}</p>
       <div className="gb-rise-late w-full max-w-xs" style={{ ['--at' as string]: `${done + 0.9}s` }}>
         <div className="grid grid-cols-3 gap-2 text-center">
-          {[['Cards played', `${recap.mine}–${recap.theirs}`], ['Units destroyed', String(recap.destroyed)], ['Blocks', String(recap.blocks)]].map(([k, v]) => (
+          {[['Cards played', `You ${recap.mine} · AI ${recap.theirs}`], ['Units destroyed', String(recap.destroyed)], ['Blocks', String(recap.blocks)]].map(([k, v]) => (
             <div key={k} className="gb-panel bg-white/5 px-2 py-2"><b className="block font-display text-lg leading-tight">{v}</b><span className="text-[10px] text-muted">{k}</span></div>
           ))}
         </div>
