@@ -79,9 +79,9 @@ export function ownedCounts(col: Record<string, CollectionItem> | null, taken: M
   return { owned, spare: new Map([...owned].map(([k, n]) => [k, Math.max(0, n - (taken.get(k) ?? 0))])) }
 }
 
-// label for a card you don't have enough of; "Spare" when your other decks hold the copies
+// label for a card you don't have enough of (copies your other decks use don't count)
 export function ownLabel(need: number, spare: number, owned: number): string | null {
   if (spare >= need) return null
   if (!owned) return 'Unowned'
-  return `${spare < Math.min(owned, need) ? 'Spare' : 'Own'} ${spare}/${need}`
+  return `Own ${spare}/${need}`
 }

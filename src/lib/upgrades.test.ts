@@ -41,7 +41,7 @@ describe('owned labels', () => {
     expect(ownLabel(3, 3, 3)).toBeNull()
     expect(ownLabel(3, 0, 0)).toBe('Unowned')
     expect(ownLabel(3, 1, 1)).toBe('Own 1/3')
-    expect(ownLabel(3, 0, 4)).toBe('Spare 0/3')
+    expect(ownLabel(3, 0, 4)).toBe('Own 0/3')
   })
 })
 
@@ -74,10 +74,13 @@ describe('practice', () => {
     const t = nextTurn(s)
     expect(redraw(t)).toBe(t)
   })
-  it('adds a card and a resource each turn, capped at 10', () => {
+  it('adds a card and a resource each turn (none drawn turn 1 going first), capped at 10', () => {
     let s = startPractice(deck)
     s = nextTurn(s)
-    expect([s.turn, s.resources, s.hand.length]).toEqual([1, 1, 6])
+    expect([s.turn, s.resources, s.hand.length]).toEqual([1, 1, 5])
+    s = nextTurn(s)
+    expect(s.hand.length).toBe(6)
+    expect(nextTurn(goingSecond(startPractice(deck), true)).hand.length).toBe(6)
     for (let i = 0; i < 12; i++) s = nextTurn(s)
     expect(s.resources).toBe(10)
   })

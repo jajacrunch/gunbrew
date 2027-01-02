@@ -32,7 +32,9 @@ export function redraw(s: Practice, rng: () => number = Math.random): Practice {
 }
 
 export function nextTurn(s: Practice): Practice {
-  return { ...s, turn: s.turn + 1, resources: Math.min(MAX_RESOURCES, s.resources + 1), spent: 0, hand: [...s.hand, ...s.deck.slice(0, 1)], deck: s.deck.slice(1) }
+  // the player going first skips the draw on their very first turn
+  const draws = s.turn === 0 && !s.second ? 0 : 1
+  return { ...s, turn: s.turn + 1, resources: Math.min(MAX_RESOURCES, s.resources + 1), spent: 0, hand: [...s.hand, ...s.deck.slice(0, draws)], deck: s.deck.slice(draws) }
 }
 
 export const level = (s: Practice) => s.resources + s.ex
