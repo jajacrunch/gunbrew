@@ -63,3 +63,18 @@ self.addEventListener('fetch', e => {
   if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/splash/') || /\.(png|webmanifest)$/.test(url.pathname)) return e.respondWith(cacheFirst(req, APP))
   if (/^\/(cards|sets|meta)\.json$/.test(url.pathname)) return e.respondWith(staleWhileRevalidate(req, e))
 })
+
+// tapping a "your turn" notification brings back the game
+self.addEventListener('notificationclick', e => {
+  e.notification.close()
+  const url = new URL(e.notification.data?.url ?? '/battle', self.location.origin).href
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async list => {
+    const there = list.find(c => c.url === url)
+    if (there) return there.focus()
+    if (list[0]) {
+      const c = await list[0].focus()
+      return c.navigate(url).catch(() => self.clients.openWindow(url))
+    }
+    return self.clients.openWindow(url)
+  }))
+})

@@ -22,6 +22,8 @@ vi.mock('../data', () => ({
     findProfile: async (u: string) => (u === 'ghost' ? null : { id: 'z', username: u }),
     follow: (id: string) => follow(id),
     unfollow: async () => {},
+    listLeagues: async () => [],
+    wonRooms: async () => [],
   },
 }))
 vi.mock('../hooks/useCards', () => ({

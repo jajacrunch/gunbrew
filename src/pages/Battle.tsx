@@ -52,7 +52,8 @@ export function Battle() {
   const [game, setGame] = useState<{ mine: DeckList; theirs: DeckList; deck: Deck; round: number } | null>(null)
   const [params, setParams] = useSearchParams()
   const joinCode = (params.get('join') ?? '').toUpperCase().slice(0, 6)
-  const [online, setOnline] = useState(!!joinCode)
+  const roomId = params.get('room') ?? ''
+  const [online, setOnline] = useState(!!joinCode || !!roomId)
 
   const built = useMemo(() => (decks ?? []).filter(d => d.status === 'built'), [decks])
   // the battle engine checks each deck too: it refuses cards it doesn't know yet (newest sets)
@@ -80,7 +81,7 @@ export function Battle() {
   if (error) return <ErrorNote error={error} />
   if (!cards || !decks) return <p className="text-muted">Loading…</p>
   if (game) return <LocalGame key={game.round} db={cards} {...game} level={level} onExit={() => setGame(null)} onRematch={() => setGame({ ...game, theirs: aiDeck(aiPick, game.deck), round: game.round + 1 })} />
-  if (online && picked) return <OnlineSetup db={cards} deck={picked.d} joinCode={joinCode} onExit={() => { setOnline(false); if (joinCode) setParams({}) }} />
+  if (online && picked) return <OnlineSetup db={cards} deck={picked.d} joinCode={joinCode} roomId={roomId} onExit={() => { setOnline(false); if (joinCode || roomId) setParams({}) }} />
 
   const startAi = () => {
     if (!picked) return

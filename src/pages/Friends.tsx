@@ -4,6 +4,7 @@ import { store, type Profile } from '../data'
 import { useLoad } from '../hooks/useLoad'
 import { ErrorNote, PageTitle } from '../components/Layout'
 import { DeckCard } from './Decks'
+import { LeagueSection } from '../components/League'
 
 function PersonRow({ p, label, action }: { p: Profile; label?: string; action?: React.ReactNode }) {
   return (
@@ -56,6 +57,7 @@ export function Friends({ me }: { me: Profile }) {
       </form>
       <ErrorNote error={error ?? social.error} />
       {msg && <p className="mb-2 text-sm text-ok" role="status">{msg}</p>}
+      {s && <LeagueSection me={me} friends={s.friends} />}
       {s && (
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           <section className="border-t border-line pt-2">

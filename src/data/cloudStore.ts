@@ -1,7 +1,7 @@
 // Supabase-backed store: accounts, friends, shared meta.
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { Colour, Deck, DeckEntry, DeckStatus, DeckVersionData, Visibility } from '../lib/types'
-import type { Battle, MetaEvent, Profile, Room, Store } from './store'
+import type { Battle, League, LeagueGame, MetaEvent, Profile, Room, Store } from './store'
 import type { PriceEntry } from '../lib/prices'
 
 interface DeckRow { id: string; owner_id: string; name: string; status?: DeckStatus; notes?: string; versions?: DeckVersionData[]; visibility: Visibility; share_slug: string; entries: DeckEntry[]; updated_at: string }
@@ -16,6 +16,14 @@ const toBattle = (r: BattleRow): Battle => ({ id: r.id, deckId: r.deck_id, deckN
 
 interface RoomRow { id: string; code: string; host: string; guest: string | null; host_name: string; guest_name: string | null; host_deck: Room['hostDeck']; guest_deck: Room['guestDeck']; settings: Room['settings']; state: unknown; version: number; takeback: Room['takeback']; status: Room['status']; updated_at: string }
 const toRoom = (r: RoomRow): Room => ({ id: r.id, code: r.code, host: r.host, guest: r.guest, hostName: r.host_name, guestName: r.guest_name, hostDeck: r.host_deck, guestDeck: r.guest_deck, settings: r.settings ?? { takebacks: false }, state: r.state, version: r.version, takeback: r.takeback, status: r.status, updatedAt: r.updated_at })
+interface LeagueRow { id: string; name: string; owner: string; season_start: string; season_end: string; created_at: string
+  league_members: { user_id: string; profiles: { username: string } | null }[]
+  league_games: { id: string; winner: string; loser: string; played_at: string; source: LeagueGame['source']; room_id: string | null }[] }
+const toLeague = (r: LeagueRow): League => ({
+  id: r.id, name: r.name, owner: r.owner, seasonStart: r.season_start, seasonEnd: r.season_end, createdAt: r.created_at,
+  members: r.league_members.map(m => ({ userId: m.user_id, username: m.profiles?.username ?? 'Player' })),
+  games: r.league_games.map(g => ({ id: g.id, winner: g.winner, loser: g.loser, playedAt: g.played_at, source: g.source, roomId: g.room_id })),
+})
 const roomCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join('')
 // live room channels, so a reaction can go out on the same connection
 const liveRooms = new Map<string, ReturnType<SupabaseClient['channel']>>()
@@ -222,6 +230,15 @@ export function createCloudStore(url: string, anonKey: string): Store {
       return { following, followers, friends: following.filter(p => back.has(p.id)) }
     },
 
+    async listLeagues() {
+      return (check(await sb.from('leagues').select('*, league_members(user_id, profiles(username)), league_games(*)').order('created_at', { ascending: false })) as unknown as LeagueRow[]).map(toLeague)
+    },
+    async createLeague(name, memberIds, seasonEnd) { return check(await sb.rpc('create_league', { p_name: name, p_members: memberIds, p_end: seasonEnd })) as string },
+    async addLeagueMember(leagueId, userId) { maybe(await sb.rpc('add_league_member', { p_league: leagueId, p_user: userId })) },
+    async recordGame(leagueId, winner, loser, source, roomId) {
+      return check(await sb.rpc('record_game', { p_league: leagueId, p_winner: winner, p_loser: loser, p_source: source, p_room: roomId ?? null })) as boolean
+    },
+
     async createRoom(deck, settings) {
       const me = await requireUid()
       const name = (await this.me())?.username || 'Player'
@@ -244,6 +261,11 @@ export function createCloudStore(url: string, anonKey: string): Store {
     async myRooms() {
       const me = await requireUid()
       return (check(await sb.from('battle_rooms').select('*').or(`host.eq.${me},guest.eq.${me}`).neq('status', 'over').order('updated_at', { ascending: false }).limit(10)) as RoomRow[]).map(toRoom)
+    },
+    async wonRooms() {
+      const me = await requireUid()
+      const rows = check(await sb.from('battle_rooms').select('*').or(`host.eq.${me},guest.eq.${me}`).eq('status', 'over').order('updated_at', { ascending: false }).limit(20)) as RoomRow[]
+      return rows.map(toRoom).filter(r => (r.state as { winner?: number } | null)?.winner === (r.host === me ? 0 : 1))
     },
     async roomMove(id, expected, state, status) {
       return check(await sb.rpc('battle_move', { p_id: id, p_expected: expected, p_state: state, p_status: status })) as boolean
@@ -287,13 +309,14 @@ export function createCloudStore(url: string, anonKey: string): Store {
       }
       // and a check every few seconds, so a missed update never leaves the two phones apart
       const poll = async () => {
-        if (stopped || document.visibilityState !== 'visible') return
+        if (stopped) return
         try {
           const { data } = await sb.from('battle_rooms').select('*').eq('id', id).maybeSingle()
           if (data && !stopped) onRoom(toRoom(data as RoomRow))
         } catch { /* offline: try again next tick */ }
       }
-      const tick = setInterval(() => { void poll() }, 4000)
+      let beat = 0
+      const tick = setInterval(() => { if (document.visibilityState === 'visible' || ++beat % 5 === 0) void poll() }, 4000)
       const wake = () => { void poll(); if (!ch && !rejoin) void join() }
       window.addEventListener('online', wake)
       document.addEventListener('visibilitychange', wake)

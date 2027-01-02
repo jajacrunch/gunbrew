@@ -8,6 +8,8 @@ export interface Battle { id: string; deckId: string | null; deckName: string; d
 export interface MetaDeck { id: string; rank: number; player: string; colours: Colour[]; entries: DeckEntry[] }
 export interface MetaEvent { id: string; sourceUrl: string; name: string; store: string | null; eventDate: string | null; decks: MetaDeck[] }
 export interface DeckDraft { id?: string; name: string; visibility: Visibility; entries: DeckEntry[]; status?: DeckStatus; notes?: string; versions?: DeckVersionData[] }
+export interface LeagueGame { id: string; winner: string; loser: string; playedAt: string; source: 'online' | 'manual'; roomId: string | null }
+export interface League { id: string; name: string; owner: string; seasonStart: string; seasonEnd: string; createdAt: string; members: { userId: string; username: string }[]; games: LeagueGame[] }
 export interface Social { following: Profile[]; followers: Profile[]; friends: Profile[] }
 
 export interface Store {
@@ -50,11 +52,18 @@ export interface Store {
   unfollow(id: string): Promise<void>
   social(): Promise<Social>
 
+  // friends leagues
+  listLeagues(): Promise<League[]>
+  createLeague(name: string, memberIds: string[], seasonEnd: string): Promise<string>
+  addLeagueMember(leagueId: string, userId: string): Promise<void>
+  recordGame(leagueId: string, winner: string, loser: string, source: LeagueGame['source'], roomId?: string): Promise<boolean> // false: already in
+
   // online battles
   createRoom(deck: Room['hostDeck'], settings: RoomSettings): Promise<Room>
   joinRoom(code: string, deck: Room['hostDeck']): Promise<Room>
   getRoom(id: string): Promise<Room | null>
   myRooms(): Promise<Room[]>
+  wonRooms(): Promise<Room[]> // recent finished games I won
   roomMove(id: string, expectedVersion: number, state: unknown, status: 'playing' | 'over'): Promise<boolean>
   roomTakeback(id: string, req: TakebackRequest | null): Promise<void>
   deleteRoom(id: string): Promise<void>
