@@ -7,6 +7,7 @@ import type { CollectionItem } from '../lib/extras'
 import type { Card } from '../lib/types'
 import { CardImage } from './CardImage'
 import { loadSets } from './SetPicker'
+import { sfx } from '../battle/sfx'
 
 interface Props {
   open: boolean
@@ -23,9 +24,9 @@ export function PackOpening(props: Props) {
 }
 
 const GROUPS: [CardSet['group'], string][] = [['booster', 'Boosters'], ['starter', 'Starter decks'], ['extra', 'Extra']]
-const RARITY: Record<string, string> = { C: 'Common', 'C+': 'Common+', U: 'Uncommon', R: 'Rare', LR: 'Legend Rare' }
+const RARITY: Record<string, string> = { C: 'Common', U: 'Uncommon', R: 'Rare', LR: 'Legend Rare', 'C+': 'Common alt art', 'U+': 'Uncommon alt art', 'R+': 'Rare alt art', 'LR+': 'Legend Rare alt art' }
 
-type Stage = 'pick' | 'sealed' | 'tearing' | 'reveal' | 'done'
+type Stage = 'pick' | 'sealed' | 'reveal' | 'done'
 
 // one card, with gold glow and shimmer if it's rare
 function Face({ card }: { card: Card }) {
@@ -38,10 +39,138 @@ function Face({ card }: { card: Card }) {
   )
 }
 
-function Back() {
+const still = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+// the sealed foil pack: swipe across the top to cut it, or just tap
+function SealedPack({ set, cover, onOpen }: { set: CardSet; cover: Card | undefined; onOpen: () => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [cut, setCut] = useState(0) // how far the cut has gone, 0..1
+  const [opening, setOpening] = useState(false)
+  const drag = useRef<{ x0: number; moved: boolean; top: boolean } | null>(null)
+  const open = () => {
+    if (opening) return
+    setOpening(true); setCut(1); sfx.shield()
+    setTimeout(onOpen, still() ? 0 : 700)
+  }
+  // the shine follows your finger
+  const tilt = (x: number, y: number) => {
+    const r = ref.current?.getBoundingClientRect()
+    if (!r) return
+    ref.current!.style.setProperty('--mx', `${((x - r.left) / r.width) * 100}%`)
+    ref.current!.style.setProperty('--my', `${((y - r.top) / r.height) * 100}%`)
+    ref.current!.style.setProperty('--rx', `${((y - r.top) / r.height - 0.5) * -10}deg`)
+    ref.current!.style.setProperty('--ry', `${((x - r.left) / r.width - 0.5) * 14}deg`)
+  }
   return (
-    <div className="card-back h-full w-full" aria-hidden>
-      <img src="/logo-96.png" alt="" className="w-2/5 rounded-lg" />
+    <div className="flex flex-1 flex-col items-center justify-center gap-5">
+      <div ref={ref} role="button" tabIndex={0} aria-label="Cut open the pack" onKeyDown={e => (e.key === 'Enter' || e.key === ' ') && open()}
+        className={`gb-fpack ${opening ? 'is-open' : ''}`}
+        onPointerDown={e => {
+          const r = ref.current!.getBoundingClientRect()
+          drag.current = { x0: e.clientX, moved: false, top: e.clientY - r.top < r.height * 0.3 }
+          ;(e.target as Element).setPointerCapture?.(e.pointerId)
+          tilt(e.clientX, e.clientY)
+        }}
+        onPointerMove={e => {
+          tilt(e.clientX, e.clientY)
+          const d = drag.current
+          if (!d || opening) return
+          const r = ref.current!.getBoundingClientRect()
+          const p = Math.abs(e.clientX - d.x0) / r.width
+          if (p > 0.06) d.moved = true
+          if (d.top || p > 0.15) setCut(Math.min(1, p * 1.25))
+          if (p > 0.7) open()
+        }}
+        onPointerUp={() => { const d = drag.current; drag.current = null; if (!d?.moved) open(); else if (!opening) setCut(0) }}
+        onPointerLeave={() => { ref.current?.style.setProperty('--rx', '0deg'); ref.current?.style.setProperty('--ry', '0deg') }}>
+        <div className="gb-fpack-top">
+          <span className="gb-fpack-cut" style={{ width: `${cut * 100}%` }} />
+          <span className="gb-fpack-teeth" />
+        </div>
+        <div className="gb-fpack-body">
+          {cover?.imageUrl && <img src={artUrl(cover)} alt="" className="gb-fpack-art" draggable={false} onError={e => { e.currentTarget.style.display = 'none' }} />}
+          <span className="gb-fpack-holo" aria-hidden />
+          <div className="relative mt-auto flex flex-col items-center gap-1 pb-5">
+            <img src="/logo-96.png" alt="" className="h-9 w-9 rounded-lg shadow-lg" draggable={false} />
+            <span className="font-display text-4xl font-black tracking-wide text-fin [text-shadow:0_2px_0_#5a3d00,0_0_18px_#000]">{set.code}</span>
+            {set.name !== set.code && <span className="px-3 text-center text-sm font-semibold text-white [text-shadow:0_1px_6px_#000]">{set.name}</span>}
+            <span className="text-[11px] font-semibold tracking-[.2em] text-white/70">{PACK_SIZE} CARDS</span>
+          </div>
+        </div>
+      </div>
+      <span className="text-sm text-muted">{opening ? '' : 'Swipe across the top to cut, or tap'}</span>
+    </div>
+  )
+}
+
+// the opened pack as a stack: fling the top card away to see the next one peeking underneath
+function CardStack({ pack, onDone }: { pack: Card[]; onDone: () => void }) {
+  const [top, setTop] = useState(0)
+  const [flipped, setFlipped] = useState<Set<number>>(new Set())
+  const [dx, setDx] = useState(0)
+  const [gone, setGone] = useState<{ i: number; dir: number } | null>(null)
+  const drag = useRef<{ x0: number; t0: number; moved: boolean } | null>(null)
+  const [dragging, setDragging] = useState(false)
+  // rare cards arrive face down and glowing; tap to flip them
+  const hidden = (i: number) => isShiny(pack[i]) && !flipped.has(i)
+  const fling = (dir: number) => {
+    if (gone) return
+    setGone({ i: top, dir }); setDx(0); sfx.draw()
+    setTimeout(() => { setGone(null); if (top + 1 >= pack.length) onDone(); else setTop(t => t + 1) }, still() ? 0 : 260)
+  }
+  const flip = () => { setFlipped(f => new Set(f).add(top)); if (pack[top].rarity === 'LR') { sfx.burst(); sfx.win() } else sfx.link() }
+  const act = () => (hidden(top) ? flip() : fling(-1))
+  const card = pack[top]
+  return (
+    <div className="mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col items-center px-4">
+      <div className="relative flex min-h-0 w-full flex-1 items-center justify-center">
+        <div className="relative aspect-[63/88] w-[min(66vw,260px,40vh)]">
+          {/* the next cards peek out below and behind */}
+          {[3, 2, 1].map(k => top + k < pack.length && (
+            <div key={top + k} className="gb-stack-card absolute inset-0" style={{ transform: `translateY(${k * 9 + (k === 1 ? Math.min(14, Math.abs(dx) / 8) : 0) * -1}px) scale(${1 - k * 0.04 + (k === 1 ? Math.min(0.04, Math.abs(dx) / 3000) : 0)})`, zIndex: 10 - k, filter: `brightness(${1 - k * 0.15})` }}>
+              {hidden(top + k) ? <RareBack /> : <Face card={pack[top + k]} />}
+            </div>
+          ))}
+          {gone && <div className="gb-stack-card gb-fling absolute inset-0" style={{ zIndex: 20, ['--dir' as string]: gone.dir }}>{hidden(gone.i) ? <RareBack /> : <Face card={pack[gone.i]} />}</div>}
+          {!gone && card && (
+            <div key={top} role="button" tabIndex={0} aria-label={hidden(top) ? 'Flip this card' : `${card.name}. Swipe for the next card`}
+              className={`gb-stack-card absolute inset-0 touch-none ${dragging ? '' : 'gb-settle'}`} style={{ zIndex: 20, transform: `translateX(${dx}px) rotate(${dx / 14}deg)` }}
+              onKeyDown={e => (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') && act()}
+              onPointerDown={e => { drag.current = { x0: e.clientX, t0: performance.now(), moved: false }; setDragging(true); (e.target as Element).setPointerCapture?.(e.pointerId) }}
+              onPointerMove={e => { const d = drag.current; if (!d || hidden(top)) return; const x = e.clientX - d.x0; if (Math.abs(x) > 6) d.moved = true; setDx(x) }}
+              onPointerUp={e => {
+                const d = drag.current; drag.current = null; setDragging(false)
+                if (!d) return
+                const x = e.clientX - d.x0, v = Math.abs(x) / Math.max(1, performance.now() - d.t0)
+                if (!d.moved) act()
+                else if (Math.abs(x) > 80 || v > 0.6) fling(Math.sign(x))
+                else setDx(0)
+              }}
+              onPointerCancel={() => { drag.current = null; setDragging(false); setDx(0) }}>
+              {hidden(top) ? <RareBack /> : <span key={flipped.has(top) ? 'f' : 'n'} className={flipped.has(top) ? 'gb-reveal block' : 'block'}><Face card={card} /></span>}
+            </div>
+          )}
+        </div>
+      </div>
+      <div className="min-h-12 text-center" aria-live="polite">
+        {card && !hidden(top) ? <>
+          <span className="block font-semibold">{card.name}</span>
+          <span className={`block text-xs ${isShiny(card) ? 'font-bold text-fin' : 'text-muted'}`}>{RARITY[card.rarity ?? ''] ?? card.rarity} · {card.id}</span>
+        </> : card ? <span className="gb-rare-hint block font-display text-base font-bold text-fin">Something rare… tap to flip</span> : null}
+      </div>
+      <div className="flex w-full items-center gap-3 py-3">
+        <span className="font-display text-sm tabular-nums text-muted">{Math.min(top + 1, pack.length)} / {pack.length}</span>
+        <button className="btn-ghost ml-auto min-h-12 px-5" onClick={onDone}>Skip to all</button>
+        <button className="btn-primary min-h-12 px-5" onClick={act}>{card && hidden(top) ? 'Flip' : top + 1 >= pack.length ? 'See the pack' : 'Next'}</button>
+      </div>
+    </div>
+  )
+}
+
+function RareBack() {
+  return (
+    <div className="gb-rare-back h-full w-full" aria-hidden>
+      <img src="/logo-96.png" alt="" className="w-2/5 rounded-lg" draggable={false} />
     </div>
   )
 }
@@ -51,7 +180,6 @@ function Screen({ onClose, cards, collection, onAdd }: Props) {
   const [set, setSet] = useState<CardSet | null>(null)
   const [stage, setStage] = useState<Stage>('pick')
   const [pack, setPack] = useState<Card[]>([])
-  const [shown, setShown] = useState(0)
   const [saving, setSaving] = useState<'no' | 'busy' | 'done'>('no')
   const [error, setError] = useState<string | null>(null)
   // new counts are worked out once per pack, so a retry can't add twice
@@ -60,17 +188,11 @@ function Screen({ onClose, cards, collection, onAdd }: Props) {
 
   useEffect(() => { loadSets().then(setSets) }, [])
   useEffect(() => { box.current?.focus() }, [])
-  useEffect(() => {
-    if (stage !== 'tearing') return
-    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    const t = window.setTimeout(() => setStage('reveal'), still ? 0 : 560)
-    return () => window.clearTimeout(t)
-  }, [stage])
 
   const openable = useMemo(() => (sets ?? []).filter(s => packPool(cards, s.code).length >= PACK_SIZE), [sets, cards])
 
   const start = (s: CardSet) => {
-    setSet(s); setPack(openPack(packPool(cards, s.code))); setShown(0); setSaving('no'); setError(null)
+    setSet(s); setPack(openPack(packPool(cards, s.code), Math.random, s.group === 'extra' ? 'extra' : 'booster')); setSaving('no'); setError(null)
     pending.current = null
     setStage('sealed')
   }
@@ -89,8 +211,8 @@ function Screen({ onClose, cards, collection, onAdd }: Props) {
     catch (e) { setError((e as Error).message); setSaving('no') }
   }
 
-  const current = pack[shown - 1]
-  const next = () => setShown(n => Math.min(pack.length, n + 1))
+  // the set's headline card goes on the pack front
+  const cover = useMemo(() => set ? packPool(cards, set.code).filter(c => c.rarity === 'LR').sort((a, b) => a.id.localeCompare(b.id))[0] : undefined, [set, cards])
   const name = set ? (set.name === set.code ? set.code : `${set.code} · ${set.name}`) : ''
 
   return (
@@ -125,53 +247,9 @@ function Screen({ onClose, cards, collection, onAdd }: Props) {
         </div>
       )}
 
-      {(stage === 'sealed' || stage === 'tearing') && set && (
-        <button className="flex flex-1 flex-col items-center justify-center gap-6" onClick={() => setStage('tearing')} aria-label="Tear open the pack">
-          <span className={`pack block ${stage === 'tearing' ? 'tearing' : ''}`}>
-            <span className="pack-top block" />
-            <span className="pack-body flex flex-col items-center justify-center gap-3 px-3">
-              <img src="/logo-96.png" alt="" className="h-16 w-16 rounded-xl" />
-              <span className="font-display text-3xl font-bold text-fin">{set.code}</span>
-              {set.name !== set.code && <span className="text-center text-sm">{set.name}</span>}
-              <span className="text-xs text-muted">{PACK_SIZE} cards</span>
-            </span>
-          </span>
-          <span className="text-sm text-muted">Tap to tear it open</span>
-        </button>
-      )}
+      {stage === 'sealed' && set && <SealedPack key={pack.map(c => c.id).join()} set={set} cover={cover} onOpen={() => setStage('reveal')} />}
 
-      {stage === 'reveal' && (
-        <div className="mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col items-center px-4">
-          <button className="flex min-h-0 w-full flex-1 flex-col items-center justify-center gap-4" onClick={shown < pack.length ? next : () => setStage('done')}
-            aria-label={shown < pack.length ? 'Reveal next card' : 'See the whole pack'}>
-            <span className="flip block w-[min(62vw,240px,34vh)]">
-              {current ? (
-                <span key={shown} className="flip-inner turning block">
-                  <span className="flip-front block"><Face card={current} /></span>
-                  <span className="flip-back block"><Back /></span>
-                </span>
-              ) : <span className="block aspect-[63/88]"><Back /></span>}
-            </span>
-            <span className="min-h-11 text-center" aria-live="polite">
-              {current ? <>
-                <span className="block font-semibold">{current.name}</span>
-                <span className={`block text-xs ${isShiny(current) ? 'font-bold text-fin' : 'text-muted'}`}>{RARITY[current.rarity ?? ''] ?? current.rarity} · {current.id}</span>
-              </> : <span className="text-sm text-muted">Tap the card to flip it</span>}
-            </span>
-          </button>
-          <ul className="grid w-full grid-cols-12 gap-1" aria-label={`${shown} of ${pack.length} revealed`}>
-            {pack.map((c, i) => (
-              <li key={i} className={`aspect-[63/88] rounded-sm ${i >= shown ? 'bg-raised' : isShiny(c) ? 'bg-fin' : 'bg-muted'}`} />
-            ))}
-          </ul>
-          <div className="grid w-full grid-cols-2 gap-2 py-3">
-            <button className="btn-ghost min-h-12" onClick={() => setStage('done')}>Reveal all</button>
-            <button className="btn-primary min-h-12" onClick={shown < pack.length ? next : () => setStage('done')}>
-              {shown < pack.length ? `Reveal ${shown + 1} of ${pack.length}` : 'See the pack'}
-            </button>
-          </div>
-        </div>
-      )}
+      {stage === 'reveal' && <CardStack pack={pack} onDone={() => setStage('done')} />}
 
       {stage === 'done' && set && <>
         <div className="mx-auto w-full max-w-md flex-1 overflow-y-auto overscroll-contain px-4 py-2">

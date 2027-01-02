@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { openPack, packPool, isShiny, PACK_SIZE } from './pack'
+import { openPack, packPool, isShiny, isAlt, PACK_SIZE } from './pack'
 import type { Card } from './types'
 
 const make = (id: string, rarity: string, set = 'GD01'): Card =>
@@ -30,6 +30,21 @@ describe('pack', () => {
     const pack = openPack([...many('C', 13), ...many('LR', 2)], seeded(3))
     expect(pack).toHaveLength(PACK_SIZE)
     expect(pack.some(c => c.rarity === 'LR')).toBe(true)
+  })
+  it('matches real boxes: 2+ Rares a pack, about 8 Legend Rares and 2 alt arts in 24 packs', () => {
+    const withArts = booster.map(c => ({ ...c, arts: [{ id: `${c.id}_p1`, rarity: `${c.rarity}+`, imageUrl: 'alt' }] }))
+    let lr = 0, alts = 0
+    const packs = 2400
+    for (let s = 1; s <= packs; s++) {
+      const pack = openPack(withArts, seeded(s))
+      expect(pack.filter(c => c.rarity?.startsWith('R') || c.rarity?.startsWith('LR')).length).toBeGreaterThanOrEqual(2)
+      lr += pack.filter(c => c.rarity?.startsWith('LR')).length
+      alts += pack.filter(isAlt).length
+    }
+    expect((lr / packs) * 24).toBeGreaterThan(6.5)
+    expect((lr / packs) * 24).toBeLessThan(9.5)
+    expect((alts / packs) * 24).toBeGreaterThan(1.2)
+    expect((alts / packs) * 24).toBeLessThan(3.2)
   })
   it('gives nothing for an empty set', () => expect(openPack([])).toEqual([]))
 })
