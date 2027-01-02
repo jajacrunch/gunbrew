@@ -126,9 +126,22 @@ function draw(c: CanvasRenderingContext2D, name: string, entries: DeckEntry[], c
   const brandW = LOGO + 18 + Math.max(c.measureText('gunbrew.netlify.app').width, 230) + 30
 
   // deck name, left, kept clear of the brand
-  c.textAlign = 'left'
-  c.fillStyle = INK; c.font = display(60)
-  c.fillText(fit(c, name, IMAGE_W - PAD * 2 - brandW), PAD, 95)
+  // long names shrink first, then wrap onto a second line, and only then get cut
+  c.textAlign = 'left'; c.fillStyle = INK
+  const room = IMAGE_W - PAD * 2 - brandW
+  let size = 60
+  c.font = display(size)
+  while (c.measureText(name).width > room && size > 40) { size -= 2; c.font = display(size) }
+  if (c.measureText(name).width <= room) c.fillText(name, PAD, 95)
+  else {
+    size = 36; c.font = display(size)
+    const words = name.split(/\s+/)
+    let first = ''
+    while (words.length && c.measureText(`${first} ${words[0]}`.trim()).width <= room) first = `${first} ${words.shift()}`.trim()
+    if (!first) first = fit(c, words.shift() ?? '', room)
+    c.fillText(first, PAD, 66)
+    c.fillText(fit(c, words.join(' '), room), PAD, 108)
+  }
 
   const blind = getColourBlind()
   deckColours(entries, cards).forEach((colour, i) => {

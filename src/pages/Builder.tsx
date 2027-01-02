@@ -84,6 +84,12 @@ export function Builder() {
   // copies your other My decks hold are taken; this deck only gets the spares
   const taken = useMemo(() => takenBy(allDecks, auto.deckId() ?? routeId), [allDecks, routeId]) // eslint-disable-line react-hooks/exhaustive-deps
   const spare = useMemo(() => new Map(Object.entries(spareView(col, taken)).map(([k, v]) => [k, v.owned])), [col, taken])
+  // for "I have them all": what you own minus what other decks hold, below zero when they already use more
+  const shortfall = useMemo(() => {
+    const m = new Map<string, number>()
+    for (const e of entries) if (e.zone === 'main') m.set(e.cardId, (col[e.cardId]?.owned ?? 0) - (taken.get(e.cardId) ?? 0))
+    return m
+  }, [entries, col, taken])
   const writes = useRef(Promise.resolve())
   const changeOwned = (deltas: Map<string, number>) => {
     const updates = withOwnedDelta(colRef.current, deltas)
@@ -99,7 +105,7 @@ export function Builder() {
     if (status === 'built') changeOwned(ownAdded(entries, next, spare))
     update({ entries: next })
   }
-  const markBuilt = () => { changeOwned(missingFor(entries, spare)); update({ status: 'built' }) }
+  const markBuilt = () => { changeOwned(missingFor(entries, shortfall)); update({ status: 'built' }) }
   // stable handlers so the card grid only re-renders the tile that changed
   const latest = useRef({ entries, edit })
   latest.current = { entries, edit }
@@ -164,7 +170,7 @@ export function Builder() {
       {status === 'built' && missingTotal > 0 && (
         <div className="flex items-center justify-between gap-3 rounded-xl bg-panel px-3 py-2.5">
           <p className="text-sm text-muted">Missing <b className="text-ink">{missingTotal}</b> card{missingTotal === 1 ? '' : 's'}. They're in the Buy tab.</p>
-          <button className="btn-ghost shrink-0" onClick={() => { changeOwned(missingFor(entries, spare)); if (tab === 'buy') setTab('deck'); setMsg('Marked as owned') }}>I have them all</button>
+          <button className="btn-ghost shrink-0" onClick={() => { changeOwned(missingFor(entries, shortfall)); if (tab === 'buy') setTab('deck'); setMsg('Marked as owned') }}>I have them all</button>
         </div>
       )}
       <div className="grid grid-cols-2 gap-2">
@@ -201,7 +207,7 @@ export function Builder() {
         <span aria-hidden className="gb-pill" style={pill} />
           {tabs.map(([t, label]) => (
             <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
-              className={`flex-1 rounded-md py-2 text-sm font-semibold ${tab === t ? 'text-ink' : 'text-muted'}`}>
+              className={`min-h-11 min-w-0 flex-1 whitespace-nowrap rounded-md px-0.5 text-sm font-semibold ${tab === t ? 'text-ink' : 'text-muted'}`}>
               {label}{t === 'buy' && missingTotal > 0 ? <span className="ml-1 text-fin">{missingTotal}</span> : null}
             </button>
           ))}
@@ -268,15 +274,15 @@ const SearchTile = memo(function SearchTile({ card: c, rarity, n, onInfo, onAdd,
       </button>
       <p className="mt-1 truncate text-[0.6875rem] text-muted">{c.id}</p>
       <div className="mt-1 flex items-center justify-between rounded-md bg-panel">
-        <button className="h-8 w-9 rounded-md text-lg text-muted hover:bg-raised hover:text-ink disabled:opacity-30" disabled={n === 0}
+        <button className="h-11 w-11 rounded-md text-lg text-muted hover:bg-raised hover:text-ink disabled:opacity-30" disabled={n === 0}
           onClick={() => onAdd(c.id, zone, -1)} aria-label={`Remove one ${c.id}`}>−</button>
         <span className={`font-display text-base font-bold tabular-nums ${n ? 'text-fin' : 'text-muted'}`} aria-label={`${n} in deck`}>{n}</span>
-        <button className="h-8 w-9 rounded-md text-lg text-muted hover:bg-raised hover:text-ink" onClick={() => onAdd(c.id, zone, 1)} aria-label={`Add one ${c.id}`}>+</button>
+        <button className="h-11 w-11 rounded-md text-lg text-muted hover:bg-raised hover:text-ink disabled:opacity-30" disabled={zone === 'main' && n >= 4} onClick={() => onAdd(c.id, zone, 1)} aria-label={`Add one ${c.id}`}>+</button>
       </div>
       <div className="mt-1 grid grid-cols-4 gap-0.5" role="group" aria-label={`Copies of ${c.id}`}>
         {[1, 2, 3, 4].map(q => (
           <button key={q} onClick={() => onSet(c.id, zone, n === q ? 0 : q)} aria-pressed={n === q} aria-label={`Set ${c.id} to ${q}`}
-            className={`h-7 rounded text-xs font-semibold tabular-nums ${n === q ? 'bg-fin text-fin-ink' : 'bg-panel text-muted hover:text-ink'}`}>{q}</button>
+            className={`h-10 rounded text-sm font-semibold tabular-nums ${n === q ? 'bg-fin text-fin-ink' : 'bg-panel text-muted hover:text-ink'}`}>{q}</button>
         ))}
       </div>
     </li>

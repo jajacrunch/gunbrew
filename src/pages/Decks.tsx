@@ -24,15 +24,15 @@ export function DeckCard({ deck, to }: { deck: Deck; to: string }) {
   const cover = coverCard(deck.entries, cards)
   const ok = validateDeck(deck.entries, cards).length === 0
   return (
-    <li>
-      <Link to={to} className="gb-press group block rounded-xl outline-offset-2">
+    <li className="min-w-0">
+      <Link to={to} className="gb-press group block min-w-0 rounded-xl outline-offset-2">
         <DeckBanner card={cover ? cards.get(cover) : undefined} className="h-32">
           <p className="truncate font-display text-xl font-bold group-hover:text-fin">{deck.name}</p>
           <p className="mt-1 flex items-center gap-3 text-xs text-muted">
             <ColourPips colours={deckColours(deck.entries, cards)} />
             <span className="tabular-nums">{zoneCount(deck.entries, 'main')}/50{zoneCount(deck.entries, 'resource') > 0 && `, ${zoneCount(deck.entries, 'resource')}/10`}</span>
-            <span className={ok ? 'text-ok' : 'text-bad'}>{ok ? 'Legal' : 'Not legal yet'}</span>
-            <span className="ml-auto">{VIS_LABEL[deck.visibility]}</span>
+            <span className={`whitespace-nowrap ${ok ? 'text-ok' : 'text-bad'}`}>{ok ? 'Legal' : 'Not legal yet'}</span>
+            <span className="ml-auto whitespace-nowrap">{VIS_LABEL[deck.visibility]}</span>
           </p>
         </DeckBanner>
       </Link>
@@ -89,7 +89,7 @@ export function Decks() {
           <Link to={newLink} className="btn-primary">New deck</Link>
         </div>
       )}
-      <ul className="grid gap-3 sm:grid-cols-2">{shown.map(d => <DeckCard key={d.id} deck={d} to={`/decks/${d.id}`} />)}</ul>
+      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">{shown.map(d => <DeckCard key={d.id} deck={d} to={`/decks/${d.id}`} />)}</ul>
     </>
   )
 }
@@ -103,12 +103,14 @@ function ImportBox({ list, linked, onScan }: { list: List; linked: ReturnType<ty
   const [error, setError] = useState<string | null>(null)
   // an untouched scanned deck keeps its alt art
   const parsed = linked && text === prefill ? linked : parseDeckInput(text)
-  const entries = parsed.entries
+  // the game allows 4 copies of a card in the main deck: trim anything over
+  const trimmed = parsed.entries.filter(e => e.zone === 'main' && e.qty > 4).map(e => e.cardId)
+  const entries = parsed.entries.map(e => (e.zone === 'main' && e.qty > 4 ? { ...e, qty: 4 } : e))
   const submit = async () => {
     try {
       const d = await store.saveDeck({ name: name.trim() || parsed.name || 'Imported deck', visibility: 'friends', entries, status: list })
       if (own || list === 'built') await ownDeckCopies(d.id, entries)
-      nav(`/decks/${d.id}`)
+      nav(`/decks/${d.id}`, { replace: true })
     } catch (e) { setError((e as Error).message) }
   }
   return (
@@ -122,8 +124,8 @@ function ImportBox({ list, linked, onScan }: { list: List; linked: ReturnType<ty
         ? <p className="text-xs text-muted">Decks in My decks count as cards you own.</p>
         : <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={own} onChange={e => setOwn(e.target.checked)} className="h-5 w-5 accent-[var(--color-fin)]" /> I own these cards (add them to my collection)</label>}
       <div className="flex items-center justify-between">
-        <span className="text-sm text-muted">{entries.reduce((n, e) => n + e.qty, 0)} cards found</span>
-        <button className="btn-primary" disabled={!entries.length} onClick={submit}>Create deck</button>
+        <span className="text-sm text-muted">{entries.reduce((n, e) => n + e.qty, 0)} cards found{trimmed.length > 0 && <span className="block text-xs text-fin">Cut {trimmed.join(', ')} to 4 copies</span>}</span>
+        <button className="btn-primary min-h-11" disabled={!entries.length} onClick={submit}>Create deck</button>
       </div>
     </div>
   )

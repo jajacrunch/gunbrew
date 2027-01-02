@@ -74,11 +74,12 @@ export async function makeQrCard(link: string, name: string): Promise<Blob> {
   const h0 = Math.floor((n - hole) / 2)
   const inHole = (x: number, y: number) => x >= h0 && x < h0 + hole && y >= h0 && y < h0 + hole
 
-  // dots for the data
+  // softly rounded squares for the data: still reads on every scanner, unlike round dots
   g.fillStyle = NAVY
+  const m = cell * 0.04
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     if (!dark(x, y) || inFinder(x, y) || inHole(x, y)) continue
-    g.beginPath(); g.arc(ox + (x + 0.5) * cell, oy + (y + 0.5) * cell, cell * 0.46, 0, Math.PI * 2); g.fill()
+    roundRect(g, ox + x * cell + m, oy + y * cell + m, cell - m * 2, cell - m * 2, cell * 0.28); g.fill()
   }
   finder(0, 0); finder(n - 7, 0); finder(0, n - 7)
 

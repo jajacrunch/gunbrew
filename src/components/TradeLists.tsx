@@ -5,7 +5,7 @@ import { cardList, listText, setTrade } from '../lib/lists'
 import { CardImage } from './CardImage'
 
 // your for-trade list, copyable to paste into a chat (wants live in To buy)
-export function TradeLists({ col, cards, onSet, onOpen }: { col: Record<string, CollectionItem>; cards: Map<string, Card>; onSet: (cardId: string, i: CollectionItem) => void; onOpen: (cardId: string) => void }) {
+export function TradeLists({ col, cards, onSet, onOpen, onRemove }: { col: Record<string, CollectionItem>; cards: Map<string, Card>; onSet: (cardId: string, i: CollectionItem) => void; onOpen: (cardId: string) => void; onRemove?: (cardId: string) => void }) {
   const [msg, setMsg] = useState<string | null>(null)
   const rows = cardList(col, 'trade')
   const title = 'Cards for trade'
@@ -35,7 +35,7 @@ export function TradeLists({ col, cards, onSet, onOpen }: { col: Record<string, 
                 <button className="btn-ghost h-11 w-11 px-0" onClick={() => change(r.cardId, r.qty - 1)} aria-label={`One fewer ${r.cardId}`}>−</button>
                 <span className="w-6 text-center font-display text-lg font-bold tabular-nums text-fin">{r.qty}</span>
                 <button className="btn-ghost h-11 w-11 px-0" onClick={() => change(r.cardId, r.qty + 1)} disabled={r.qty >= col[r.cardId].owned} aria-label={`One more ${r.cardId}`}>+</button>
-                <button className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-lg text-muted hover:bg-bad/10 hover:text-bad" onClick={() => change(r.cardId, 0)} aria-label={`Take ${card?.name ?? r.cardId} off the trade list`}>✕</button>
+                <button className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-lg text-muted hover:bg-bad/10 hover:text-bad" onClick={() => (onRemove ? onRemove(r.cardId) : change(r.cardId, 0))} aria-label={`Take ${card?.name ?? r.cardId} off the trade list`}>✕</button>
               </li>
             )
           })}

@@ -207,6 +207,7 @@ function Screen({ onClose, cards, collection, onAdd }: Props) {
   const [set, setSet] = useState<CardSet | null>(null)
   const [stage, setStage] = useState<Stage>('pick')
   const [pack, setPack] = useState<Card[]>([])
+  const [fresh, setFresh] = useState<Set<string>>(new Set())
   const [saving, setSaving] = useState<'no' | 'busy' | 'done'>('no')
   const [error, setError] = useState<string | null>(null)
   // new counts are worked out once per pack, so a retry can't add twice
@@ -222,6 +223,8 @@ function Screen({ onClose, cards, collection, onAdd }: Props) {
     const next = openPack(packPool(cards, s.code), Math.random, s.group === 'extra' ? 'extra' : 'booster')
     // fetch the card pictures while the pack is being cut
     for (const c of next) { const u = artUrl(c); if (u) { const i = new Image(); i.src = u } }
+    // which cards are new to you, worked out now so the labels stay after adding them
+    setFresh(new Set(next.filter(c => !collection[c.id]?.owned).map(c => c.id)))
     setSet(s); setPack(next); setSaving('no'); setError(null)
     pending.current = null
     setStage('sealed')
@@ -287,7 +290,7 @@ function Screen({ onClose, cards, collection, onAdd }: Props) {
               <li key={i} className="deal-in" style={{ animationDelay: `${i * 40}ms` }}>
                 <Face card={c} />
                 <p className={`mt-1 text-center text-[11px] ${isShiny(c) ? 'font-bold text-fin' : 'text-muted'}`}>
-                  {c.rarity}{!collection[c.id]?.owned && saving === 'no' && <span className="ml-1 text-ok">New</span>}
+                  {c.rarity}{fresh.has(c.id) && <span className="ml-1 text-ok">New</span>}
                 </p>
               </li>
             ))}

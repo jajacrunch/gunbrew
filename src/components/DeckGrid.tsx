@@ -99,7 +99,7 @@ export function DeckGrid({ entries, cards, missing, have, onChange, onMove, onCa
         <div className="flex gap-1" role="group" aria-label="Deck view">
           {(['grid', 'list'] as View[]).map(v => (
             <button key={v} onClick={() => setView(v)} aria-pressed={view === v}
-              className={`rounded-md px-2.5 py-1 ${view === v ? 'bg-raised text-ink' : 'text-muted hover:text-ink'}`}>{v === 'grid' ? 'Cards' : 'List'}</button>
+              className={`min-h-11 rounded-md px-3 text-sm ${view === v ? 'bg-raised text-ink' : 'text-muted hover:text-ink'}`}>{v === 'grid' ? 'Cards' : 'List'}</button>
           ))}
         </div>
         <select value={sort} onChange={e => setSort(e.target.value as SortBy)} aria-label="Sort by" className="ml-auto py-1 text-xs">

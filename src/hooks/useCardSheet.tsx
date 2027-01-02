@@ -21,7 +21,9 @@ export function useCardSheet(cards: Map<string, Card> | null, edit?: { entries: 
         : <button className="btn-ghost" onClick={() => edit.set(changeQty(edit.entries, id, 'consider', 1))}>Add to Considering</button>
   ) : undefined
   const more = id && extra ? extra(id, qty ?? 0) : null
-  const actions = move || more ? <>{more}{move}</> : undefined
+  // take every copy out in one tap
+  const clear = id && edit && qty ? <button className="btn-danger" onClick={() => { edit.set(changeQty(edit.entries, id, zone, -qty)); setId(null) }}>Remove from deck</button> : null
+  const actions = move || more || clear ? <>{more}{move}{clear}</> : undefined
   const sheet = (
     <CardSheet cardId={id} card={card} qtyInDeck={qty} onClose={() => setId(null)} actions={actions} art={entry?.art}
       onPickArt={entry && edit ? a => edit.set(edit.entries.map(e => (e.cardId === entry.cardId ? { ...e, art: a } : e))) : undefined}

@@ -22,6 +22,15 @@ interface Props { cardId: string | null; card?: Card; qtyInDeck?: number; onClos
 export function CardSheet({ cardId, card, qtyInDeck, onClose, onAdd, onRemove, actions, canAdd = true, art, onPickArt, own }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const panel = useBottomSheet<HTMLDivElement>(!!cardId, onClose)
+  // play the slide-away, then close (swipe and back gesture close straight away)
+  const [closing, setClosing] = useState(false)
+  useEffect(() => { if (cardId) setClosing(false) }, [cardId])
+  const shut = () => {
+    if (closing) return
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { onClose(); return }
+    setClosing(true)
+    window.setTimeout(onClose, 190)
+  }
   // which version is shown big: '' is the normal art
   const [shown, setShown] = useState(art ?? '')
   useEffect(() => { setShown(art ?? '') }, [cardId, art])
@@ -41,8 +50,8 @@ export function CardSheet({ cardId, card, qtyInDeck, onClose, onAdd, onRemove, a
     : []
 
   return (
-    <dialog ref={ref} onClose={onClose} onClick={e => { if (e.target === ref.current) onClose() }}
-      className="m-0 mt-auto w-full max-w-none bg-transparent p-0 backdrop:bg-black/60 sm:m-auto sm:max-w-lg" aria-label={card?.name ?? cardId ?? 'Card'}>
+    <dialog ref={ref} onClose={onClose} onCancel={e => { e.preventDefault(); shut() }} onClick={e => { if (e.target === ref.current) shut() }}
+      className={`m-0 mt-auto w-full max-w-none bg-transparent p-0 backdrop:bg-black/60 sm:m-auto sm:max-w-lg ${closing ? 'is-closing' : ''}`} aria-label={card?.name ?? cardId ?? 'Card'}>
       {cardId && (
         <div ref={panel} className="gb-sheet max-h-[88vh] overflow-y-auto overscroll-contain rounded-t-2xl border-t border-line bg-panel p-4 pb-[calc(1rem+env(safe-area-inset-bottom)+var(--overlay-bottom,0px))] text-ink sm:rounded-2xl sm:border">
           <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-line sm:hidden" />
@@ -94,7 +103,7 @@ export function CardSheet({ cardId, card, qtyInDeck, onClose, onAdd, onRemove, a
             {(onAdd || !canAdd) && <button className="btn-ghost w-11" onClick={onAdd} disabled={!canAdd} aria-label="Add one">+</button>}
             {!canAdd && <span className="text-xs text-muted">Max 4 copies</span>}
             
-            <button className="btn-primary ml-auto" onClick={onClose}>Done</button>
+            <button className="btn-primary ml-auto min-h-11" onClick={shut}>Done</button>
           </div>
         </div>
       )}

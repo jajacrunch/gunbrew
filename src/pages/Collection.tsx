@@ -22,9 +22,9 @@ function Stepper({ label, value, onChange }: { label: string; value: number; onC
   return (
     <div className="flex items-center gap-1">
       <span className="w-14 text-xs text-muted">{label}</span>
-      <button className="btn-ghost h-8 w-8 p-0" onClick={() => onChange(Math.max(0, value - 1))} aria-label={`${label} minus one`}>−</button>
+      <button className="btn-ghost h-11 w-11 p-0" onClick={() => onChange(Math.max(0, value - 1))} aria-label={`${label} minus one`}>−</button>
       <span className="w-6 text-center font-display tabular-nums">{value}</span>
-      <button className="btn-ghost h-8 w-8 p-0" onClick={() => onChange(value + 1)} aria-label={`${label} plus one`}>+</button>
+      <button className="btn-ghost h-11 w-11 p-0" onClick={() => onChange(value + 1)} aria-label={`${label} plus one`}>+</button>
     </div>
   )
 }
@@ -48,18 +48,23 @@ function Row({ cardId, card, item, need, onSet, onOpen, extra }: { cardId: strin
 }
 
 // a card picture with how many you own; tap for details, quick +/- under it
-function OwnTile({ card, rarity, item, onOpen, onSet }: { card: Card; rarity?: string; item: CollectionItem; onOpen: () => void; onSet: (i: CollectionItem) => void }) {
+function OwnTile({ card, rarity, item, onOpen, onSet, onClear }: { card: Card; rarity?: string; item: CollectionItem; onOpen: () => void; onSet: (i: CollectionItem) => void; onClear?: () => void }) {
   return (
-    <li>
+    <li className="relative">
+      {onClear && item.owned > 0 && (
+        <button className="absolute -right-2 -top-2 z-10 grid h-11 w-11 place-items-center" onClick={onClear} aria-label={`Remove all ${card.name} from your cards`}>
+          <span className="grid h-7 w-7 place-items-center rounded-full border border-line bg-base text-sm text-muted shadow">✕</span>
+        </button>
+      )}
       <button className="block w-full text-left" onClick={onOpen} aria-label={`Details for ${card.name}`}>
         <CardImage cardId={card.id} card={card} src={artUrl(card, undefined, rarity)} qty={item.owned || undefined} dim={!item.owned && !item.ordered} />
       </button>
       <p className="mt-1 truncate text-[0.6875rem] text-muted">{card.id}{item.ordered ? ` · ${item.ordered} on the way` : ''}</p>
       <div className="mt-1 flex items-center justify-between rounded-md bg-panel">
-        <button className="h-9 w-10 rounded-md text-lg text-muted hover:bg-raised hover:text-ink disabled:opacity-30" disabled={!item.owned}
+        <button className="h-11 w-11 rounded-md text-lg text-muted hover:bg-raised hover:text-ink disabled:opacity-30" disabled={!item.owned}
           onClick={() => onSet({ ...item, owned: item.owned - 1 })} aria-label={`Own one fewer ${card.id}`}>−</button>
         <span className={`font-display text-base font-bold tabular-nums ${item.owned ? 'text-fin' : 'text-muted'}`} aria-label={`You own ${item.owned}`}>{item.owned}</span>
-        <button className="h-9 w-10 rounded-md text-lg text-muted hover:bg-raised hover:text-ink" onClick={() => onSet({ ...item, owned: item.owned + 1 })} aria-label={`Own one more ${card.id}`}>+</button>
+        <button className="h-11 w-11 rounded-md text-lg text-muted hover:bg-raised hover:text-ink" onClick={() => onSet({ ...item, owned: item.owned + 1 })} aria-label={`Own one more ${card.id}`}>+</button>
       </div>
     </li>
   )
@@ -158,7 +163,7 @@ export function Collection() {
       <div ref={pillRef} className="gb-tabs mb-4 flex gap-1 rounded-xl bg-panel p-1" role="tablist">
         <span aria-hidden className="gb-pill" style={pill} />
         {tabs.map(([t, label]) => (
-          <button key={t} role="tab" aria-selected={current === t} onClick={() => setTab(t)}
+          <button key={t} role="tab" aria-selected={current === t} onClick={() => { setTab(t); setUndo(null) }}
             className={`min-h-11 flex-auto whitespace-nowrap rounded-lg px-1 text-[13px] font-semibold ${current === t ? 'text-ink' : 'text-muted'}`}>{label}</button>
         ))}
       </div>
@@ -175,7 +180,8 @@ export function Collection() {
             <input type="search" placeholder="Filter my cards: number, name, pilot, group" value={mineFind} onChange={e => setMineFind(e.target.value)} className="mb-3 w-full" aria-label="Filter my cards" />
             <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-7">
               {mine.map(x => x.card
-                ? <OwnTile key={x.id} card={x.card} item={x.v} onOpen={() => setOpen(x.id)} onSet={i => set(x.id, i)} />
+                ? <OwnTile key={x.id} card={x.card} item={x.v} onOpen={() => setOpen(x.id)} onSet={i => set(x.id, i)}
+                    onClear={() => { const before = x.v; void set(x.id, { ...x.v, owned: 0, trade: 0 }); flash(`Removed ${x.card?.name ?? x.id}`, () => void set(x.id, before)) }} />
                 : <li key={x.id}><button className="block w-full" onClick={() => setOpen(x.id)}><CardImage cardId={x.id} qty={x.v.owned || undefined} /></button></li>)}
             </ul>
             {mine.length === 0 && <p className="py-6 text-sm text-muted">None of your cards match “{mineFind}”.</p>}
@@ -228,7 +234,8 @@ export function Collection() {
         </div>
       )}
 
-      {current === 'lists' && <TradeLists col={c} cards={cards} onSet={set} onOpen={setOpen} />}
+      {current === 'lists' && <TradeLists col={c} cards={cards} onSet={set} onOpen={setOpen}
+        onRemove={id => { const before = c[id]; void set(id, { ...before, trade: 0 }); flash(`Took ${cards.get(id)?.name ?? id} off the trade list`, () => void set(id, before)) }} />}
 
       {current === 'all' && (
         <CardBrowser cards={cards} placeholder="Search every card: name, number, trait or series" hint="Tap + under a card to add one you own. Tap the card for details."
