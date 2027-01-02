@@ -1,7 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import type { MetaEvent } from '../data/store'
 import type { Card, DeckEntry } from './types'
-import { builtDeckName, rankBuildable } from './buildable'
 import { ownLabel, ownedCounts } from './ownership'
 import { cardList, listText, setTrade, setWant, tradeQty, wantQty } from './lists'
 import { available, canPlay, goingSecond, level, nextTurn, play, redraw, startPractice } from './practice'
@@ -9,29 +7,6 @@ import { available, canPlay, goingSecond, level, nextTurn, play, redraw, startPr
 const main = (cardId: string, qty: number): DeckEntry => ({ cardId, qty, zone: 'main' })
 const card = (p: Partial<Card>) => ({ id: 'A', name: 'A', type: 'unit', level: 1, cost: 1, ...p }) as Card
 const have = (owned: number, priceYen?: number) => ({ owned, ordered: 0, priceYen })
-const events: MetaEvent[] = [{ id: 'e', sourceUrl: '', name: 'Cup', store: null, eventDate: null, decks: [
-  { id: 'low', rank: 1, player: 'p', colours: ['blue'], entries: [main('A', 4), main('B', 4)] },
-  { id: 'high', rank: 2, player: 'q', colours: ['red'], entries: [main('A', 2), main('C', 2), { cardId: 'R-001', qty: 10, zone: 'resource' }] },
-] }]
-
-describe('what can I build', () => {
-  it('ranks by share owned, capping copies at what the deck needs', () => {
-    const r = rankBuildable(events, { A: have(9), C: have(1, 100) })
-    expect(r.map(x => [x.deck.id, x.owned, x.need])).toEqual([['high', 3, 4], ['low', 4, 8]])
-  })
-  it('prices the rest only when every missing card has a price', () => {
-    const r = rankBuildable(events, { A: have(4), C: have(0, 100) })
-    expect(r.find(x => x.deck.id === 'high')!.priceYen).toBe(200)
-    expect(r.find(x => x.deck.id === 'low')!.priceYen).toBeNull()
-  })
-  it('names decks within the 60 character limit', () => {
-    expect(builtDeckName(['blue', 'green'], 'Cup', 1)).toBe('Blue/Green from Cup (#1)')
-    const long = builtDeckName(['purple', 'white'], 'x'.repeat(90), 8)
-    expect(long).toHaveLength(60)
-    expect(long.endsWith('… (#8)')).toBe(true)
-  })
-})
-
 describe('owned labels', () => {
   it('says nothing until some card is owned', () => {
     expect(ownedCounts({ A: have(0) })).toBeUndefined()

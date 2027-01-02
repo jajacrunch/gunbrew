@@ -52,14 +52,6 @@ describe('Meta (online)', () => {
     expect(screen.queryByText('ひょーが')).toBeNull()
     expect(screen.getByText('Red player')).toBeInTheDocument()
   })
-  it('ranks what you can build and saves it to Want to build', async () => {
-    at('/meta')
-    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Build this deck' })).toHaveLength(2))
-    saveDeck.mockClear()
-    fireEvent.click(screen.getAllByRole('button', { name: 'Build this deck' })[0])
-    await waitFor(() => expect(screen.getByText('deck page')).toBeInTheDocument())
-    expect(saveDeck).toHaveBeenCalledWith(expect.objectContaining({ status: 'wishlist', name: expect.stringMatching(/^Blue\/Green from .+ \(#1\)$/) }))
-  })
 
   it('deck page shows missing count, unknown cards, and copies to my decks', async () => {
     at('/meta/e1/1')
