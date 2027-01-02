@@ -132,3 +132,7 @@ export function spotlightEvents(lines: string[], from: number): { id: number; pl
 // log lines that show hidden cards (draws, searches, shields): a move that caused one can't be taken back.
 // Playing a card from your hand also says "reveals", but that card goes face up anyway, so it doesn't count.
 export const REVEALS = /from Deck|hidden|\blooks?\b|\bLooks?\b|shuffl|Shields to Hand|from Shield|Burst/
+
+// the same move? the database stores keys in its own order, so compare with keys sorted
+const canon = (x: unknown): string => JSON.stringify(x, (_k, v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b))) : v))
+export const sameMove = (a: unknown, b: unknown) => canon(a) === canon(b)

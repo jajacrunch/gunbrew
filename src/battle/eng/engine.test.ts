@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
 import * as pkg from '../engine-pkg/gunbrew_engine.js'
 import { chooseAction } from './ai'
-import { engineProblems, Match, prettyLog, REVEALS } from './client'
+import { engineProblems, Match, prettyLog, REVEALS, sameMove } from './client'
 import type { EngineDeck, MatchRecord } from './types'
 
 const cards: { id: string; set: string; type: string; colour: string | null; name: string }[] =
@@ -103,5 +103,10 @@ describe('built-in AI decks', () => {
     expect(REVEALS.test('P1: GD01-049 from Deck to Hand')).toBe(true)
     expect(REVEALS.test('P2: 1 hidden from Deck to Hand')).toBe(true)
     expect(REVEALS.test('P1 looks at the top 3 cards')).toBe(true)
+  })
+
+  it('matches a move even when the database reorders its keys', () => {
+    expect(sameMove({ player: 0, act: { Pick: 'Yes' } }, { act: { Pick: 'Yes' }, player: 0 })).toBe(true)
+    expect(sameMove({ player: 0, act: 'Pass' }, { player: 1, act: 'Pass' })).toBe(false)
   })
 })

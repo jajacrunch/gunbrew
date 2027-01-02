@@ -313,3 +313,7 @@
 
 /* EX resources: cyan with a bright rim, so they never look like normal ones */
 .gb-exr { background: linear-gradient(135deg, #b8f4ff, #35c8ef); box-shadow: 0 0 0 1.5px #fff, 0 0 8px #35c8efcc }
+
+/* no scrollbar under the hand */
+.gb-noscroll { scrollbar-width: none }
+.gb-noscroll::-webkit-scrollbar { display: none }

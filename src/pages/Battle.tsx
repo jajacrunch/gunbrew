@@ -204,7 +204,7 @@ function LocalGame({ db, mine, theirs, deck, level, onExit, onRematch }: { db: C
 
 // the coin toss winner picks (6-2-5): Yes = go first
 // the coin toss, shown to both players: the coin spins and lands, then the winner picks
-export function GoFirst({ actions, send, oppName = 'Your opponent' }: { actions: import('../battle/eng/types').Action[]; send: (a: import('../battle/eng/types').Action) => void; oppName?: string }) {
+export function GoFirst({ actions, send, oppName = 'Your opponent', extra }: { actions: import('../battle/eng/types').Action[]; send: (a: import('../battle/eng/types').Action) => void; oppName?: string; extra?: import('react').ReactNode }) {
   const pick = (o: 'Yes' | 'No') => actions.find(a => typeof a.act === 'object' && 'Pick' in a.act && a.act.Pick === o)
   const won = !!pick('Yes')
   const [landed, setLanded] = useState(false)
@@ -229,7 +229,7 @@ export function GoFirst({ actions, send, oppName = 'Your opponent' }: { actions:
             </div>
           </>
         ) : (
-          <div><b className="font-display text-2xl">{oppName} won the toss</b><p className="mt-1 text-sm text-muted">They're choosing whether to go first…</p></div>
+          <><div><b className="font-display text-2xl">{oppName} won the toss</b><p className="mt-1 text-sm text-muted">They're choosing whether to go first…</p></div>{extra}</>
         ))}
       </div>
     </div>

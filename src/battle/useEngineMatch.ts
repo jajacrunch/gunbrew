@@ -49,8 +49,10 @@ export function useEngineMatch(decks: [EngineDeck, EngineDeck], level: Difficult
       const mm = match.current
       if (!mm) return
       const a = chooseAction(mm, AI, level)
+      const n0 = mm.log(ME).length
       if (a) { try { mm.apply(a) } catch { /* engine refused; ask again next render */ } }
-      if (a && a.act !== 'Pass') undoable.current = []
+      // the AI acting, or its pass settling a fight you've now seen, ends your undo
+      if (a && (a.act !== 'Pass' || mm.log(ME, n0).some(l => REVEALS.test(l) || /damage|destroy/i.test(l)))) undoable.current = []
       setThinking(false)
       refresh()
     }, view.ask?.why === 'GoFirst' ? 2600 : 650) // let the coin land first

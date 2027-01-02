@@ -3,7 +3,7 @@ import { store, type Room } from '../data'
 import type { Deck } from '../lib/types'
 import type { CardDb } from './BoardE'
 import { BoardE } from './BoardE'
-import { Match, prettyLog, REVEALS, spotlightEvents } from './eng/client'
+import { Match, prettyLog, REVEALS, sameMove, spotlightEvents } from './eng/client'
 import type { Action, MatchRecord } from './eng/types'
 import { engineDeck, GameOverE, GoFirst, OpeningHandE, toDeckList } from '../pages/Battle'
 
@@ -111,7 +111,7 @@ function OnlineRoom({ db, initial, meId, deck, onExit }: { db: CardDb; initial: 
     let off = false
     const m = match.current
     const have = m?.record.actions ?? []
-    const extends_ = m && m.record.seed === rec.seed && have.length <= rec.actions.length && have.every((a, i) => JSON.stringify(a) === JSON.stringify(rec.actions[i]))
+    const extends_ = m && m.record.seed === rec.seed && have.length <= rec.actions.length && have.every((a, i) => sameMove(a, rec.actions[i]))
     if (m && extends_) {
       try { for (const a of rec.actions.slice(have.length)) m.apply(a); setTick(t => t + 1) } catch (e) { setFailed(String(e)) }
       return
@@ -121,9 +121,14 @@ function OnlineRoom({ db, initial, meId, deck, onExit }: { db: CardDb; initial: 
   }, [rec])
   useEffect(() => () => { match.current?.free(); match.current = null }, [])
 
+  const sending = useRef(false)
   const send = useCallback(async (a: Action): Promise<void> => {
     const r = roomRef.current, cur = r.state as OnlineRecord, m = match.current
-    if (!m || !cur) return
+    if (!m || !cur || sending.current) return
+    sending.current = true
+    try { await sendNow(a, r, cur, m) } finally { sending.current = false }
+  }, [me, take]) // eslint-disable-line react-hooks/exhaustive-deps
+  const sendNow = async (a: Action, r: Room, cur: OnlineRecord, m: Match): Promise<void> => {
     // check it on a copy first, so an illegal move never reaches the room
     const f = m.fork()
     let over = false, shown = true
@@ -138,10 +143,12 @@ function OnlineRoom({ db, initial, meId, deck, onExit }: { db: CardDb; initial: 
     const fresh = await store.getRoom(r.id).catch(() => null)
     if (!fresh) { setError("Couldn't reach the game. Check your connection and try again."); return }
     const fr = fresh.state as OnlineRecord | null
-    if (fr && fr.actions.length === next.actions.length && JSON.stringify(fr.actions.at(-1)) === JSON.stringify(a)) { mark(); take(fresh); return }
+    if (fr && fr.actions.length > cur.actions.length && sameMove(fr.actions[cur.actions.length], a)) { mark(); take(fresh); return }
     take(fresh)
     setError(fresh.version !== r.version ? 'The board changed. Check it and try again.' : "That move didn't go through. Try again.")
-  }, [me, take])
+  }
+  // back online: clear the error so any automatic answer runs again
+  useEffect(() => { const on = () => setError(''); window.addEventListener('online', on); return () => window.removeEventListener('online', on) }, [])
 
   // ---------- waiting room ----------
   if (!rec) {
@@ -219,7 +226,13 @@ function OnlineRoom({ db, initial, meId, deck, onExit }: { db: CardDb; initial: 
     if (confirm('Leave this game? You can come back from Battle. To give up, use Concede in the menu.')) onExit()
   }
 
-  if (view.ask?.why === 'GoFirst') return <GoFirst actions={actions} send={a => void send(a)} oppName={oppName} />
+  if (view.ask?.why === 'GoFirst') return (
+    <GoFirst actions={actions} send={a => void send(a)} oppName={oppName}
+      extra={<div className="flex w-full flex-col gap-2">
+        {oppSlow && <button className="gb-plate h-11 bg-bad/20 text-sm font-semibold" onClick={() => void claim()}>{oppName} hasn't picked for 2 minutes. Claim the win</button>}
+        <button className="h-11 text-sm text-muted" onClick={leave}>Leave for now</button>
+      </div>} />
+  )
   if (mineToAnswer && view.ask?.why === 'Redraw') return <OpeningHandE db={db} view={view} me={me} oppName={oppName} actions={actions} send={a => void send(a)} />
 
   return (

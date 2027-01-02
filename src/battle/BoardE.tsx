@@ -429,11 +429,11 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
   const [assist, setAssist] = useAssist()
   const realMoves = live.filter(a => a.act !== 'Pass' && a.act !== 'Done' && a.act !== 'EndMain')
   const nothingToDo = !!myAsk && realMoves.length === 0
-  const autoKey = JSON.stringify([view.turn, ask?.why, ask?.picked, live])
+  const autoKey = JSON.stringify([view.turn, ask?.why, ask?.picked, live, !!error])
   // when a helper is about to answer, don't flash its prompt
-  const autoPassing = myAsk?.why === 'Action' && !!idx.pass && (assist.skipAllResponses || (assist.skipNoResponse && realMoves.length === 0))
+  const autoPassing = !error && myAsk?.why === 'Action' && !!idx.pass && (assist.skipAllResponses || (assist.skipNoResponse && realMoves.length === 0))
   useEffect(() => {
-    if (!myAsk || view.outcome) return
+    if (!myAsk || view.outcome || error) return
     let auto: Action | undefined
     if (myAsk.why === 'Action' && idx.pass && (assist.skipAllResponses || (assist.skipNoResponse && realMoves.length === 0))) auto = idx.pass
     else if (assist.autoForced && myAsk.why !== 'Main' && myAsk.why !== 'Action' && myAsk.why !== 'Redraw' && myAsk.why !== 'GoFirst') {
@@ -495,7 +495,16 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
   const dragRef = useRef<Drag | null>(null)
   const swallowClick = useRef(false)
   const seenHand = useRef<Set<Obj>>(new Set())
+  const [handW, setHandW] = useState(360)
+  useEffect(() => {
+    const el = handRef.current
+    if (!el) return
+    const ro = new ResizeObserver(() => setHandW(el.clientWidth))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
   const freshRef = useRef<Obj[]>([])
+  const drawDelays = useRef(new Map<Obj, number>())
   // point each newly drawn card's fly-in at the deck pile, before it paints
   useLayoutEffect(() => {
     if (!freshRef.current.length) return
@@ -536,11 +545,11 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
       setDrag(next)
       if (moved) e.preventDefault()
     }
-    const up = () => {
+    const up = (e: PointerEvent) => {
       const d = dragRef.current
       dragRef.current = null
       setDrag(null)
-      if (!d?.moved) return // plain tap: the button's click handles it
+      if (!d?.moved || e.type === 'pointercancel') return // plain tap: the button's click handles it
       swallowClick.current = true
       setTimeout(() => { swallowClick.current = false }, 0)
       const t = targets.find(x => x.target === d.over)
@@ -552,7 +561,7 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
     return () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up) }
   }, [drag?.obj]) // eslint-disable-line react-hooks/exhaustive-deps
   // drag a card up out of your hand to play it: drop on the table, or on one of your units to pair a pilot
-  type HandDrag = { obj: Obj; number: string; x0: number; y0: number; x: number; y: number; moved: boolean; over: 'board' | Obj | null }
+  type HandDrag = { obj: Obj; number: string; x0: number; y0: number; x: number; y: number; moved: boolean; over: 'board' | Obj | null; pid: number }
   const [handDrag, setHandDrag] = useState<HandDrag | null>(null)
   const handDragRef = useRef<HandDrag | null>(null)
   const handRef = useRef<HTMLElement>(null)
@@ -561,7 +570,7 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
     over == null ? undefined : over === 'board' ? idx.play.get(obj) : idx.pair.get(obj)?.get(over) ?? idx.playFor.get(obj)?.get(over)
   const startHandDrag = (obj: Obj, number: string) => (e: RPointerEvent) => {
     if (!free || !canPlay(obj) || e.button > 0) return
-    const d: HandDrag = { obj, number, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, moved: false, over: null }
+    const d: HandDrag = { obj, number, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, moved: false, over: null, pid: e.pointerId }
     handDragRef.current = d
     setHandDrag(d)
   }
@@ -573,11 +582,13 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
       const uidEl = el?.closest('[data-uid]') as HTMLElement | null
       if (uidEl) { const o = Number(uidEl.dataset.uid); if (idx.pair.get(obj)?.has(o) || idx.playFor.get(obj)?.has(o)) return o }
       const top = handRef.current?.getBoundingClientRect().top ?? innerHeight
-      return y < top - 8 && idx.play.has(obj) ? 'board' : null
+      const d = handDragRef.current
+      // the card has to clear the hand properly, so a flick can't deploy by accident
+      return y < top - 40 && (d ? d.y0 - y > 70 : true) && idx.play.has(obj) ? 'board' : null
     }
     const move = (e: PointerEvent) => {
       const d = handDragRef.current
-      if (!d) return
+      if (!d || e.pointerId !== d.pid) return
       const dx = e.clientX - d.x0, dy = e.clientY - d.y0
       // sideways first means you're scrolling the hand, not dragging
       if (!d.moved && Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy)) { handDragRef.current = null; setHandDrag(null); return }
@@ -587,11 +598,12 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
       setHandDrag(next)
       if (moved) e.preventDefault()
     }
-    const up = () => {
+    const up = (e: PointerEvent) => {
       const d = handDragRef.current
+      if (!d || e.pointerId !== d.pid) return
       handDragRef.current = null
       setHandDrag(null)
-      if (!d?.moved) return
+      if (!d.moved || e.type === 'pointercancel') return
       swallowClick.current = true
       setTimeout(() => { swallowClick.current = false }, 0)
       const a = handDropAction(d.obj, d.over)
@@ -684,10 +696,15 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
   })()
 
   const hand = my.hand.own
+  const cardW = handW > 0 && innerHeight < innerWidth ? 58 : 66
+  const handFits = hand.length * cardW - Math.max(0, hand.length - 1) * (cardW - 20) <= handW - 24
+  const handOverlap = hand.length > 1 ? Math.min(cardW - 20, Math.max(16, (hand.length * cardW - (handW - 24)) / (hand.length - 1))) : 0
   // cards that just arrived in hand fly in from the deck one after another
   const seen = seenHand.current
   const fresh = hand.filter(([o]) => !seen.has(o)).map(([o]) => o)
-  const drawDelay = (o: Obj) => { const k = fresh.indexOf(o); return k < 0 ? 0 : k * 110 }
+  fresh.forEach((o, k) => { drawDelays.current.set(o, k * 110) })
+  for (const o of drawDelays.current.keys()) if (!hand.some(([h]) => h === o)) drawDelays.current.delete(o)
+  const drawDelay = (o: Obj) => drawDelays.current.get(o) ?? 0
   seenHand.current = new Set(hand.map(([o]) => o))
   freshRef.current = fresh
   return (
@@ -769,19 +786,19 @@ export function BoardE({ db, view, actions, me, send, log, error, clearError, un
 
       <div className="relative flex flex-col landscape:w-[300px] landscape:justify-end">
         {tray && <div className="gb-rise gb-panel absolute inset-x-2 bottom-full z-20 mb-1 border-l-[3px] border-fin bg-[#262d37] p-3 shadow-[0_-8px_30px_#000a]">{tray}</div>}
-        <section ref={handRef} aria-label={`Your hand, ${hand.length} cards`} className="relative h-[126px] overflow-x-auto px-3 pt-3 landscape:h-[112px]">
+        <section ref={handRef} aria-label={`Your hand, ${hand.length} cards`} className={`gb-noscroll relative h-[126px] px-3 pt-3 landscape:h-[112px] ${handFits ? 'overflow-visible' : 'overflow-x-auto'}`}>
           <div className="mx-auto flex w-max items-end pb-1">
             {hand.map(([obj, number], i) => {
               const c = db.get(number)
               const ok = idx.play.has(obj) || idx.pair.has(obj) || idx.playFor.has(obj)
               const pickable = picking && idx.picks.has(obj)
-              const n = hand.length, mid = (n - 1) / 2, rot = (i - mid) * Math.min(6, 30 / n), lift = Math.abs(i - mid) * 3
+              const n = hand.length, mid = (n - 1) / 2, rot = (i - mid) * Math.min(6, 30 / n), lift = Math.min(12, Math.abs(i - mid) * (n > 7 ? 1.5 : 3))
               return (
                 <button key={obj} type="button" onClick={() => { if (swallowClick.current) return; if (pickable) send(idx.picks.get(obj)!); else setSheet({ kind: 'hand', obj, number }) }}
                   onPointerDown={free && ok ? startHandDrag(obj, number) : undefined}
                   aria-label={`${c?.name ?? number}${ok ? ', can play. Drag it up to play' : ''}`}
-                  className={`relative w-[66px] shrink-0 transition-[transform,opacity] duration-200 ${i ? '-ml-4' : ''} active:-translate-y-3 landscape:w-[58px] ${free && ok ? 'gb-handdrag' : ''} ${handDragging?.obj === obj ? 'opacity-25' : ''}`}
-                  style={{ transform: `rotate(${rot}deg) translateY(${lift}px)`, zIndex: i }}>
+                  className={`relative w-[66px] shrink-0 transition-[transform,opacity,margin] duration-200 active:-translate-y-3 landscape:w-[58px] ${free && ok ? 'gb-handdrag' : ''} ${handDragging?.obj === obj ? 'opacity-25' : ''}`}
+                  style={{ transform: `rotate(${rot}deg) translateY(${lift}px)`, zIndex: i, marginLeft: i ? -handOverlap : 0 }}>
                   <span data-hand={obj} className={`gb-draw relative block aspect-[63/88] rounded-[7px] ${ok || pickable ? 'gb-ready' : ''}`} style={{ boxShadow: ok || pickable ? undefined : '0 4px 12px #000a', animationDelay: `${drawDelay(obj)}ms` }}>
                     <Art card={c} cardId={number} />
                     {c?.cost != null && <span className="absolute -left-1 -top-1 grid h-5 w-5 place-items-center rounded-full border border-white/40 bg-[#0b0f1d] font-display text-[11px] font-bold">{c.cost}</span>}

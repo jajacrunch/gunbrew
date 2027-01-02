@@ -244,6 +244,7 @@ export function createCloudStore(url: string, anonKey: string): Store {
     watchRoom(id, onRoom, onPresence) {
       let me = '', stopped = false
       let ch: ReturnType<typeof sb.channel> | null = null
+      let rejoin: ReturnType<typeof setTimeout> | null = null
       // live updates, rejoined if the connection drops
       const join = () => {
         if (stopped) return
@@ -257,7 +258,10 @@ export function createCloudStore(url: string, anonKey: string): Store {
         c.subscribe(status => {
           if (status === 'SUBSCRIBED') { void c.track({ uid: me }); void poll() }
           if ((status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') && !stopped && ch === c) {
-            void sb.removeChannel(c); ch = null; setTimeout(join, 2000)
+            // clear first: removing a dead channel fires CLOSED again straight away
+            ch = null
+            void sb.removeChannel(c)
+            if (!rejoin) rejoin = setTimeout(() => { rejoin = null; join() }, 2000)
           }
         })
       }
@@ -270,13 +274,14 @@ export function createCloudStore(url: string, anonKey: string): Store {
         } catch { /* offline: try again next tick */ }
       }
       const tick = setInterval(() => { void poll() }, 4000)
-      const wake = () => { void poll(); if (!ch) join() }
+      const wake = () => { void poll(); if (!ch && !rejoin) join() }
       window.addEventListener('online', wake)
       document.addEventListener('visibilitychange', wake)
       void uid().then(u => { me = u ?? ''; join() })
       return () => {
         stopped = true
         clearInterval(tick)
+        if (rejoin) clearTimeout(rejoin)
         window.removeEventListener('online', wake)
         document.removeEventListener('visibilitychange', wake)
         if (ch) void sb.removeChannel(ch)
